@@ -17,6 +17,7 @@ from django.db.models import QuerySet
 from django.utils.translation import gettext as _
 
 from ..models import Role
+from ..signals import member_deactivated, member_reactivated
 from . import passwords
 from .errors import MembershipError, MembershipForbidden, NotFound
 
@@ -82,6 +83,7 @@ def deactivate(actor: Any, member: Any) -> Any:
         member.is_active = False
         member.save(update_fields=["is_active"])
     passwords.end_sessions(member)
+    member_deactivated.send(sender=type(member), user=member, actor=actor)
     return member
 
 
@@ -95,4 +97,5 @@ def reactivate(actor: Any, member: Any) -> Any:
     if not member.is_active:
         member.is_active = True
         member.save(update_fields=["is_active"])
+        member_reactivated.send(sender=type(member), user=member, actor=actor)
     return member

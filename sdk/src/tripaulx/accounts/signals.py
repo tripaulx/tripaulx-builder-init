@@ -14,6 +14,10 @@
   that they read the mailbox of the account's e-mail (``user``, ``via``: the
   purpose of the code typed, or ``invitation``). Sent only for something that
   travelled by e-mail; a flag set by an administrator never sends it.
+- ``password_changed``: ``user`` got a new password by reset or by change, in
+  the current schema (``user``). Their sessions were already ended.
+- ``member_deactivated`` / ``member_reactivated``: an owner or admin turned a
+  member of the current schema off or on again (``user``, ``actor``).
 """
 
 from django.dispatch import Signal
@@ -22,3 +26,6 @@ user_signed_up = Signal()
 user_registered = Signal()
 user_logged_in_2fa = Signal()
 email_proven = Signal()
+password_changed = Signal()
+member_deactivated = Signal()
+member_reactivated = Signal()

@@ -15,6 +15,7 @@ from django.core.exceptions import ValidationError
 from django.utils.translation import gettext as _
 
 from ..models import EmailCodePurpose
+from ..signals import password_changed
 from . import email_codes, identity, tokens, trusted_devices
 from .errors import CodeError, PasswordError
 
@@ -78,6 +79,7 @@ def confirm_reset(
     user.set_password(new_password)
     user.save(update_fields=["password"])
     end_sessions(user)
+    password_changed.send(sender=type(user), user=user)
     return user
 
 
@@ -98,3 +100,4 @@ def change_password(
     user.set_password(new_password)
     user.save(update_fields=["password"])
     end_sessions(user)
+    password_changed.send(sender=type(user), user=user)

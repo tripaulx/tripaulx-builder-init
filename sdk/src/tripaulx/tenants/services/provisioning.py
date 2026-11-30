@@ -25,7 +25,7 @@ from django_tenants.utils import schema_context
 from ..models import Domain, Workspace
 from ..signals import workspace_created
 from ..validators.slug import validate_workspace_slug
-from . import routing
+from . import audit, routing
 from .domains import workspace_domain
 from .slugs import is_slug_available
 
@@ -64,6 +64,7 @@ def provision_workspace(
                 result = setup(workspace) if setup is not None else None
     except IntegrityError as exc:
         raise _taken() from exc
+    audit.record("workspace.created", schema=slug, name=name)
     transaction.on_commit(
         lambda: workspace_created.send(
             sender=Workspace, workspace=workspace, domain=domain, result=result
