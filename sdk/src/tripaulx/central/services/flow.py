@@ -1,0 +1,84 @@
+"""The central login, step by step: e-mail, code, password and entry.
+
+Each function is one request. They keep the order of the checks in one place
+so the views stay thin:
+
+1. :func:`start` e-mails a code (same answer for any address);
+2. :func:`prove` checks the code and opens the central session;
+3. :func:`workspaces` lists where that e-mail is proven;
+4. :func:`unlock_workspace` checks the password of one workspace;
+5. :func:`enter` mints the pass the workspace will redeem.
+"""
+
+from __future__ import annotations
+
+from typing import Any
+
+from django.http import HttpRequest
+from django.utils.translation import gettext as _
+
+from tripaulx.tenants.services.domains import workspace_url
+
+from ..conf import app_settings
+from ..models import CentralSession
+from . import challenge, directory, limits, mailer, passes, sessions, unlock
+from .emails import normalize_email
+from .errors import CentralLocked, CentralUnauthorized, PasswordRequired
+
+
+def start(request: HttpRequest, email: str) -> challenge.Started:
+    """Open the code challenge for ``email``."""
+    if not limits.start_allowed(request):
+        raise CentralLocked(_("Too many codes requested. Try again later."))
+    target = normalize_email(email)
+    return challenge.start(target, deliver=lambda code: mailer.deliver(target, code))
+
+
+def prove(request: HttpRequest, ticket: str, code: str) -> tuple[CentralSession, str]:
+    """Check the code and open the central session of the proven e-mail."""
+    return sessions.open_session(request, challenge.verify(ticket, code))
+
+
+def workspaces(request: HttpRequest, session: CentralSession) -> list[dict[str, Any]]:
+    """Describe the workspaces of the session's e-mail."""
+    return [
+        {
+            "id": str(link.workspace.public_id),
+            "name": link.workspace.name,
+            "url": workspace_url(request, link.workspace),
+            "unlocked": unlock.unlocked_user(session, link) is not None,
+        }
+        for link in directory.proven_workspaces(session.email)
+    ]
+
+
+def unlock_workspace(session: CentralSession, workspace_id: Any, password: str) -> None:
+    """Check ``password`` in one workspace; a miss counts toward the lockout.
+
+    A workspace that is not on the list fails exactly like a wrong password.
+    """
+    if limits.password_locked(session.email):
+        raise CentralLocked(_("Too many attempts. Wait a few minutes and try again."))
+    link = directory.find(session.email, workspace_id)
+    if link is None or not unlock.verify_password(session, link, password):
+        limits.register_password_failure(session.email)
+        raise CentralUnauthorized(_("Incorrect password."))
+    limits.clear_password_failures(session.email)
+
+
+def enter(
+    request: HttpRequest, session: CentralSession, workspace_id: Any
+) -> dict[str, Any]:
+    """Mint the entry pass of an unlocked workspace and say where to take it."""
+    link = directory.find(session.email, workspace_id)
+    user = unlock.unlocked_user(session, link) if link is not None else None
+    if link is None or user is None:
+        raise PasswordRequired(
+            _("Type the password of this workspace."), password_required=True
+        )
+    base = workspace_url(request, link.workspace)
+    return {
+        "entry_pass": passes.issue(request, schema=link.schema, user=user),
+        "enter_url": f"{base}{app_settings.CENTRAL_ENTER_PATH}",
+        "expires_in": app_settings.CENTRAL_PASS_TTL_SECONDS,
+    }

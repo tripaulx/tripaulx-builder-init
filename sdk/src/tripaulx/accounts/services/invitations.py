@@ -20,6 +20,7 @@ from django.utils.translation import gettext as _
 
 from ..conf import app_settings
 from ..models import Invitation, Role
+from ..signals import email_proven
 from . import identity, notifications
 from .errors import MembershipError, MembershipForbidden, NotFound
 
@@ -112,7 +113,7 @@ def accept(
         ).update(accepted_at=timezone.now())
         if not claimed:
             raise MembershipError(_("This invitation is invalid or has expired."))
-        return get_user_model().objects.create_user(
+        user = get_user_model().objects.create_user(
             email=invitation.email,
             password=password,
             role=invitation.role,
@@ -120,3 +121,6 @@ def accept(
             first_name=first,
             last_name=last,
         )
+        # The token only exists in the e-mail sent to that address.
+        email_proven.send(sender=type(user), user=user, via="invitation")
+        return user

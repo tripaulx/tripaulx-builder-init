@@ -8,6 +8,7 @@ from tests.project.sample.views import whoami
 urlpatterns = [
     path("admin/", admin.site.urls),
     path("api/auth/", include("tripaulx.accounts.api.urls")),
+    path("api/auth/", include("tripaulx.central.api.urls_workspace")),
     path("api/workspace/", include("tripaulx.accounts.api.urls_workspace")),
     path("api/v1/legal/", include("tripaulx.legal.api.urls")),
     path("api/legal/public/", include("tripaulx.legal.api.urls_public")),

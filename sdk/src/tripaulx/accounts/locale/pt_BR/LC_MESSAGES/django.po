@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-11-30 16:21-0600\n"
+"POT-Creation-Date: 2026-11-30 16:54-0600\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: Portuguese (Brazil)\n"
@@ -350,19 +350,19 @@ msgstr "Informe seu nome completo."
 msgid "A user with this e-mail already exists in this workspace."
 msgstr "Já existe um usuário com este e-mail neste workspace."
 
-#: services/email_codes.py:66
+#: services/email_codes.py:67
 msgid "No active code. Request a new one."
 msgstr "Nenhum código ativo. Solicite um novo."
 
-#: services/email_codes.py:68
+#: services/email_codes.py:69
 msgid "Code expired. Request a new one."
 msgstr "Código expirado. Solicite um novo."
 
-#: services/email_codes.py:73
+#: services/email_codes.py:74
 msgid "Too many attempts. Request a new code."
 msgstr "Muitas tentativas. Solicite um novo código."
 
-#: services/email_codes.py:76 services/email_codes.py:82
+#: services/email_codes.py:77 services/email_codes.py:83
 #: services/verification.py:28
 msgid "Invalid code."
 msgstr "Código inválido."
@@ -371,23 +371,23 @@ msgstr "Código inválido."
 msgid "The two passwords do not match."
 msgstr "As duas senhas não conferem."
 
-#: services/invitations.py:51 services/members.py:67
+#: services/invitations.py:52 services/members.py:67
 msgid "Unknown role."
 msgstr "Papel desconhecido."
 
-#: services/invitations.py:53 services/members.py:47
+#: services/invitations.py:54 services/members.py:47
 msgid "Only an owner can grant the owner role."
 msgstr "Só um proprietário pode conceder o papel de proprietário."
 
-#: services/invitations.py:55 services/invitations.py:102
+#: services/invitations.py:56 services/invitations.py:103
 msgid "This person is already a member."
 msgstr "Esta pessoa já é membro."
 
-#: services/invitations.py:78
+#: services/invitations.py:79
 msgid "Invitation not found."
 msgstr "Convite não encontrado."
 
-#: services/invitations.py:100 services/invitations.py:114
+#: services/invitations.py:101 services/invitations.py:115
 msgid "This invitation is invalid or has expired."
 msgstr "Este convite é inválido ou expirou."
 

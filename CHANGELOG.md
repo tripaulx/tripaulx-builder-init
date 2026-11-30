@@ -19,6 +19,17 @@ Additive: with the default settings a project behaves as it did on 0.4.
 - Signup and the workspace lookup answer with `workspace_id`; `GET /api/auth/config/` answers with `workspace_routing` and `workspace_url_template`. `workspace_url` and `api_url` follow the routing mode.
 - Template: `APP_WORKSPACE_ROUTING`, `APP_WORKSPACE_PATH_PREFIX` and `APP_HOST`.
 - Guide: [docs/routing.md](docs/routing.md).
+- **`tripaulx.central`** (`tpsdk_central`, public schema only): one login for people who belong to several workspaces, and the switch between them. It works in every routing mode.
+  - API at `api/central/` (public schema): `start/` (e-mail), `code/`, `workspaces/`, `password/`, `enter/` and `forget/`. Inside a workspace, `api/auth/enter/` redeems the pass.
+  - The central side **never issues a token of a workspace**. It mints a single-use entry pass (60 seconds, only its hash is stored) and the workspace checks everything again before issuing its own tokens.
+  - A workspace is listed only where the account **proved** the e-mail (a code typed or an invitation accepted), and the list is checked again on every read. Being registered with an address is not enough.
+  - The central session lives on the server (12 hours). A workspace is unlocked with the password of the account in it, and locks again when the password changes, the account is deactivated or its e-mail changes. Accounts holding the very same password record are unlocked together.
+  - The e-mail step answers the same for every address; codes, wrong passwords and requests per IP are limited.
+  - An account with an authenticator app is still asked for its code after the pass; a passkey-only account cannot be unlocked with a password.
+  - Options `CENTRAL_*` (see `tripaulx/central/conf.py`); throttle scopes `central_start`, `central_code`, `central_password`, `central_enter` and `central_read`.
+  - Guide: [docs/central.md](docs/central.md).
+- Signal `tripaulx.accounts.signals.email_proven` (`user`, `via`), sent when an e-mailed code is typed or an invitation is accepted. The login method `central` joins the ones of `user_logged_in_2fa`.
+- Template: the two central routes, `APP_CENTRAL_LOGIN_ENABLED` and `APP_CENTRAL_ORIGINS`.
 
 ## [0.4.0] - 2026-11-25
 

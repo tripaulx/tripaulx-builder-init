@@ -11,6 +11,8 @@ urlpatterns = [
     # Signup (creates a workspace) and workspace lookup exist only here.
     path("api/auth/", include("tripaulx.accounts.api.urls_public")),
     path("api/auth/", include("tripaulx.accounts.api.urls")),
+    # Central login: one sign-in for people in several workspaces.
+    path("api/central/", include("tripaulx.central.api.urls")),
     # Terms of use and privacy policy, also served on the apex domain.
     path("api/legal/public/", include("tripaulx.legal.api.urls_public")),
     # OpenAPI docs, served to platform admins only (SPECTACULAR_SETTINGS).

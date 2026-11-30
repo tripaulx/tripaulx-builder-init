@@ -42,6 +42,8 @@ SDK_SHARED_APPS: tuple[str, ...] = (
     "tripaulx.legal",
     # Shared AI model catalog (prices): one table in the public schema.
     "tripaulx.ai.catalog",
+    # Central login: e-mail proofs, entry passes and sessions, public only.
+    "tripaulx.central",
 )
 
 SDK_TENANT_APPS: tuple[str, ...] = (

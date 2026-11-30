@@ -1,0 +1,40 @@
+"""Defaults for the central login, overridable through ``settings.TRIPAULX``."""
+
+from tripaulx.core.conf import AppSettings
+
+HOUR = 60 * 60
+
+app_settings = AppSettings(
+    {
+        # Off answers every central endpoint (and the pass redemption) with 404.
+        "CENTRAL_LOGIN_ENABLED": True,
+        # --- E-mail code that proves the mailbox ---
+        "CENTRAL_CODE_LENGTH": 6,
+        "CENTRAL_CODE_TTL_SECONDS": 600,
+        "CENTRAL_CODE_MAX_ATTEMPTS": 5,
+        # Asking again sooner reuses the code already sent (no new e-mail).
+        "CENTRAL_CODE_RESEND_COOLDOWN": 60,
+        "CENTRAL_CODES_PER_EMAIL_PER_HOUR": 5,
+        "CENTRAL_CODE_FAILURES_PER_EMAIL_PER_HOUR": 20,
+        "CENTRAL_STARTS_PER_IP_PER_HOUR": 30,
+        # Codes sent per hour to addresses with no workspace at all. The
+        # answer is the same either way; this only caps bounces. 0 sends a
+        # code only to addresses that have a workspace.
+        "CENTRAL_UNKNOWN_SENDS_PER_HOUR": 60,
+        # --- Central session: the proven e-mail and its unlocked workspaces ---
+        "CENTRAL_SESSION_SECONDS": 12 * HOUR,
+        # --- Password asked to unlock a workspace ---
+        "CENTRAL_PASSWORD_MAX_FAILURES": 5,
+        "CENTRAL_PASSWORD_WINDOW_SECONDS": 15 * 60,
+        # --- Entry pass ---
+        "CENTRAL_PASS_TTL_SECONDS": 60,
+        # Where the project mounts ``central.api.urls_workspace``, inside a
+        # workspace. The central side appends it to the workspace address.
+        "CENTRAL_ENTER_PATH": "/api/auth/enter/",
+        # Origins allowed to redeem a pass besides the public hostnames (e.g.
+        # a front end served from another origin).
+        "CENTRAL_ORIGINS": (),
+        # Workspaces read for one e-mail (people with seats in many of them).
+        "CENTRAL_MAX_WORKSPACES": 200,
+    }
+)

@@ -31,6 +31,7 @@ tripaulx-builder-init/              (monorepo público no GitHub)
 | `tripaulx.ai` (`tpsdk_ai`) | provedores, chaves, catálogo, agentes, skills, eventos, orçamento, relatório, painel, testar |
 | `tripaulx.legal` (`tpsdk_legal`) | catálogo + markdown sanitizado + permissão + API, modelos de documento, termos e privacidade |
 | `tripaulx.backlog` (`tpsdk_backlog`) | solicitações com recorte de tela cifrado, timeline, configuração de quem envia e quem é avisado, domínios de confiança, e-mails só de sinal, web components da página |
+| `tripaulx.central` (`tpsdk_central`) | login central e troca de workspace: prova de e-mail por conta, diretório revalidado a cada leitura, sessão central no servidor, destravamento por senha, passe de entrada de uso único resgatado dentro do workspace |
 
 **Labels: `tpsdk_*`** (`tpsdk_core`, `tpsdk_tenants`, `tpsdk_accounts`...).
 - Um prefixo curto e exclusivo evita colisão com apps do projeto que se chamem `core`, `accounts`, `ai` etc., ou que já usem o prefixo `tripaulx_`.

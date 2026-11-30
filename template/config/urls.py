@@ -9,6 +9,8 @@ urlpatterns = [
     path(f"{settings.ADMIN_URL_PREFIX}/", admin.site.urls),
     path("i18n/", include("django.conf.urls.i18n")),
     path("api/auth/", include("tripaulx.accounts.api.urls")),
+    # Redeems the entry pass of the central login (api/auth/enter/).
+    path("api/auth/", include("tripaulx.central.api.urls_workspace")),
     path("api/workspace/", include("tripaulx.accounts.api.urls_workspace")),
     # Legal: governance documents (restricted) and terms/privacy (public).
     path("api/v1/legal/", include("tripaulx.legal.api.urls")),

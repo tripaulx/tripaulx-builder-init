@@ -17,6 +17,7 @@ from django.utils.translation import gettext as _
 
 from ..conf import app_settings
 from ..models import EmailCode
+from ..signals import email_proven
 from . import notifications
 from .errors import CodeError
 
@@ -81,4 +82,7 @@ def verify_code(user: Any, purpose: str, code: str) -> EmailCode:
     if not claimed:
         raise CodeError(_("Invalid code."))
     obj.consumed_at = now
+    # Every purpose is a code sent to the account's e-mail: typing it proves
+    # the mailbox, whatever the code was for.
+    email_proven.send(sender=type(user), user=user, via=str(purpose))
     return obj

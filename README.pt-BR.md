@@ -105,6 +105,7 @@ novo chamado Acme".
 | `tripaulx.ai` | `tpsdk_ai` | ✅ | OpenAI e Anthropic, agentes, skills, custos e teto diário |
 | `tripaulx.legal` | `tpsdk_legal` | ✅ | Documentos de governança, termos e privacidade, Markdown sanitizado |
 | `tripaulx.backlog` | `tpsdk_backlog` | ✅ | Solicitações enviadas de qualquer tela com recorte cifrado, timeline para os administradores, e-mails só de sinal, web components para a página |
+| `tripaulx.central` | `tpsdk_central` | ✅ | Um login para quem está em vários workspaces: código por e-mail, workspaces em que o e-mail foi comprovado, passe de entrada de uso único resgatado pelo próprio workspace |
 
 ## Contas e verificação em duas etapas
 
@@ -133,6 +134,7 @@ As dependências acompanham os últimos patches de segurança: o SDK exige Djang
 | Legal e governança | [legal](docs/pt-BR/legal.md) | [legal](docs/legal.md) |
 | Backlog de solicitações | [backlog](docs/pt-BR/backlog.md) | [backlog](docs/backlog.md) |
 | Roteamento de workspace (subdomínio, caminho ou os dois) | [routing](docs/pt-BR/routing.md) | [routing](docs/routing.md) |
+| Login central e troca de workspace | [central](docs/pt-BR/central.md) | [central](docs/central.md) |
 | Deploy no CapRover | [deploy](docs/pt-BR/deployment.md) | [deployment](docs/deployment.md) |
 
 ## Roadmap

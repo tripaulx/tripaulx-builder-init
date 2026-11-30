@@ -41,6 +41,13 @@ THROTTLE_RATES: dict[str, str] = {
     "backlog_reauth": "20/hour",
     "backlog_email_code": "20/hour",
     "backlog_email_confirm": "30/hour",
+    # Central login (tripaulx.central): the code and the password are
+    # guessable without a limit; reading the list and minting a pass are not.
+    "central_start": "10/min",
+    "central_code": "10/min",
+    "central_password": "10/min",
+    "central_enter": "30/min",
+    "central_read": "60/min",
 }
 
 

@@ -1,0 +1,182 @@
+# SOME DESCRIPTIVE TITLE.
+# Copyright (C) YEAR THE PACKAGE'S COPYRIGHT HOLDER
+# This file is distributed under the same license as the PACKAGE package.
+# FIRST AUTHOR <EMAIL@ADDRESS>, YEAR.
+#
+#, fuzzy
+msgid ""
+msgstr ""
+"Project-Id-Version: PACKAGE VERSION\n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 2026-11-30 16:54-0600\n"
+"PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
+"Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
+"Language-Team: Portuguese (Brazil)\n"
+"Language: pt_BR\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2; plural=(n > 1);\n"
+
+#: apps.py:12
+msgid "Central login"
+msgstr "Login central"
+
+#: models/central_code.py:22 models/central_session.py:28
+#: models/email_proof.py:30 models/entry_pass.py:49
+msgid "e-mail"
+msgstr "e-mail"
+
+#: models/central_code.py:24
+msgid "e-mail sent"
+msgstr "e-mail enviado"
+
+#: models/central_code.py:25
+msgid "wrong attempts"
+msgstr "tentativas erradas"
+
+#: models/central_code.py:27 models/central_session.py:32
+#: models/entry_pass.py:54
+msgid "created at"
+msgstr "criado em"
+
+#: models/central_code.py:29 models/central_session.py:33
+#: models/entry_pass.py:55
+msgid "expires at"
+msgstr "expira em"
+
+#: models/central_code.py:30 models/entry_pass.py:56
+msgid "consumed at"
+msgstr "usado em"
+
+#: models/central_code.py:33
+msgid "central login code"
+msgstr "código do login central"
+
+#: models/central_code.py:34
+msgid "central login codes"
+msgstr "códigos do login central"
+
+#: models/central_session.py:29
+msgid "unlocked workspaces"
+msgstr "workspaces destravados"
+
+#: models/central_session.py:30 models/entry_pass.py:53
+msgid "issued from"
+msgstr "emitido de"
+
+#: models/central_session.py:31
+msgid "user agent"
+msgstr "navegador"
+
+#: models/central_session.py:36
+msgid "central session"
+msgstr "sessão central"
+
+#: models/central_session.py:37
+msgid "central sessions"
+msgstr "sessões centrais"
+
+#: models/email_proof.py:23
+msgid "workspace schema"
+msgstr "schema do workspace"
+
+#: models/email_proof.py:25 models/entry_pass.py:47
+msgid "user id"
+msgstr "id do usuário"
+
+#: models/email_proof.py:27
+msgid "Primary key of the user inside that workspace schema."
+msgstr "Chave primária do usuário dentro do schema daquele workspace."
+
+#: models/email_proof.py:33
+msgid "The proven address, normalized."
+msgstr "O endereço comprovado, normalizado."
+
+#: models/email_proof.py:35
+msgid "proven by"
+msgstr "comprovado por"
+
+#: models/email_proof.py:36
+msgid "verified at"
+msgstr "comprovado em"
+
+#: models/email_proof.py:39
+msgid "e-mail proof"
+msgstr "prova de e-mail"
+
+#: models/email_proof.py:40
+msgid "e-mail proofs"
+msgstr "provas de e-mail"
+
+#: models/entry_pass.py:42
+msgid "The person's own account"
+msgstr "A conta da própria pessoa"
+
+#: models/entry_pass.py:45
+msgid "target schema"
+msgstr "schema de destino"
+
+#: models/entry_pass.py:47
+msgid "Primary key in the target schema."
+msgstr "Chave primária no schema de destino."
+
+#: models/entry_pass.py:51
+msgid "kind"
+msgstr "tipo"
+
+#: models/entry_pass.py:59
+msgid "entry pass"
+msgstr "passe de entrada"
+
+#: models/entry_pass.py:60
+msgid "entry passes"
+msgstr "passes de entrada"
+
+#: services/challenge.py:78 services/flow.py:32
+msgid "Too many codes requested. Try again later."
+msgstr "Muitos códigos pedidos. Tente de novo mais tarde."
+
+#: services/challenge.py:97
+msgid "Invalid or expired code."
+msgstr "Código inválido ou expirado."
+
+#: services/challenge.py:117
+msgid "Too many attempts. Request a new code."
+msgstr "Muitas tentativas. Peça um código novo."
+
+#: services/errors.py:44
+msgid "Could not complete the sign-in. Sign in again."
+msgstr "Não foi possível concluir a entrada. Entre de novo."
+
+#: services/flow.py:61
+msgid "Too many attempts. Wait a few minutes and try again."
+msgstr "Muitas tentativas. Aguarde alguns minutos e tente de novo."
+
+#: services/flow.py:65
+msgid "Incorrect password."
+msgstr "Senha incorreta."
+
+#: services/flow.py:77
+msgid "Type the password of this workspace."
+msgstr "Digite a senha deste workspace."
+
+#: services/mailer.py:25 templates/tripaulx/mail/central_code.html:2
+#: templates/tripaulx/mail/central_code.html:3
+msgid "Your access code"
+msgstr "Seu código de acesso"
+
+#: services/sessions.py:41
+msgid "Your session expired. Sign in again."
+msgstr "Sua sessão expirou. Entre de novo."
+
+#: templates/tripaulx/mail/central_code.html:4
+#: templates/tripaulx/mail/central_code.txt:2
+#, python-format
+msgid "use the code below to sign in to %(app_name)s."
+msgstr "use o código abaixo para entrar em %(app_name)s."
+
+#: templates/tripaulx/mail/central_code.html:5
+#: templates/tripaulx/mail/central_code.txt:3
+msgid "If you did not try to sign in, ignore this e-mail."
+msgstr "Se você não tentou entrar, ignore este e-mail."

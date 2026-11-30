@@ -1,0 +1,90 @@
+"""Unlocked workspaces: switching does not ask for the password again.
+
+A workspace is unlocked in a central session after the person typed the
+password of their account in it. The next entry mints the pass without asking
+again, as long as all of this still holds:
+
+- the session is alive and belongs to the same e-mail;
+- the account is still active, with the same e-mail;
+- its password did not change (compared through a fingerprint of the hash,
+  never the password);
+- the account may still sign in with a password (not passkey-only).
+
+The password is always checked INSIDE the schema of the workspace, against the
+local account. Accounts in other workspaces that hold the very same password
+record (same salt and hash, which only happens when the record was copied from
+one account to the other) are unlocked together: whoever typed one knows it.
+"""
+
+from __future__ import annotations
+
+from typing import Any
+
+from django.utils.crypto import constant_time_compare, salted_hmac
+from django_tenants.utils import schema_context
+
+from tripaulx.accounts.services import passkeys
+
+from ..models import CentralSession
+from . import directory, sessions
+
+
+def fingerprint(password_hash: str) -> str:
+    """Return a digest that changes with the password and hides its hash."""
+    return salted_hmac(
+        "tripaulx.central.unlock", password_hash or "", algorithm="sha256"
+    ).hexdigest()
+
+
+def _usable(link: directory.Link) -> list[Any]:
+    """Return the accounts of ``link`` that may sign in with a password."""
+    with schema_context(link.schema):
+        return [
+            user
+            for user in link.users
+            if user.has_usable_password() and not passkeys.password_login_blocked(user)
+        ]
+
+
+def _remember(session: CentralSession, schema: str, user: Any) -> None:
+    record = {"uid": str(user.pk), "fp": fingerprint(user.password)}
+    sessions.remember(session, schema, record)
+
+
+def _spread(session: CentralSession, password_hash: str, skip: str) -> None:
+    """Unlock the other workspaces whose account holds the same record."""
+    for link in directory.proven_workspaces(session.email):
+        if link.schema == skip:
+            continue
+        for user in _usable(link):
+            if constant_time_compare(user.password, password_hash):
+                _remember(session, link.schema, user)
+                break
+
+
+def verify_password(
+    session: CentralSession, link: directory.Link, password: str
+) -> bool:
+    """Check ``password`` against the accounts of ``link``; unlock on a match."""
+    for user in _usable(link):
+        with schema_context(link.schema):
+            matched = user.check_password(password)
+        if matched:
+            _remember(session, link.schema, user)
+            _spread(session, user.password, skip=link.schema)
+            return True
+    return False
+
+
+def unlocked_user(session: CentralSession, link: directory.Link) -> Any:
+    """Return the account unlocked in ``link``, or ``None`` if it must be asked."""
+    record = (session.unlocked or {}).get(link.schema)
+    if not record:
+        return None
+    for user in _usable(link):
+        if str(user.pk) == record.get("uid") and constant_time_compare(
+            fingerprint(user.password), record.get("fp", "")
+        ):
+            return user
+    sessions.lock(session, link.schema)
+    return None

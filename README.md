@@ -104,6 +104,7 @@ called Acme".
 | `tripaulx.ai` | `tpsdk_ai` | ✅ | OpenAI and Anthropic, agents, skills, cost tracking and daily caps |
 | `tripaulx.legal` | `tpsdk_legal` | ✅ | Governance documents, terms and privacy, sanitized Markdown |
 | `tripaulx.backlog` | `tpsdk_backlog` | ✅ | Requests sent from any screen with an encrypted screen crop, a timeline for admins, signal-only e-mails, web components for the page |
+| `tripaulx.central` | `tpsdk_central` | ✅ | One login for people in several workspaces: e-mail code, workspaces where the e-mail is proven, single-use entry pass redeemed by the workspace itself |
 
 ## Accounts and 2-step verification
 
@@ -132,6 +133,7 @@ Dependencies follow the latest security patches: the SDK requires Django 6.0.10+
 | Legal and governance | [legal](docs/legal.md) | [legal](docs/pt-BR/legal.md) |
 | Backlog of requests | [backlog](docs/backlog.md) | [backlog](docs/pt-BR/backlog.md) |
 | Workspace routing (subdomain, path or both) | [routing](docs/routing.md) | [routing](docs/pt-BR/routing.md) |
+| Central login and workspace switch | [central](docs/central.md) | [central](docs/pt-BR/central.md) |
 | Deploy to CapRover | [deployment](docs/deployment.md) | [deploy](docs/pt-BR/deployment.md) |
 
 ## Roadmap

@@ -21,6 +21,10 @@ TRIPAULX = {
     "FIELD_ENCRYPTION_KEY": get_env("APP_FIELD_ENCRYPTION_KEY", ""),
     "EMAIL_LOGO_URL": get_env("APP_EMAIL_LOGO_URL", ""),
     "SIGNUP_ENABLED": get_env_bool("APP_SIGNUP_ENABLED", default=True),
+    # Central login (api/central/): off answers its endpoints with 404.
+    "CENTRAL_LOGIN_ENABLED": get_env_bool("APP_CENTRAL_LOGIN_ENABLED", default=True),
+    # Front-end origins allowed to redeem an entry pass besides the public hosts.
+    "CENTRAL_ORIGINS": tuple(get_env_list("APP_CENTRAL_ORIGINS")),
     # New accounts confirm their e-mail by code; off answers with a session.
     "EMAIL_VERIFICATION_REQUIRED": get_env_bool(
         "APP_EMAIL_VERIFICATION_REQUIRED", default=True
