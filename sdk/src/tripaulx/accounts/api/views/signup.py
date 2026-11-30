@@ -13,7 +13,7 @@ from rest_framework.request import Request
 from rest_framework.response import Response
 from rest_framework.throttling import ScopedRateThrottle
 
-from tripaulx.tenants.services.domains import workspace_origin
+from tripaulx.tenants.services.domains import workspace_url
 
 from ...conf import app_settings
 from ...services import login, signup, verification
@@ -54,7 +54,7 @@ class SignupView(AccountsAPIView):
             slug=data["slug"],
         )
         slug = result.workspace.schema_name
-        origin = workspace_origin(request, slug)
+        origin = workspace_url(request, result.workspace)
         session = None
         if not verification.required():
             # Inside the new schema, so the tokens carry its schema claim.
@@ -64,6 +64,7 @@ class SignupView(AccountsAPIView):
         return Response(
             {
                 "workspace_slug": slug,
+                "workspace_id": str(result.workspace.public_id),
                 "workspace_name": result.workspace.name,
                 "workspace_domain": result.domain,
                 "workspace_url": origin,

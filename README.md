@@ -131,6 +131,7 @@ Dependencies follow the latest security patches: the SDK requires Django 6.0.10+
 | AI providers and agents | [ai](docs/ai.md) | [ia](docs/pt-BR/ai.md) |
 | Legal and governance | [legal](docs/legal.md) | [legal](docs/pt-BR/legal.md) |
 | Backlog of requests | [backlog](docs/backlog.md) | [backlog](docs/pt-BR/backlog.md) |
+| Workspace routing (subdomain, path or both) | [routing](docs/routing.md) | [routing](docs/pt-BR/routing.md) |
 | Deploy to CapRover | [deployment](docs/deployment.md) | [deploy](docs/pt-BR/deployment.md) |
 
 ## Roadmap

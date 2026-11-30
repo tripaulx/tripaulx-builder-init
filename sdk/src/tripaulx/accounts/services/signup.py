@@ -17,6 +17,7 @@ from django.core.exceptions import ValidationError
 from django.utils.translation import gettext as _
 
 from tripaulx.tenants.models import Workspace
+from tripaulx.tenants.services import routing
 from tripaulx.tenants.services.domains import workspace_domain
 from tripaulx.tenants.services.provisioning import provision_workspace
 from tripaulx.tenants.services.slugs import normalize_slug
@@ -33,6 +34,7 @@ class SignupResult:
 
     workspace: Workspace
     owner: Any
+    #: Hostname of the workspace; empty when workspaces are routed by path only.
     domain: str
 
 
@@ -78,4 +80,5 @@ def signup(
     except ValidationError as exc:
         raise SignupError(" ".join(exc.messages), field="slug") from exc
     user_signed_up.send(sender=type(owner), user=owner, workspace=workspace)
-    return SignupResult(workspace=workspace, owner=owner, domain=workspace_domain(slug))
+    domain = workspace_domain(slug) if routing.uses_subdomain() else ""
+    return SignupResult(workspace=workspace, owner=owner, domain=domain)

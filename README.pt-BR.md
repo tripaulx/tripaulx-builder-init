@@ -132,6 +132,7 @@ As dependências acompanham os últimos patches de segurança: o SDK exige Djang
 | Provedores de IA e agentes | [ia](docs/pt-BR/ai.md) | [ai](docs/ai.md) |
 | Legal e governança | [legal](docs/pt-BR/legal.md) | [legal](docs/legal.md) |
 | Backlog de solicitações | [backlog](docs/pt-BR/backlog.md) | [backlog](docs/backlog.md) |
+| Roteamento de workspace (subdomínio, caminho ou os dois) | [routing](docs/pt-BR/routing.md) | [routing](docs/routing.md) |
 | Deploy no CapRover | [deploy](docs/pt-BR/deployment.md) | [deployment](docs/deployment.md) |
 
 ## Roadmap

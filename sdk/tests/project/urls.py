@@ -3,6 +3,8 @@
 from django.contrib import admin
 from django.urls import include, path
 
+from tests.project.sample.views import whoami
+
 urlpatterns = [
     path("admin/", admin.site.urls),
     path("api/auth/", include("tripaulx.accounts.api.urls")),
@@ -12,5 +14,6 @@ urlpatterns = [
     path("api/v1/ai/", include("tripaulx.ai.api.urls")),
     path("api/v1/backlog/", include("tripaulx.backlog.api.urls")),
     path("backlog/", include("tripaulx.backlog.urls")),
+    path("whoami/", whoami, name="whoami"),
     path("", include("tripaulx.core.urls")),
 ]

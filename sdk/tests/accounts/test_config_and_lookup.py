@@ -32,6 +32,8 @@ def test_public_config_defaults(public_client):
         "mfa_policy": "always",
         "base_domain": "sdk.test",
         "workspace_origin_template": "http://{subdomain}.sdk.test:8000",
+        "workspace_routing": "subdomain",
+        "workspace_url_template": "http://{subdomain}.sdk.test:8000",
     }
 
 

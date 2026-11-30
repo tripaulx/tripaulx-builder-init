@@ -10,6 +10,11 @@ TRIPAULX = {
     # Workspaces are served at <slug>.<BASE_DOMAIN>.
     "BASE_DOMAIN": get_env("APP_BASE_DOMAIN", "{{ local_base_domain }}"),
     "PUBLIC_DOMAINS": tuple(get_env_list("APP_PUBLIC_DOMAINS")),
+    # How a workspace is addressed: subdomain, path (<APP_HOST>/w/<id>/) or both.
+    "WORKSPACE_ROUTING": get_env("APP_WORKSPACE_ROUTING", "subdomain"),
+    "WORKSPACE_PATH_PREFIX": get_env("APP_WORKSPACE_PATH_PREFIX", "w"),
+    # Hostname of path-routed workspaces; empty means BASE_DOMAIN.
+    "APP_HOST": get_env("APP_HOST", ""),
     "BOOTSTRAP_WORKSPACE": get_env("APP_BOOTSTRAP_WORKSPACE", "{{ initial_workspace }}"),
     "BOOTSTRAP_WORKSPACE_NAME": get_env("APP_BOOTSTRAP_WORKSPACE_NAME", ""),
     # Fernet key of encrypted fields; prod.py refuses to start without it.

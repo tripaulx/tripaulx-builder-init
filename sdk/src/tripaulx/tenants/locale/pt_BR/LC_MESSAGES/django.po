@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-10-02 22:17-0500\n"
+"POT-Creation-Date: 2026-11-30 16:22-0600\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: Portuguese (Brazil)\n"
@@ -30,31 +30,39 @@ msgstr "domínio"
 msgid "domains"
 msgstr "domínios"
 
-#: models/workspace.py:17
+#: models/workspace.py:21
 msgid "name"
 msgstr "nome"
 
-#: models/workspace.py:18
+#: models/workspace.py:23
+msgid "public id"
+msgstr "id público"
+
+#: models/workspace.py:27
+msgid "Opaque id of the workspace in path-routed URLs."
+msgstr "Id opaco do workspace nas URLs roteadas por caminho."
+
+#: models/workspace.py:29
 msgid "active"
 msgstr "ativo"
 
-#: models/workspace.py:19
+#: models/workspace.py:30
 msgid "created at"
 msgstr "criado em"
 
-#: models/workspace.py:20
+#: models/workspace.py:31
 msgid "updated at"
 msgstr "atualizado em"
 
-#: models/workspace.py:25
+#: models/workspace.py:36
 msgid "workspace"
 msgstr "workspace"
 
-#: models/workspace.py:26
+#: models/workspace.py:37
 msgid "workspaces"
 msgstr "workspaces"
 
-#: services/provisioning.py:32
+#: services/provisioning.py:37
 msgid "This address is already taken."
 msgstr "Este endereço já está em uso."
 

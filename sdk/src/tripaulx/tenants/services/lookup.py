@@ -2,7 +2,8 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
+from typing import Any
 
 from django.core.exceptions import ValidationError
 
@@ -19,6 +20,8 @@ class SlugStatus:
     available: bool
     name: str = ""
     reason: str = ""
+    #: The workspace row when it exists (for its address); never serialized.
+    workspace: Any = field(default=None, compare=False, repr=False)
 
 
 def slug_status(slug: str) -> SlugStatus:
@@ -36,4 +39,6 @@ def slug_status(slug: str) -> SlugStatus:
         return SlugStatus(slug, exists=False, available=True)
     if not workspace.is_active:
         return SlugStatus(slug, exists=False, available=False)
-    return SlugStatus(slug, exists=True, available=False, name=workspace.name)
+    return SlugStatus(
+        slug, exists=True, available=False, name=workspace.name, workspace=workspace
+    )

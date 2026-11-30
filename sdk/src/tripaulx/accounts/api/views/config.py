@@ -10,7 +10,11 @@ from rest_framework.response import Response
 
 from tripaulx.mail.services import email_available
 from tripaulx.tenants.conf import app_settings as tenants_settings
-from tripaulx.tenants.services.domains import workspace_origin_template
+from tripaulx.tenants.services import routing
+from tripaulx.tenants.services.domains import (
+    workspace_origin_template,
+    workspace_url_template,
+)
 
 from ...conf import app_settings
 from ...services import profiles, registration, verification
@@ -48,5 +52,7 @@ class AuthConfigView(AccountsAPIView):
                 "mfa_policy": app_settings.MFA_POLICY,
                 "base_domain": tenants_settings.BASE_DOMAIN,
                 "workspace_origin_template": workspace_origin_template(request),
+                "workspace_routing": routing.mode(),
+                "workspace_url_template": workspace_url_template(request),
             }
         )

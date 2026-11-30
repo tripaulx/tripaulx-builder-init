@@ -14,5 +14,13 @@ app_settings = AppSettings(
         "BOOTSTRAP_WORKSPACE_NAME": "",
         # Project-specific labels that can never become workspace slugs.
         "EXTRA_RESERVED_SLUGS": (),
+        # How a request finds its workspace (see ``services.routing``):
+        # "subdomain" (``<slug>.<BASE_DOMAIN>``), "path"
+        # (``<APP_HOST>/<prefix>/<id>/``) or "both".
+        "WORKSPACE_ROUTING": "subdomain",
+        # First path segment of path-routed workspaces.
+        "WORKSPACE_PATH_PREFIX": "w",
+        # Hostname that serves path-routed workspaces. Empty means BASE_DOMAIN.
+        "APP_HOST": "",
     }
 )

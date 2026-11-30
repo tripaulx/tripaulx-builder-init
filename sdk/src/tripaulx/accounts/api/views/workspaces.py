@@ -10,7 +10,7 @@ from rest_framework.request import Request
 from rest_framework.response import Response
 from rest_framework.throttling import ScopedRateThrottle
 
-from tripaulx.tenants.services.domains import workspace_origin
+from tripaulx.tenants.services.domains import workspace_url
 from tripaulx.tenants.services.lookup import slug_status
 
 from ..schema import untyped
@@ -39,7 +39,7 @@ class WorkspaceLookupView(AccountsAPIView):
     def get(self, request: Request, slug: str) -> Response:
         """Describe ``slug``."""
         found = slug_status(slug.strip().lower())
-        origin = workspace_origin(request, found.slug) if found.exists else ""
+        origin = workspace_url(request, found.workspace) if found.exists else ""
         return Response(
             {
                 "slug": found.slug,
@@ -47,6 +47,7 @@ class WorkspaceLookupView(AccountsAPIView):
                 "available": found.available,
                 "name": found.name,
                 "reason": found.reason,
+                "workspace_id": str(found.workspace.public_id) if found.exists else "",
                 "workspace_url": origin,
                 "api_url": f"{origin}/api" if origin else "",
             }

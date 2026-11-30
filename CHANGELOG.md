@@ -6,6 +6,20 @@ project follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+Additive: with the default settings a project behaves as it did on 0.4.
+
+### Added
+- **Workspace routing by path.** `WORKSPACE_ROUTING` picks how a request finds its workspace: `subdomain` (the default, `<slug>.<BASE_DOMAIN>`), `path` (`<APP_HOST>/w/<id>/...` on one hostname) or `both`.
+  - `Workspace.public_id` (UUID) is the id used in the path. It is opaque and is not a credential. Migration `tpsdk_tenants.0002` adds it and fills the existing rows.
+  - `tripaulx.core.middleware.TenantMiddleware` mounts the tenant URLconf under the prefix, so `reverse()` and absolute URLs keep it. Unknown, malformed and inactive ids all answer 404.
+  - In `both` mode the prefix is only read on a hostname of the public schema, never on a workspace's own hostname.
+  - `tripaulx.tenants.services.routing` (`mode`, `uses_path`, `uses_subdomain`, `match_path`, `workspace_path`) and, in `services.domains`, `workspace_url`, `workspace_url_template` and `app_host`.
+  - Options `WORKSPACE_PATH_PREFIX` (`w`) and `APP_HOST` (the hostname of path-routed workspaces; it joins the public domains).
+  - In `path` mode a new workspace gets no `Domain` row; `bootstrap_workspace` follows the same rule.
+- Signup and the workspace lookup answer with `workspace_id`; `GET /api/auth/config/` answers with `workspace_routing` and `workspace_url_template`. `workspace_url` and `api_url` follow the routing mode.
+- Template: `APP_WORKSPACE_ROUTING`, `APP_WORKSPACE_PATH_PREFIX` and `APP_HOST`.
+- Guide: [docs/routing.md](docs/routing.md).
+
 ## [0.4.0] - 2026-11-25
 
 Additive: a new app with its own tables. Existing projects only need the new

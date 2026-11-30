@@ -17,7 +17,7 @@ from typing import Any
 from django.core.management.base import BaseCommand, CommandParser
 
 from ...conf import app_settings
-from ...services import bootstrap
+from ...services import bootstrap, routing
 from ...services.domains import public_domains, workspace_domain
 from ...validators.slug import validate_workspace_slug
 
@@ -51,7 +51,8 @@ class Command(BaseCommand):
             schema, options["name"] or schema.replace("_", " ").title()
         )
         self._report(f"workspace '{schema}'", created)
-        domains = options["domain"] or [workspace_domain(schema)]
+        default = [workspace_domain(schema)] if routing.uses_subdomain() else []
+        domains = options["domain"] or default
         self._report_domains(
             bootstrap.ensure_domains(domains, workspace, first_is_primary=True)
         )

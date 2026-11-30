@@ -1,5 +1,9 @@
 """Create a workspace end to end: row, schema, domain and initial data.
 
+The domain is created only when workspaces answer on their own hostname
+(``WORKSPACE_ROUTING`` ``subdomain`` or ``both``); in ``path`` mode the
+workspace is addressed by its public id and ``domain`` is ``None``.
+
 Everything runs in one transaction. PostgreSQL DDL is transactional, so if
 the setup step fails (e.g. the owner cannot be created) the schema and its
 tables disappear together with the workspace row.
@@ -21,6 +25,7 @@ from django_tenants.utils import schema_context
 from ..models import Domain, Workspace
 from ..signals import workspace_created
 from ..validators.slug import validate_workspace_slug
+from . import routing
 from .domains import workspace_domain
 from .slugs import is_slug_available
 
@@ -50,9 +55,11 @@ def provision_workspace(
         with transaction.atomic():
             workspace = Workspace(schema_name=slug, name=name)
             workspace.save(verbosity=0)
-            domain = Domain.objects.create(
-                domain=workspace_domain(slug), tenant=workspace, is_primary=True
-            )
+            domain = None
+            if routing.uses_subdomain():
+                domain = Domain.objects.create(
+                    domain=workspace_domain(slug), tenant=workspace, is_primary=True
+                )
             with schema_context(slug):
                 result = setup(workspace) if setup is not None else None
     except IntegrityError as exc:

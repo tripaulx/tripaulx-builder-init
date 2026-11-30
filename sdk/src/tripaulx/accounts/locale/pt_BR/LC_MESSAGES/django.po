@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-11-16 17:11-0600\n"
+"POT-Creation-Date: 2026-11-30 16:21-0600\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: Portuguese (Brazil)\n"
@@ -510,7 +510,7 @@ msgstr "Este e-mail já tem uma conta."
 msgid "This e-mail is waiting for confirmation. Enter the code we sent."
 msgstr "Este e-mail está aguardando confirmação. Digite o código que enviamos."
 
-#: services/signup.py:43
+#: services/signup.py:45
 msgid "Enter the workspace name."
 msgstr "Informe o nome do workspace."
 
