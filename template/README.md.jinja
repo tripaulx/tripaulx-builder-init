@@ -26,6 +26,11 @@ API (tripaulx-sdk accounts):
 - `/api/legal/public/...` (apex and workspaces): terms of use and privacy
   policy; `/api/v1/legal/...` (workspace admins): governance documents.
   Before going live, edit `legal/` and run `manage.py legal_check`.
+- `/api/v1/backlog/...` (workspaces): requests sent from any screen with a
+  screen crop. The page and the right-click capture are web components served
+  from `/static/tripaulx/backlog/backlog.js`; while `DEBUG` is on, try them at
+  http://{{ initial_workspace | replace('_', '-') }}.{{ local_base_domain }}:8000/backlog/
+  (signed in to the workspace admin).
 - OpenAPI docs for admins: http://{{ local_base_domain }}:8000/api/docs/
   (on workspaces only while `DEBUG` is on).
 

@@ -2,7 +2,7 @@
 
 Usage: python scripts/check_file_size.py [paths...]  (default: sdk template scripts)
 Files over SOFT_LIMIT are reported as warnings; over HARD_LIMIT the run fails.
-Migrations and lock files are ignored.
+Migrations, lock files and vendored third-party files are ignored.
 """
 
 from __future__ import annotations
@@ -12,8 +12,8 @@ import sys
 
 SOFT_LIMIT = 150
 HARD_LIMIT = 300
-SUFFIXES = {".py", ".jinja", ".sh"}
-SKIP_PARTS = {"migrations", ".venv", "__pycache__", "node_modules"}
+SUFFIXES = {".py", ".jinja", ".sh", ".js", ".mjs", ".css"}
+SKIP_PARTS = {"migrations", ".venv", "__pycache__", "node_modules", "vendor"}
 
 
 def iter_files(roots: list[Path]) -> list[Path]:

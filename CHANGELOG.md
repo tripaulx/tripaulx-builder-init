@@ -6,6 +6,34 @@ project follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-11-25
+
+Additive: a new app with its own tables. Existing projects only need the new
+route (and `migrate_schemas`) to use it.
+
+### Added
+- **`tripaulx.backlog`** (`tpsdk_backlog`, per workspace): requests sent from any screen with a crop of that screen.
+  - API at `api/v1/backlog/`: `permission/`, `items/` (send, list, read, handle, soft delete, `screenshot/`) and `settings/` (who is notified, who may send, trusted domains, outside addresses).
+  - The screen crop is redrawn without metadata and stored **encrypted** through `tripaulx.storage`. Without a file key a request with a crop answers 503 and stores nothing; a text-only request still goes through.
+  - E-mails are a signal only (number, kind and link), sent to the chosen users and to confirmed outside addresses, one message per recipient.
+  - Outside addresses need a **trusted domain** (added with the password or a passkey of the admin) and a **3-digit code** (15 minutes, 5 attempts, kept as an HMAC).
+  - **Web components** for the page and the capture flow, served from `static/tripaulx/backlog/backlog.js`: `<tripaulx-backlog-page>` and `<tripaulx-backlog-capture>`. Plain ES modules, English and pt-BR, themed with CSS custom properties. This is the first front-end code in the SDK.
+  - A DEBUG-only playground (`tripaulx.backlog.urls`) to try the components.
+  - Options `BACKLOG_PAGE_PATH`, `BACKLOG_SCREENSHOT_MAX_BYTES`, `BACKLOG_SCREENSHOT_MAX_INPUT_PIXELS`, `BACKLOG_SCREENSHOT_MAX_SIDE`, `BACKLOG_MAX_TRUSTED_DOMAINS` and `BACKLOG_MAX_NOTICE_EMAILS`.
+  - Throttle scopes `backlog_submit`, `backlog_reauth`, `backlog_email_code` and `backlog_email_confirm`.
+  - Guide: [docs/backlog.md](docs/backlog.md).
+- `ENUM_NAME_OVERRIDES` names for the two `status` enums (`EventStatusEnum`, `RequestStatusEnum`), so the OpenAPI schema validates without warnings.
+- Template:
+  - the backlog API route and, while `DEBUG` is on, the playground at `/backlog/`;
+  - `tests/test_backlog.py`.
+- Repository: `scripts/check_file_size.py` also covers `.js`, `.mjs` and `.css` (vendored files are skipped); CI runs the Node tests of the components.
+
+### Changed
+- Template: `tripaulx-sdk` pinned to `>=0.4,<0.5`.
+
+### Third-party
+- [modern-screenshot](https://github.com/qq15725/modern-screenshot) 4.7.0 (MIT) is vendored unchanged for the screen capture.
+
 ## [0.3.0] - 2026-11-16
 
 Everything here is additive: with the default settings a project behaves as

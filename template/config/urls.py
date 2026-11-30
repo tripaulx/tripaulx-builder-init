@@ -14,12 +14,17 @@ urlpatterns = [
     path("api/v1/legal/", include("tripaulx.legal.api.urls")),
     path("api/legal/public/", include("tripaulx.legal.api.urls_public")),
     path("api/v1/ai/", include("tripaulx.ai.api.urls")),
+    # Backlog of requests sent from the screens (crop, describe, follow).
+    path("api/v1/backlog/", include("tripaulx.backlog.api.urls")),
     path("", include("tripaulx.core.urls")),
 ]
 
-# OpenAPI docs on workspaces only in development (always admin-only).
+# Development only: OpenAPI docs (always admin-only) and the backlog playground.
 if settings.DEBUG:
     urlpatterns += [
+        # Playground of the backlog web components (404 unless DEBUG). In
+        # production the /backlog route belongs to the project's front end.
+        path("backlog/", include("tripaulx.backlog.urls")),
         path("api/schema/", SpectacularAPIView.as_view(), name="api-schema"),
         path(
             "api/docs/",

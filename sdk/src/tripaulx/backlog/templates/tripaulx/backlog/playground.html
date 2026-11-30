@@ -1,0 +1,75 @@
+{% load i18n static %}{% get_current_language as LANGUAGE_CODE %}<!DOCTYPE html>
+<html lang="{{ LANGUAGE_CODE }}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>{% translate "Backlog playground" %}</title>
+<style>
+  :root { color-scheme: light; --bg: #f8fafc; --panel: #ffffff; --text: #0f172a; --muted: #64748b; --line: #e2e8f0; }
+  :root[data-theme="dark"] { color-scheme: dark; --bg: #0b1220; --panel: #111827; --text: #f1f5f9; --muted: #9aa7b8; --line: #334155; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text); font: 15px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  header { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; padding: 14px 24px; border-bottom: 1px solid var(--line); background: var(--panel); }
+  header strong { margin-right: auto; }
+  header button, header a { padding: 6px 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); color: inherit; font: inherit; text-decoration: none; cursor: pointer; }
+  main { display: grid; gap: 24px; max-width: 980px; margin: 0 auto; padding: 24px; }
+  section { padding: 20px; border: 1px solid var(--line); border-radius: 14px; background: var(--panel); }
+  h2 { margin: 0 0 6px; font-size: 16px; }
+  p { margin: 0 0 12px; color: var(--muted); }
+  table { width: 100%; border-collapse: collapse; }
+  th, td { padding: 8px 10px; border-top: 1px solid var(--line); text-align: left; }
+  input { padding: 7px 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); color: inherit; font: inherit; }
+</style>
+</head>
+<body>
+<header>
+  <strong>{% translate "Backlog playground" %}</strong>
+  <button type="button" data-theme-toggle>{% translate "Light / dark" %}</button>
+  <button type="button" data-send>{% translate "Send a request" %}</button>
+</header>
+<main>
+  <section>
+    <h2>{% translate "A sample screen" %}</h2>
+    <p>{% translate "Right-click an empty area to send a request. On the field, on the link and on selected text the browser menu stays." %}</p>
+    <table>
+      <thead><tr><th>{% translate "Order" %}</th><th>{% translate "Customer" %}</th><th>{% translate "Total" %}</th></tr></thead>
+      <tbody>
+        <tr><td>#1042</td><td>Acme Ltda</td><td>1,250.00</td></tr>
+        <tr><td>#1043</td><td>Example Co.</td><td>310.40</td></tr>
+        <tr><td>#1044</td><td>Sample Inc.</td><td>89.90</td></tr>
+      </tbody>
+    </table>
+    <p style="margin-top:14px">
+      <input type="text" aria-label="{% translate "A text field" %}" placeholder="{% translate "A text field" %}">
+      <a href="https://example.com/">{% translate "A link" %}</a>
+    </p>
+  </section>
+  <section>
+    <h2>{% translate "Requests" %}</h2>
+    <tripaulx-backlog-page></tripaulx-backlog-page>
+  </section>
+</main>
+<tripaulx-backlog-capture></tripaulx-backlog-capture>
+{{ token|json_script:"backlog-token" }}
+{{ api_base|json_script:"backlog-api" }}
+<script type="module">
+  import { configure } from "{% static 'tripaulx/backlog/backlog.js' %}";
+
+  const read = (id) => JSON.parse(document.getElementById(id).textContent);
+  const token = read("backlog-token");
+  // The token is minted when the page is rendered: reload the page once it
+  // expires (this is a development tool, not a sign-in flow).
+  configure({ apiBase: read("backlog-api"), getToken: async () => token });
+
+  const elements = document.querySelectorAll("tripaulx-backlog-page, tripaulx-backlog-capture");
+  document.querySelector("[data-theme-toggle]").addEventListener("click", () => {
+    const dark = document.documentElement.dataset.theme !== "dark";
+    document.documentElement.dataset.theme = dark ? "dark" : "light";
+    for (const element of elements) element.setAttribute("theme", dark ? "dark" : "light");
+  });
+  document.querySelector("[data-send]").addEventListener("click", () => {
+    document.querySelector("tripaulx-backlog-capture").start();
+  });
+</script>
+</body>
+</html>

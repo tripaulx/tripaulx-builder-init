@@ -1,0 +1,7 @@
+{% load i18n %}{% autoescape off %}{% if done %}{% blocktranslate %}Your request #{{ number }} ({{ kind }}) is done.{% endblocktranslate %}{% else %}{% blocktranslate %}Your request #{{ number }} ({{ kind }}) was dismissed.{% endblocktranslate %}{% endif %}
+
+{% blocktranslate %}View in {{ app_name }}:{% endblocktranslate %} {{ url }}
+
+{% blocktranslate %}The reply is in {{ app_name }}: sign in to read it.{% endblocktranslate %}
+
+{{ app_name }}{% endautoescape %}

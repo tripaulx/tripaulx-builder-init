@@ -1,0 +1,5 @@
+{% extends "tripaulx/mail/code_base.html" %}{% load i18n %}
+{% block title %}{% translate "Confirm your e-mail" %}{% endblock %}
+{% block heading %}{% translate "Confirm your e-mail" %}{% endblock %}
+{% block intro %}{% blocktranslate %}{{ who }} added this e-mail to receive notices of new requests on {{ app_name }}. To confirm, give this code to {{ who }}:{% endblocktranslate %}{% endblock %}
+{% block note %}{% translate "If you do not recognize this, ignore this e-mail: without the code, nothing is sent to you." %}{% endblock %}

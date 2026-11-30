@@ -1,0 +1,521 @@
+# SOME DESCRIPTIVE TITLE.
+# Copyright (C) YEAR THE PACKAGE'S COPYRIGHT HOLDER
+# This file is distributed under the same license as the PACKAGE package.
+# FIRST AUTHOR <EMAIL@ADDRESS>, YEAR.
+#
+#, fuzzy
+msgid ""
+msgstr ""
+"Project-Id-Version: PACKAGE VERSION\n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 2026-11-25 13:39-0600\n"
+"PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
+"Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
+"Language-Team: LANGUAGE <LL@li.org>\n"
+"Language: \n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2; plural=(n > 1);\n"
+
+#: api/permissions.py:22
+msgid "You are not allowed to send requests in this workspace."
+msgstr "Você não tem permissão para enviar solicitações neste workspace."
+
+#: api/serializers/items.py:68
+msgid "Send the path of the page (/…)."
+msgstr "Informe o caminho da página (/…)."
+
+#: api/serializers/items.py:78 api/serializers/items.py:80
+msgid "Invalid context."
+msgstr "Contexto inválido."
+
+#: api/serializers/settings.py:110
+msgid "Enter only the domain, e.g. example.com"
+msgstr "Informe só o domínio, ex.: example.com"
+
+#: api/serializers/settings.py:126
+msgid "The code has 3 digits."
+msgstr "O código tem 3 dígitos."
+
+#: api/views/items.py:95
+#, python-format
+msgid "The screen crop exceeds the limit of %(limit)d MB."
+msgstr "O recorte da tela passa do limite de %(limit)d MB."
+
+#: api/views/items.py:119
+#, python-format
+msgid "The screen crop could not be stored now. %(reason)s"
+msgstr "Não foi possível guardar o recorte agora. %(reason)s"
+
+#: api/views/items.py:147
+msgid "This request has no screen crop."
+msgstr "Esta solicitação não tem recorte da tela."
+
+#: api/views/items.py:154
+msgid "The screen crop could not be read now."
+msgstr "Não foi possível ler o recorte agora."
+
+#: apps.py:12
+msgid "Backlog"
+msgstr "Solicitações"
+
+#: models/choices.py:16
+msgctxt "request kind"
+msgid "Bug"
+msgstr "Erro"
+
+#: models/choices.py:17
+msgctxt "request kind"
+msgid "Fix"
+msgstr "Correção"
+
+#: models/choices.py:18
+msgctxt "request kind"
+msgid "Suggestion"
+msgstr "Sugestão"
+
+#: models/choices.py:19
+msgctxt "request kind"
+msgid "Question"
+msgstr "Dúvida"
+
+#: models/choices.py:25
+msgctxt "request status"
+msgid "New"
+msgstr "Nova"
+
+#: models/choices.py:26
+msgctxt "request status"
+msgid "In review"
+msgstr "Em análise"
+
+#: models/choices.py:27
+msgctxt "request status"
+msgid "In progress"
+msgstr "Em andamento"
+
+#: models/choices.py:28
+msgctxt "request status"
+msgid "Done"
+msgstr "Concluída"
+
+#: models/choices.py:29
+msgctxt "request status"
+msgid "Dismissed"
+msgstr "Descartada"
+
+#: models/item.py:23
+msgid "number"
+msgstr "número"
+
+#: models/item.py:26
+msgid "Short reference to talk about the request (#12)."
+msgstr "Referência curta para conversar sobre a solicitação (#12)."
+
+#: models/item.py:28
+msgid "kind"
+msgstr "tipo"
+
+#: models/item.py:29
+msgid "description"
+msgstr "descrição"
+
+#: models/item.py:31
+msgid "status"
+msgstr "status"
+
+#: models/item.py:38
+msgid "reply"
+msgstr "resposta"
+
+#: models/item.py:38
+msgid "Visible to whoever sent the request."
+msgstr "Visível para quem enviou a solicitação."
+
+#: models/item.py:40
+msgid "closed at"
+msgstr "encerrada em"
+
+#: models/item.py:42
+msgid "page"
+msgstr "página"
+
+#: models/item.py:43
+msgid "page title"
+msgstr "título da página"
+
+#: models/item.py:45
+msgid "technical context"
+msgstr "contexto técnico"
+
+#: models/item.py:48
+msgid "Window size, pixel density, browser and theme."
+msgstr "Tamanho da janela, densidade de pixels, navegador e tema."
+
+#: models/item.py:53
+msgid "sent by"
+msgstr "enviada por"
+
+#: models/item.py:61
+msgid "sent by (name)"
+msgstr "enviada por (nome)"
+
+#: models/item.py:63
+msgid "screenshot key"
+msgstr "chave do recorte"
+
+#: models/item.py:65
+msgid "screenshot type"
+msgstr "tipo do recorte"
+
+#: models/item.py:68
+msgid "screenshot width"
+msgstr "largura do recorte"
+
+#: models/item.py:71
+msgid "screenshot height"
+msgstr "altura do recorte"
+
+#: models/item.py:74
+msgid "screenshot size"
+msgstr "tamanho do recorte"
+
+#: models/item.py:78
+msgid "request"
+msgstr "solicitação"
+
+#: models/item.py:79
+msgid "requests"
+msgstr "solicitações"
+
+#: models/notice_email.py:26
+msgid "e-mail"
+msgstr "e-mail"
+
+#: models/notice_email.py:27
+msgid "confirmed at"
+msgstr "confirmado em"
+
+#: models/notice_email.py:28
+msgid "code hash"
+msgstr "hash do código"
+
+#: models/notice_email.py:29
+msgid "code sent at"
+msgstr "código enviado em"
+
+#: models/notice_email.py:30
+msgid "code expires at"
+msgstr "código expira em"
+
+#: models/notice_email.py:31
+msgid "wrong attempts"
+msgstr "tentativas erradas"
+
+#: models/notice_email.py:34
+msgid "added by"
+msgstr "cadastrado por"
+
+#: models/notice_email.py:40
+msgid "created at"
+msgstr "criado em"
+
+#: models/notice_email.py:43
+msgid "notice e-mail"
+msgstr "e-mail de aviso"
+
+#: models/notice_email.py:44
+msgid "notice e-mails"
+msgstr "e-mails de aviso"
+
+#: models/settings.py:35
+msgid "receive the e-mail of a new request"
+msgstr "recebem o e-mail de nova solicitação"
+
+#: models/settings.py:41
+msgid "may send requests"
+msgstr "podem enviar solicitações"
+
+#: models/settings.py:46
+msgid "trusted domains"
+msgstr "domínios de confiança"
+
+#: models/settings.py:50
+msgid ""
+"E.g. example.com. Only addresses of these domains may receive the notice."
+msgstr "Ex.: example.com. Só e-mails desses domínios podem receber o aviso."
+
+#: models/settings.py:53
+msgid "updated at"
+msgstr "atualizado em"
+
+#: models/settings.py:56 models/settings.py:57
+msgid "request settings"
+msgstr "configuração das solicitações"
+
+#: models/settings.py:60
+msgid "Request settings"
+msgstr "Configuração das solicitações"
+
+#: services/images.py:61
+msgid "The image could not be read. Send a PNG, JPEG or WebP file."
+msgstr "Não foi possível ler a imagem. Envie um arquivo PNG, JPEG ou WebP."
+
+#: services/images.py:101
+#, python-format
+msgid ""
+"The image is too large: %(width)dx%(height)d pixels. The limit is "
+"%(megapixels)s megapixels."
+msgstr ""
+"Imagem grande demais: %(width)dx%(height)d pixels. O limite é de "
+"%(megapixels)s megapixels."
+
+#: services/images.py:141
+msgid "The image is still too large after being reduced. Crop a smaller area."
+msgstr ""
+"A imagem continua grande demais mesmo reduzida. Recorte uma área menor."
+
+#: services/notice_emails.py:57
+#, python-format
+msgid "The domain %(domain)s is not trusted. Add it first."
+msgstr "O domínio %(domain)s não é de confiança. Adicione-o antes."
+
+#: services/notice_emails.py:62 services/notice_emails.py:76
+msgid "This e-mail is already confirmed."
+msgstr "Este e-mail já está confirmado."
+
+#: services/notice_emails.py:66
+#, python-format
+msgid "The limit of %(limit)d e-mails was reached."
+msgstr "Limite de %(limit)d e-mails atingido."
+
+#: services/notice_emails.py:83
+msgid "Wait a minute before asking for another code."
+msgstr "Aguarde um minuto para pedir outro código."
+
+#: services/notice_emails.py:97
+msgid "The code could not be sent now. Try again in a moment."
+msgstr "Não foi possível enviar o código agora. Tente de novo em instantes."
+
+#: services/notice_emails.py:115
+msgid "Ask for a new code."
+msgstr "Peça um código novo."
+
+#: services/notice_emails.py:117
+msgid "The code expired. Ask for a new one."
+msgstr "O código expirou. Peça um novo."
+
+#: services/notice_emails.py:119
+msgid "Too many wrong attempts. Ask for a new code."
+msgstr "Muitas tentativas erradas. Peça um código novo."
+
+#: services/notice_emails.py:137
+msgid "Wrong code. Ask for a new code."
+msgstr "Código incorreto. Peça um código novo."
+
+#: services/notice_emails.py:139
+#, python-format
+msgid "Wrong code. %(count)d attempt left."
+msgid_plural "Wrong code. %(count)d attempts left."
+msgstr[0] "Código incorreto. Resta %(count)d tentativa."
+msgstr[1] "Código incorreto. Restam %(count)d tentativas."
+
+#: services/notifications.py:43
+#, python-format
+msgid "New request #%(number)d · %(kind)s"
+msgstr "Nova solicitação #%(number)d · %(kind)s"
+
+#: services/notifications.py:60
+#, python-format
+msgid "Your request #%(number)d is done"
+msgstr "Sua solicitação #%(number)d foi concluída"
+
+#: services/notifications.py:62
+#, python-format
+msgid "Your request #%(number)d was dismissed"
+msgstr "Sua solicitação #%(number)d foi descartada"
+
+#: services/notifications.py:78
+msgid "Confirm your e-mail to receive notices"
+msgstr "Confirme seu e-mail para receber avisos"
+
+#: services/notifications.py:81
+msgid "Someone"
+msgstr "Alguém"
+
+#: services/reauth.py:35
+msgid "Your account has no passkey registered."
+msgstr "Sua conta não tem passkey cadastrada."
+
+#: services/reauth.py:57
+msgid "Use a passkey of your own account."
+msgstr "Use uma passkey da sua própria conta."
+
+#: services/reauth.py:60
+msgid "Confirm with your password or passkey."
+msgstr "Confirme com a sua senha ou passkey."
+
+#: services/reauth.py:63
+msgid "Your account signs in with a passkey only. Use the passkey."
+msgstr "Sua conta entra só por passkey. Use a passkey."
+
+#: services/reauth.py:66
+msgid "Wrong password."
+msgstr "Senha incorreta."
+
+#: services/screenshots.py:49
+msgid ""
+"The screen crop can only be stored encrypted, and file encryption is not "
+"configured on this server. Send it without the crop."
+msgstr ""
+"O recorte só pode ser guardado cifrado, e a criptografia de arquivos não "
+"está configurada neste servidor. Envie sem o recorte."
+
+#: services/screenshots.py:67
+msgid "The screen crop was not stored: encryption became unavailable."
+msgstr "O recorte não foi guardado: a criptografia ficou indisponível."
+
+#: services/trusted_domains.py:38
+#, python-format
+msgid "The limit of %(limit)d domains was reached."
+msgstr "Limite de %(limit)d domínios atingido."
+
+#: templates/tripaulx/backlog/playground.html:6
+#: templates/tripaulx/backlog/playground.html:26
+msgid "Backlog playground"
+msgstr "Playground das solicitações"
+
+#: templates/tripaulx/backlog/playground.html:27
+msgid "Light / dark"
+msgstr "Claro / escuro"
+
+#: templates/tripaulx/backlog/playground.html:28
+msgid "Send a request"
+msgstr "Enviar solicitação"
+
+#: templates/tripaulx/backlog/playground.html:32
+msgid "A sample screen"
+msgstr "Uma tela de exemplo"
+
+#: templates/tripaulx/backlog/playground.html:33
+msgid ""
+"Right-click an empty area to send a request. On the field, on the link and "
+"on selected text the browser menu stays."
+msgstr ""
+"Clique com o botão direito numa área vazia para enviar uma solicitação. No "
+"campo, no link e em texto selecionado o menu do navegador continua."
+
+#: templates/tripaulx/backlog/playground.html:35
+msgid "Order"
+msgstr "Pedido"
+
+#: templates/tripaulx/backlog/playground.html:35
+msgid "Customer"
+msgstr "Cliente"
+
+#: templates/tripaulx/backlog/playground.html:35
+msgid "Total"
+msgstr "Total"
+
+#: templates/tripaulx/backlog/playground.html:43
+msgid "A text field"
+msgstr "Um campo de texto"
+
+#: templates/tripaulx/backlog/playground.html:44
+msgid "A link"
+msgstr "Um link"
+
+#: templates/tripaulx/backlog/playground.html:48
+msgid "Requests"
+msgstr "Solicitações"
+
+#: templates/tripaulx/mail/backlog_item_closed.html:2
+#: templates/tripaulx/mail/backlog_item_closed.html:3
+#, python-format
+msgid "Request #%(number)s done"
+msgstr "Solicitação #%(number)s concluída"
+
+#: templates/tripaulx/mail/backlog_item_closed.html:2
+#: templates/tripaulx/mail/backlog_item_closed.html:3
+#, python-format
+msgid "Request #%(number)s dismissed"
+msgstr "Solicitação #%(number)s descartada"
+
+#: templates/tripaulx/mail/backlog_item_closed.html:4
+#: templates/tripaulx/mail/backlog_item_closed.txt:1
+#, python-format
+msgid "Your request #%(number)s (%(kind)s) is done."
+msgstr "Sua solicitação #%(number)s (%(kind)s) foi concluída."
+
+#: templates/tripaulx/mail/backlog_item_closed.html:4
+#: templates/tripaulx/mail/backlog_item_closed.txt:1
+#, python-format
+msgid "Your request #%(number)s (%(kind)s) was dismissed."
+msgstr "Sua solicitação #%(number)s (%(kind)s) foi descartada."
+
+#: templates/tripaulx/mail/backlog_item_closed.html:7
+#, python-format
+msgid "View in %(app_name)s"
+msgstr "Ver no %(app_name)s"
+
+#: templates/tripaulx/mail/backlog_item_closed.html:10
+#: templates/tripaulx/mail/backlog_item_closed.txt:5
+#, python-format
+msgid "The reply is in %(app_name)s: sign in to read it."
+msgstr "A resposta está no %(app_name)s: entre para ler."
+
+#: templates/tripaulx/mail/backlog_item_closed.txt:3
+#, python-format
+msgid "View in %(app_name)s:"
+msgstr "Ver no %(app_name)s:"
+
+#: templates/tripaulx/mail/backlog_new_item.html:2
+#: templates/tripaulx/mail/backlog_new_item.html:3
+#, python-format
+msgid "New request #%(number)s"
+msgstr "Nova solicitação #%(number)s"
+
+#: templates/tripaulx/mail/backlog_new_item.html:4
+#: templates/tripaulx/mail/backlog_new_item.txt:1
+#, python-format
+msgid "A new request of the kind %(kind)s has arrived."
+msgstr "Chegou uma nova solicitação do tipo %(kind)s."
+
+#: templates/tripaulx/mail/backlog_new_item.html:7
+msgid "Open the request"
+msgstr "Abrir a solicitação"
+
+#: templates/tripaulx/mail/backlog_new_item.html:10
+#: templates/tripaulx/mail/backlog_new_item.txt:5
+#, python-format
+msgid "The details stay in %(app_name)s: sign in to read them."
+msgstr "Os detalhes ficam no %(app_name)s: entre para ler."
+
+#: templates/tripaulx/mail/backlog_new_item.txt:3
+msgid "Open the request:"
+msgstr "Abrir a solicitação:"
+
+#: templates/tripaulx/mail/backlog_notice_code.html:2
+#: templates/tripaulx/mail/backlog_notice_code.html:3
+msgid "Confirm your e-mail"
+msgstr "Confirme seu e-mail"
+
+#: templates/tripaulx/mail/backlog_notice_code.html:4
+#: templates/tripaulx/mail/backlog_notice_code.txt:2
+#, python-format
+msgid ""
+"%(who)s added this e-mail to receive notices of new requests on "
+"%(app_name)s. To confirm, give this code to %(who)s:"
+msgstr ""
+"%(who)s cadastrou este e-mail para receber avisos de novas solicitações no "
+"%(app_name)s. Para confirmar, passe este código para %(who)s:"
+
+#: templates/tripaulx/mail/backlog_notice_code.html:5
+#: templates/tripaulx/mail/backlog_notice_code.txt:3
+msgid ""
+"If you do not recognize this, ignore this e-mail: without the code, nothing "
+"is sent to you."
+msgstr ""
+"Se você não reconhece este cadastro, ignore este e-mail: sem o código, nada "
+"é enviado para você."

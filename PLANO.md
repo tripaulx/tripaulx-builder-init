@@ -17,6 +17,7 @@ tripaulx-builder-init/              (monorepo público no GitHub)
 - **SDK.** Reúne o que é igual em todo projeto: tenants, contas, mail, storage, IA, legal e core. Cada projeto instala o pacote e o atualiza com `uv lock --upgrade-package tripaulx-sdk`.
 - **Template.** Reúne o que muda por projeto: settings, o `User` concreto, as apps de domínio, o Dockerfile, o deploy, a CI e o `.env`. Projeto novo: `copier copy --trust gh:tripaulx/tripaulx-builder-init meu-projeto`.
 - **Fora do escopo agora:** frontend, cliente TypeScript e telas. O SDK expõe a API (OpenAPI via drf-spectacular) e o Django admin.
+  - Exceção: a página do `tripaulx.backlog`, entregue como web components (JS puro, sem build) nos arquivos estáticos do pacote.
 
 ### Apps do SDK
 
@@ -29,6 +30,7 @@ tripaulx-builder-init/              (monorepo público no GitHub)
 | `tripaulx.storage` (`tpsdk_storage`) | S3 compatível, cifra envelope AES-GCM, chaves escopadas por tenant, política de tipos configurável |
 | `tripaulx.ai` (`tpsdk_ai`) | provedores, chaves, catálogo, agentes, skills, eventos, orçamento, relatório, painel, testar |
 | `tripaulx.legal` (`tpsdk_legal`) | catálogo + markdown sanitizado + permissão + API, modelos de documento, termos e privacidade |
+| `tripaulx.backlog` (`tpsdk_backlog`) | solicitações com recorte de tela cifrado, timeline, configuração de quem envia e quem é avisado, domínios de confiança, e-mails só de sinal, web components da página |
 
 **Labels: `tpsdk_*`** (`tpsdk_core`, `tpsdk_tenants`, `tpsdk_accounts`...).
 - Um prefixo curto e exclusivo evita colisão com apps do projeto que se chamem `core`, `accounts`, `ai` etc., ou que já usem o prefixo `tripaulx_`.
@@ -218,6 +220,7 @@ tripaulx-builder-init/              (monorepo público no GitHub)
 | 4 ✅ | `legal` com modelos + termos/privacidade públicos | testes de XSS e de permissão |
 | 5 ✅ | Deploy pelo template | imagem construída e testada (web + worker) na CI e localmente; **deploy real num servidor CapRover ainda pendente** |
 | 6 ✅ | Release `0.1.0` no PyPI + docs | projeto novo do zero: `copier copy` → `./start` → `./deploy prod all`, sem editar nada à mão |
+| 7 ✅ | `backlog` (0.4.0): API, e-mails e web components | fluxo completo no playground: botão direito → recorte → envio → tratamento, com print cifrado |
 
 Cada funcionalidade entra junto com seus testes.
 

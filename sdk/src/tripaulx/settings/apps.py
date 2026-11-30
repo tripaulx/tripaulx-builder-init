@@ -51,6 +51,8 @@ SDK_TENANT_APPS: tuple[str, ...] = (
     "rest_framework_simplejwt.token_blacklist",
     "tripaulx.storage",
     "tripaulx.ai",
+    # Requests sent from the screens: every row belongs to one workspace.
+    "tripaulx.backlog",
 )
 
 TENANT_MODEL = "tpsdk_tenants.Workspace"

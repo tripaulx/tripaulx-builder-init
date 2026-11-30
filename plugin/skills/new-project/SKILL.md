@@ -130,7 +130,7 @@ Tell the user, briefly:
   - public: `http://<slug-with-dashes>.localhost:8000/admin/`;
   - first workspace: `http://<workspace>.<slug-with-dashes>.localhost:8000/admin/`.
 - **More administrators:** `./start admin`, with `--role admin|member` and `--no-superuser` available.
-- **API:** auth at `/api/auth/` (sign-up only on the public domain), members at `/api/workspace/`, AI at `/api/v1/ai/`, legal at `/api/v1/legal/` and `/api/legal/public/`.
+- **API:** auth at `/api/auth/` (sign-up only on the public domain), members at `/api/workspace/`, AI at `/api/v1/ai/`, legal at `/api/v1/legal/` and `/api/legal/public/`, backlog of requests at `/api/v1/backlog/` (its page is a pair of web components; while `DEBUG` is on, try them at `/backlog/` on a workspace).
 - **Conventions:** the generated `CLAUDE.md` holds the code standards; follow it when writing the business apps:
   - English code with pt-BR translations;
   - files of about 150 lines (300 at most);

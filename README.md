@@ -20,7 +20,8 @@ project starts. It has two parts:
 
 Each **workspace** gets its own PostgreSQL schema and is served at
 `<slug>.<your-domain>`. Projects are backend only (a DRF API and the Django admin)
-and deploy to CapRover.
+and deploy to CapRover. The one exception is the backlog page, shipped as web
+components that any front end mounts.
 
 > [!NOTE]
 > **0.1.0 is out** on [PyPI](https://pypi.org/project/tripaulx-sdk/)
@@ -89,7 +90,7 @@ called Acme".
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/assets/readme/sdk-apps-en-dark.svg">
-  <img alt="The SDK apps: core, tenants, accounts, settings, mail, storage, ai and legal, with their status" src="docs/assets/readme/sdk-apps-en-light.svg" width="100%">
+  <img alt="The SDK apps: core, tenants, accounts, settings, mail, storage, ai, legal and backlog, with their status" src="docs/assets/readme/sdk-apps-en-light.svg" width="100%">
 </picture>
 
 | App | Django label | Ready | Responsibility |
@@ -102,6 +103,7 @@ called Acme".
 | `tripaulx.storage` | `tpsdk_storage` | ✅ | S3-compatible storage, AES-GCM envelope encryption, per-workspace keys |
 | `tripaulx.ai` | `tpsdk_ai` | ✅ | OpenAI and Anthropic, agents, skills, cost tracking and daily caps |
 | `tripaulx.legal` | `tpsdk_legal` | ✅ | Governance documents, terms and privacy, sanitized Markdown |
+| `tripaulx.backlog` | `tpsdk_backlog` | ✅ | Requests sent from any screen with an encrypted screen crop, a timeline for admins, signal-only e-mails, web components for the page |
 
 ## Accounts and 2-step verification
 
@@ -128,6 +130,7 @@ Dependencies follow the latest security patches: the SDK requires Django 6.0.10+
 | Encrypted storage | [storage](docs/storage.md) | [storage](docs/pt-BR/storage.md) |
 | AI providers and agents | [ai](docs/ai.md) | [ia](docs/pt-BR/ai.md) |
 | Legal and governance | [legal](docs/legal.md) | [legal](docs/pt-BR/legal.md) |
+| Backlog of requests | [backlog](docs/backlog.md) | [backlog](docs/pt-BR/backlog.md) |
 | Deploy to CapRover | [deployment](docs/deployment.md) | [deploy](docs/pt-BR/deployment.md) |
 
 ## Roadmap

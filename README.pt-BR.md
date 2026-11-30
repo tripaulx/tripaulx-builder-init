@@ -20,7 +20,8 @@ tripaulx-builders. Ele tem duas partes:
 
 Cada **workspace** tem seu próprio schema PostgreSQL e é servido em
 `<slug>.<seu-dominio>`. Os projetos são só backend (API DRF e admin do Django) e
-fazem deploy no CapRover.
+fazem deploy no CapRover. A única exceção é a página do backlog, entregue como
+web components que qualquer front-end monta.
 
 > [!NOTE]
 > **O 0.1.0 foi lançado** no [PyPI](https://pypi.org/project/tripaulx-sdk/)
@@ -90,7 +91,7 @@ novo chamado Acme".
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/assets/readme/sdk-apps-pt-dark.svg">
-  <img alt="Os apps do SDK: core, tenants, accounts, settings, mail, storage, ai e legal, com seu status" src="docs/assets/readme/sdk-apps-pt-light.svg" width="100%">
+  <img alt="Os apps do SDK: core, tenants, accounts, settings, mail, storage, ai, legal e backlog, com seu status" src="docs/assets/readme/sdk-apps-pt-light.svg" width="100%">
 </picture>
 
 | App | Label Django | Pronto | Responsabilidade |
@@ -103,6 +104,7 @@ novo chamado Acme".
 | `tripaulx.storage` | `tpsdk_storage` | ✅ | Storage compatível com S3, cifra envelope AES-GCM, chaves por workspace |
 | `tripaulx.ai` | `tpsdk_ai` | ✅ | OpenAI e Anthropic, agentes, skills, custos e teto diário |
 | `tripaulx.legal` | `tpsdk_legal` | ✅ | Documentos de governança, termos e privacidade, Markdown sanitizado |
+| `tripaulx.backlog` | `tpsdk_backlog` | ✅ | Solicitações enviadas de qualquer tela com recorte cifrado, timeline para os administradores, e-mails só de sinal, web components para a página |
 
 ## Contas e verificação em duas etapas
 
@@ -129,6 +131,7 @@ As dependências acompanham os últimos patches de segurança: o SDK exige Djang
 | Storage cifrado | [storage](docs/pt-BR/storage.md) | [storage](docs/storage.md) |
 | Provedores de IA e agentes | [ia](docs/pt-BR/ai.md) | [ai](docs/ai.md) |
 | Legal e governança | [legal](docs/pt-BR/legal.md) | [legal](docs/legal.md) |
+| Backlog de solicitações | [backlog](docs/pt-BR/backlog.md) | [backlog](docs/backlog.md) |
 | Deploy no CapRover | [deploy](docs/pt-BR/deployment.md) | [deployment](docs/deployment.md) |
 
 ## Roadmap

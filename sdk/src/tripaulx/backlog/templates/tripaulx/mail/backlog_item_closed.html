@@ -1,0 +1,10 @@
+{% extends "tripaulx/mail/base.html" %}{% load i18n %}
+{% block title %}{% if done %}{% blocktranslate %}Request #{{ number }} done{% endblocktranslate %}{% else %}{% blocktranslate %}Request #{{ number }} dismissed{% endblocktranslate %}{% endif %}{% endblock %}
+{% block heading %}{% if done %}{% blocktranslate %}Request #{{ number }} done{% endblocktranslate %}{% else %}{% blocktranslate %}Request #{{ number }} dismissed{% endblocktranslate %}{% endif %}{% endblock %}
+{% block intro %}{% if done %}{% blocktranslate %}Your request #{{ number }} ({{ kind }}) is done.{% endblocktranslate %}{% else %}{% blocktranslate %}Your request #{{ number }} ({{ kind }}) was dismissed.{% endblocktranslate %}{% endif %}{% endblock %}
+{% block content %}
+        <tr><td style="padding:24px 40px 0;text-align:center;">
+          <a href="{{ url }}" style="display:inline-block;background:#0f172a;color:#ffffff;text-decoration:none;font-size:15px;font-weight:600;padding:12px 24px;border-radius:10px;">{% blocktranslate %}View in {{ app_name }}{% endblocktranslate %}</a>
+        </td></tr>
+{% endblock %}
+{% block note %}{% blocktranslate %}The reply is in {{ app_name }}: sign in to read it.{% endblocktranslate %}{% endblock %}

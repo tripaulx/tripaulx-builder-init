@@ -35,6 +35,12 @@ THROTTLE_RATES: dict[str, str] = {
     "ai_test": "6/min",
     "ai_run": "10/min",
     "ai_poll": "120/min",
+    # Backlog (tripaulx.backlog): sending stores an encrypted screenshot;
+    # the identity check and the 3-digit code are guessable without a limit.
+    "backlog_submit": "30/hour",
+    "backlog_reauth": "20/hour",
+    "backlog_email_code": "20/hour",
+    "backlog_email_confirm": "30/hour",
 }
 
 
@@ -113,10 +119,14 @@ def spectacular(title: str, version: str = "0.1.0", **overrides: Any) -> dict:
         ],
         "COMPONENT_SPLIT_REQUEST": True,
         "SCHEMA_PATH_PREFIX": r"/api/",
-        # Workspace roles and agent roles are both fields named "role".
+        # Fields with the same name and different choices need explicit enum
+        # names: "role" (workspace and agent) and "status" (AI event and
+        # backlog request).
         "ENUM_NAME_OVERRIDES": {
             "WorkspaceRoleEnum": "tripaulx.accounts.models.roles.Role",
             "AgentRoleEnum": "tripaulx.ai.models.choices.AgentRole",
+            "EventStatusEnum": "tripaulx.ai.models.choices.EventStatus",
+            "RequestStatusEnum": "tripaulx.backlog.models.choices.RequestStatus",
         },
     }
     return {**config, **overrides}

@@ -7,6 +7,8 @@ Open-source monorepo with two parts. The full plan is in `PLANO.md` (pt-BR).
 
 Both are backend only: Django 6.1 + django-tenants, a DRF API and the Django admin, deployed on CapRover.
 
+The one exception is `tripaulx.backlog`, which also ships its page as web components (plain ES modules, no build step) under `static/tripaulx/backlog/`.
+
 ## Language
 - Everything is written in **English**: code, identifiers, models, fields, endpoints, settings, docs and commits.
 - pt-BR is a **translation**, not a source:
@@ -48,6 +50,7 @@ tripaulx/<app>/
 ├── admin/
 ├── management/commands/
 ├── locale/pt_BR/LC_MESSAGES/
+├── static/tripaulx/<app>/   # only when the app ships web components
 ├── migrations/
 └── tests/               # pytest + factory_boy, <150 LOC per test file
 ```
@@ -82,7 +85,8 @@ tripaulx/<app>/
 - `uv sync`: install the workspace (root + sdk).
 - `cd sdk && uv run pytest`: SDK tests against local PostgreSQL.
 - `scripts/render_example.sh`: render `template/` into the gitignored `example/`. Then run `cd example && ./start setup && ./start test`.
-- `uv run python scripts/check_file_size.py`: check file sizes.
+- `uv run python scripts/check_file_size.py`: check file sizes (Python, Jinja, shell, JS and CSS; `vendor/` is skipped).
+- `node --test "sdk/tests/backlog/js/*.test.mjs"`: tests of the pure JS modules of the backlog components.
 - `scripts/check_translations.sh`: check that every string has a pt-BR translation.
 - `uv run --group docs python -m scripts.readme_art`: regenerate the README diagrams in `docs/assets/readme/`.
   - Copy lives in `scripts/readme_art/copy/*.toml` (en + pt). Drawings live in `scripts/readme_art/diagrams/`.

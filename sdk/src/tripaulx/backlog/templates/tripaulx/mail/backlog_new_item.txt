@@ -1,0 +1,7 @@
+{% load i18n %}{% autoescape off %}{% blocktranslate %}A new request of the kind {{ kind }} has arrived.{% endblocktranslate %}
+
+{% translate "Open the request:" %} {{ url }}
+
+{% blocktranslate %}The details stay in {{ app_name }}: sign in to read them.{% endblocktranslate %}
+
+{{ app_name }}{% endautoescape %}

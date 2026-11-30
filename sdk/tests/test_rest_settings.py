@@ -18,6 +18,8 @@ def test_rest_framework_defaults():
     rates = config["DEFAULT_THROTTLE_RATES"]
     expected = {"anon", "user", "auth_login", "auth_register", "auth_otp"}
     expected |= {"auth_lookup", "auth_refresh", "ai_test", "ai_run", "ai_poll"}
+    expected |= {"backlog_submit", "backlog_reauth"}
+    expected |= {"backlog_email_code", "backlog_email_confirm"}
     assert expected == set(rates)
     assert config["DEFAULT_SCHEMA_CLASS"] == "drf_spectacular.openapi.AutoSchema"
     assert config["PAGE_SIZE"] == 20

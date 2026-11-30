@@ -37,6 +37,7 @@ The full list is in `.env.example` (local) and `.env.prod.example` (production).
 ## SDK apps
 
 `tripaulx.core`, `tripaulx.tenants`, `tripaulx.accounts`, `tripaulx.mail`,
-`tripaulx.storage`, `tripaulx.ai` (+ `tripaulx.ai.catalog`) and `tripaulx.legal`.
+`tripaulx.storage`, `tripaulx.ai` (+ `tripaulx.ai.catalog`), `tripaulx.legal` and
+`tripaulx.backlog`.
 Their Django labels are `tpsdk_*`. The guides are in the repository's `docs/` folder:
 https://github.com/tripaulx/tripaulx-builder-init/tree/main/docs

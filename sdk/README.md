@@ -7,9 +7,11 @@ The shared foundation of tripaulx-builders Django projects. It provides:
 - self-service registration inside a workspace, with account profiles;
 - AI providers, agents and skills with cost tracking;
 - governance and legal documents;
+- a backlog of requests sent from any screen, with an encrypted screen crop;
 - encrypted object storage.
 
-It ships an API and the Django admin. There is no frontend.
+It ships an API and the Django admin. There is no frontend, except the backlog
+page: web components served from the package's static files.
 
 > Version **0.1.0**. See the
 > [project repository](https://github.com/tripaulx/tripaulx-builder-init) and its

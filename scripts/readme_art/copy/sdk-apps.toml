@@ -12,6 +12,7 @@ lines = [
   ["S3-compatible buckets", "AES-GCM per file"],
   ["OpenAI and Anthropic", "Agents, skills, costs"],
   ["Governance documents", "Terms and privacy"],
+  ["Requests with a screen crop", "Timeline, web components"],
 ]
 phase = ["Phase 2", "Phase 3", "Phase 4"]
 
@@ -32,6 +33,7 @@ lines = [
   ["Buckets compatíveis com S3", "AES-GCM por arquivo"],
   ["OpenAI e Anthropic", "Agentes, skills, custos"],
   ["Documentos de governança", "Termos e privacidade"],
+  ["Solicitações com recorte", "Timeline, web components"],
 ]
 phase = ["Fase 2", "Fase 3", "Fase 4"]
 
