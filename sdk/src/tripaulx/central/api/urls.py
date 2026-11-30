@@ -18,4 +18,5 @@ urlpatterns = [
     path("password/", views.PasswordView.as_view(), name="password"),
     path("enter/", views.EntryPassView.as_view(), name="enter"),
     path("forget/", views.ForgetView.as_view(), name="forget"),
+    path("devices/forget/", views.ForgetDeviceView.as_view(), name="forget-device"),
 ]

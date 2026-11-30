@@ -21,8 +21,15 @@ app_settings = AppSettings(
         # answer is the same either way; this only caps bounces. 0 sends a
         # code only to addresses that have a workspace.
         "CENTRAL_UNKNOWN_SENDS_PER_HOUR": 60,
+        # --- Trusted browser: skips the e-mail code, never the password ---
+        "CENTRAL_TRUSTED_DEVICES": True,
+        "CENTRAL_DEVICE_MAX_AGE": 30 * 24 * HOUR,
         # --- Central session: the proven e-mail and its unlocked workspaces ---
         "CENTRAL_SESSION_SECONDS": 12 * HOUR,
+        # Keep the session token in an HttpOnly cookie instead of the JSON
+        # body (browser front ends served from the public hostname).
+        "CENTRAL_SESSION_COOKIE": False,
+        "CENTRAL_SESSION_COOKIE_NAME": "tpsdk_central",
         # --- Password asked to unlock a workspace ---
         "CENTRAL_PASSWORD_MAX_FAILURES": 5,
         "CENTRAL_PASSWORD_WINDOW_SECONDS": 15 * 60,

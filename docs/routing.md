@@ -75,6 +75,7 @@ With subdomains each workspace is its own origin, so the browser keeps its
 cookies and storage apart from the others. With one hostname there is a single
 origin for all of them. A front end on path mode should therefore:
 
-- keep the refresh token out of reach of scripts;
+- keep the refresh token out of reach of scripts (`REFRESH_COOKIE`, see
+  [accounts](accounts.md#refresh-token-in-a-cookie));
 - hold the access token of one workspace at a time, in memory;
 - ship a strict Content Security Policy.

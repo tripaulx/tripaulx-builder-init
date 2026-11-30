@@ -120,8 +120,36 @@ Todas em `TRIPAULX`, com os padrões em `tripaulx/central/conf.py`:
 Os limites usam o cache, como os limites da API: em produção é preciso um
 cache compartilhado por todos os processos.
 
+## Navegador confiável
+
+O `code/` aceita `trust_device: true` e então responde também com
+`device_token` e `device_token_max_age` (30 dias). Mandar esse token no
+`start/` (`{email, device_token}`) pula o código: a resposta já é a sessão
+central, com `trusted_device: true`. Ele substitui **só o código**: uma sessão
+nova começa com todos os workspaces travados, então a senha continua sendo
+pedida. O token é preso a um e-mail e só o hash é gravado.
+`POST /api/central/devices/forget/` `{device_token}` deixa de confiar no
+navegador. `CENTRAL_TRUSTED_DEVICES` desliga o recurso.
+
+## Sessão em cookie
+
+Com `CENTRAL_SESSION_COOKIE` ligado, o token da sessão não vem no corpo: ele
+vai num cookie `HttpOnly`, `Secure`, `SameSite=Strict` limitado aos endpoints
+centrais, e as etapas seguintes o leem de lá (o cabeçalho continua valendo). A
+mesma regra de origem do cookie de refresh se aplica
+([accounts](accounts.md#refresh-token-em-cookie)). Junto com `REFRESH_COOKIE`,
+um front end de navegador nunca guarda token de longa duração onde um script
+consiga ler.
+
+## Admin
+
+Provas, sessões, navegadores confiáveis e passes aparecem no Django admin
+**só do schema público**, somente leitura. Apagar uma linha a revoga. Eles
+nunca aparecem no admin de um workspace, porque as tabelas guardam linhas de
+todos os workspaces.
+
 ## O que ainda não está aqui
 
-- Pular o código num navegador confiável, e passkey no login central.
+- Passkey no login central.
 - Entrada da equipe da plataforma num workspace, e workspaces operados por um
   workspace parceiro.

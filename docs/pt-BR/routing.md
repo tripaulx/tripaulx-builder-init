@@ -77,6 +77,7 @@ Com subdomínio, cada workspace é uma origem própria, e o navegador separa
 cookies e armazenamento de um workspace do outro. Com um hostname só, há uma
 única origem para todos. Por isso um front end no modo caminho deve:
 
-- manter o refresh token fora do alcance de scripts;
+- manter o refresh token fora do alcance de scripts (`REFRESH_COOKIE`, veja
+  [accounts](accounts.md#refresh-token-em-cookie));
 - guardar o access token de um workspace por vez, em memória;
 - servir uma Content Security Policy estrita.

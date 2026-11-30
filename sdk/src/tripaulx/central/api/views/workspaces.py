@@ -66,4 +66,6 @@ class ForgetView(CentralAPIView):
     def post(self, request: Request) -> Response:
         """End the session."""
         sessions.forget(sessions.require(request))
-        return Response(status=status.HTTP_204_NO_CONTENT)
+        response = Response(status=status.HTTP_204_NO_CONTENT)
+        sessions.detach(response)
+        return response

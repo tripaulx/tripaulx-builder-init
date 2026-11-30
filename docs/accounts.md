@@ -182,6 +182,24 @@ issued in another schema (user ids repeat across schemas), and so do refresh
 and logout (`TenantRefreshToken`). Access lasts 30 minutes, refresh 12 hours,
 with rotation and blacklist. Refresh has its own throttle (`auth_refresh`).
 
+### Refresh token in a cookie
+
+By default the refresh token is in the JSON body and the client stores it.
+With `REFRESH_COOKIE` on (`APP_REFRESH_COOKIE=1`), every answer that would
+carry a refresh token puts it in a cookie instead, and `token/refresh/` and
+`logout/` read it from there. For a browser front end this keeps the token out
+of reach of scripts.
+
+- The cookie is `HttpOnly`, `Secure` and `SameSite=Strict`, and lasts as long
+  as the refresh token.
+- Its path is the root of the workspace: `/` on the workspace's own hostname,
+  `/w/<id>/` when workspaces are routed by path. The browser only sends it to
+  that workspace.
+- A request with an `Origin` must come from the same origin, or from one in
+  `CORS_ALLOWED_ORIGINS` or `CSRF_TRUSTED_ORIGINS`. Other origins are treated
+  as having no cookie.
+- The access token is still returned in the body and sent as a bearer token.
+
 ### Authenticator app (TOTP)
 
 Hand-written RFC 6238 (checked against the RFC vectors), 6 digits, 30-second
@@ -326,6 +344,8 @@ workspace always keeps one active owner. The invitation link is
 | `OTP_RESEND_COOLDOWN` | `60` | Seconds between two codes of the same purpose |
 | `LOGIN_TICKET_TTL_SECONDS` | `600` | Lifetime of the login ticket |
 | `TRUSTED_DEVICE_MAX_AGE` | 30 days | Lifetime of a trusted device |
+| `REFRESH_COOKIE` | `False` | Refresh token in an `HttpOnly` cookie instead of the body |
+| `REFRESH_COOKIE_NAME` | `"tpsdk_refresh"` | Name of that cookie |
 | `RECOVERY_CODES_QUANTITY` | `9` | Default size of a recovery-code list |
 | `TOTP_ISSUER` | `""` | Issuer in the app; empty uses `APP_NAME` |
 | `WEBAUTHN_RP_ID` | `""` | Empty uses the request host |

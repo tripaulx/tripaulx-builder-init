@@ -3,7 +3,8 @@
 Each function is one request. They keep the order of the checks in one place
 so the views stay thin:
 
-1. :func:`start` e-mails a code (same answer for any address);
+1. :func:`start` e-mails a code (same answer for any address), or opens
+   the session at once for a trusted browser of that address;
 2. :func:`prove` checks the code and opens the central session;
 3. :func:`workspaces` lists where that e-mail is proven;
 4. :func:`unlock_workspace` checks the password of one workspace;
@@ -21,20 +22,26 @@ from tripaulx.tenants.services.domains import workspace_url
 
 from ..conf import app_settings
 from ..models import CentralSession
-from . import challenge, directory, limits, mailer, passes, sessions, unlock
+from . import challenge, devices, directory, limits, mailer, passes, sessions, unlock
 from .emails import normalize_email
 from .errors import CentralLocked, CentralUnauthorized, PasswordRequired
 
+Opened = tuple[CentralSession, str]
 
-def start(request: HttpRequest, email: str) -> challenge.Started:
-    """Open the code challenge for ``email``."""
+
+def start(
+    request: HttpRequest, email: str, device_token: str = ""
+) -> challenge.Started | Opened:
+    """Open the code challenge for ``email``, or the session of a trusted browser."""
     if not limits.start_allowed(request):
         raise CentralLocked(_("Too many codes requested. Try again later."))
     target = normalize_email(email)
+    if devices.recognize(target, device_token):
+        return sessions.open_session(request, target)
     return challenge.start(target, deliver=lambda code: mailer.deliver(target, code))
 
 
-def prove(request: HttpRequest, ticket: str, code: str) -> tuple[CentralSession, str]:
+def prove(request: HttpRequest, ticket: str, code: str) -> Opened:
     """Check the code and open the central session of the proven e-mail."""
     return sessions.open_session(request, challenge.verify(ticket, code))
 

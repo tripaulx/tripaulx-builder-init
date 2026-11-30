@@ -24,6 +24,11 @@ app_settings = AppSettings(
         "MFA_POLICY": "always",
         # Signed ticket linking the password step to the second-factor step.
         "LOGIN_TICKET_TTL_SECONDS": 600,
+        # --- Refresh token in an HttpOnly cookie instead of the JSON body ---
+        # For browser front ends: scripts can no longer read the refresh
+        # token. See ``services.cookies``.
+        "REFRESH_COOKIE": False,
+        "REFRESH_COOKIE_NAME": "tpsdk_refresh",
         # --- Trusted devices ("trust this device" skips the 2FA) ---
         "TRUSTED_DEVICE_MAX_AGE": 30 * DAY,
         # --- Recovery codes ---

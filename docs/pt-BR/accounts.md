@@ -181,6 +181,23 @@ refresh e o logout também (`TenantRefreshToken`). O access dura 30 minutos e
 o refresh 12 horas, com rotação e blacklist. O refresh tem throttle próprio
 (`auth_refresh`).
 
+### Refresh token em cookie
+
+Por padrão o refresh token vai no corpo JSON e o cliente o guarda. Com
+`REFRESH_COOKIE` ligado (`APP_REFRESH_COOKIE=1`), toda resposta que levaria um
+refresh token o coloca num cookie, e `token/refresh/` e `logout/` o leem de lá.
+Num front end de navegador, isso deixa o token fora do alcance de scripts.
+
+- O cookie é `HttpOnly`, `Secure` e `SameSite=Strict`, e dura o mesmo que o
+  refresh token.
+- O caminho dele é a raiz do workspace: `/` no hostname próprio do workspace,
+  `/w/<id>/` quando os workspaces são roteados por caminho. O navegador só o
+  envia àquele workspace.
+- Uma requisição com `Origin` precisa vir da mesma origem, ou de uma listada em
+  `CORS_ALLOWED_ORIGINS` ou `CSRF_TRUSTED_ORIGINS`. Outras origens são tratadas
+  como se não tivessem cookie.
+- O access token continua vindo no corpo e sendo enviado como bearer.
+
 ### Aplicativo autenticador (TOTP)
 
 RFC 6238 escrito à mão (conferido com os vetores da RFC), 6 dígitos,
@@ -330,6 +347,8 @@ workspace sempre mantém um owner ativo. O link do convite é
 | `OTP_RESEND_COOLDOWN` | `60` | Segundos entre dois códigos da mesma finalidade |
 | `LOGIN_TICKET_TTL_SECONDS` | `600` | Validade do ticket de login |
 | `TRUSTED_DEVICE_MAX_AGE` | 30 dias | Validade de um dispositivo confiável |
+| `REFRESH_COOKIE` | `False` | Refresh token num cookie `HttpOnly` em vez do corpo |
+| `REFRESH_COOKIE_NAME` | `"tpsdk_refresh"` | Nome desse cookie |
 | `RECOVERY_CODES_QUANTITY` | `9` | Tamanho padrão da lista de recuperação |
 | `TOTP_ISSUER` | `""` | Issuer no aplicativo; vazio usa `APP_NAME` |
 | `WEBAUTHN_RP_ID` | `""` | Vazio usa o host da requisição |

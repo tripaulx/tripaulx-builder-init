@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-11-30 16:54-0600\n"
+"POT-Creation-Date: 2026-11-30 17:18-0600\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: Portuguese (Brazil)\n"
@@ -22,8 +22,9 @@ msgstr ""
 msgid "Central login"
 msgstr "Login central"
 
-#: models/central_code.py:22 models/central_session.py:28
-#: models/email_proof.py:30 models/entry_pass.py:49
+#: models/central_code.py:22 models/central_device.py:25
+#: models/central_session.py:28 models/email_proof.py:30
+#: models/entry_pass.py:49
 msgid "e-mail"
 msgstr "e-mail"
 
@@ -35,13 +36,13 @@ msgstr "e-mail enviado"
 msgid "wrong attempts"
 msgstr "tentativas erradas"
 
-#: models/central_code.py:27 models/central_session.py:32
-#: models/entry_pass.py:54
+#: models/central_code.py:27 models/central_device.py:28
+#: models/central_session.py:32 models/entry_pass.py:54
 msgid "created at"
 msgstr "criado em"
 
-#: models/central_code.py:29 models/central_session.py:33
-#: models/entry_pass.py:55
+#: models/central_code.py:29 models/central_device.py:29
+#: models/central_session.py:33 models/entry_pass.py:55
 msgid "expires at"
 msgstr "expira em"
 
@@ -57,17 +58,30 @@ msgstr "código do login central"
 msgid "central login codes"
 msgstr "códigos do login central"
 
-#: models/central_session.py:29
-msgid "unlocked workspaces"
-msgstr "workspaces destravados"
-
-#: models/central_session.py:30 models/entry_pass.py:53
+#: models/central_device.py:26 models/central_session.py:30
+#: models/entry_pass.py:53
 msgid "issued from"
 msgstr "emitido de"
 
-#: models/central_session.py:31
+#: models/central_device.py:27 models/central_session.py:31
 msgid "user agent"
 msgstr "navegador"
+
+#: models/central_device.py:30
+msgid "last used at"
+msgstr "último uso em"
+
+#: models/central_device.py:33
+msgid "trusted browser"
+msgstr "navegador confiável"
+
+#: models/central_device.py:34
+msgid "trusted browsers"
+msgstr "navegadores confiáveis"
+
+#: models/central_session.py:29
+msgid "unlocked workspaces"
+msgstr "workspaces destravados"
 
 #: models/central_session.py:36
 msgid "central session"
@@ -133,7 +147,7 @@ msgstr "passe de entrada"
 msgid "entry passes"
 msgstr "passes de entrada"
 
-#: services/challenge.py:78 services/flow.py:32
+#: services/challenge.py:78 services/flow.py:37
 msgid "Too many codes requested. Try again later."
 msgstr "Muitos códigos pedidos. Tente de novo mais tarde."
 
@@ -149,15 +163,15 @@ msgstr "Muitas tentativas. Peça um código novo."
 msgid "Could not complete the sign-in. Sign in again."
 msgstr "Não foi possível concluir a entrada. Entre de novo."
 
-#: services/flow.py:61
+#: services/flow.py:68
 msgid "Too many attempts. Wait a few minutes and try again."
 msgstr "Muitas tentativas. Aguarde alguns minutos e tente de novo."
 
-#: services/flow.py:65
+#: services/flow.py:72
 msgid "Incorrect password."
 msgstr "Senha incorreta."
 
-#: services/flow.py:77
+#: services/flow.py:84
 msgid "Type the password of this workspace."
 msgstr "Digite a senha deste workspace."
 
@@ -166,7 +180,7 @@ msgstr "Digite a senha deste workspace."
 msgid "Your access code"
 msgstr "Seu código de acesso"
 
-#: services/sessions.py:41
+#: services/sessions.py:88
 msgid "Your session expired. Sign in again."
 msgstr "Sua sessão expirou. Entre de novo."
 

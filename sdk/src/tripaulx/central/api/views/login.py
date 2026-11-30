@@ -2,27 +2,53 @@
 
 from __future__ import annotations
 
+from typing import Any
+
+from rest_framework import status
 from rest_framework.request import Request
 from rest_framework.response import Response
 
-from ...services import flow, sessions
-from ..serializers import CodeSerializer, StartSerializer
+from ...models import CentralSession
+from ...services import challenge, devices, flow, sessions
+from ..serializers import CodeSerializer, DeviceSerializer, StartSerializer
 from .base import CentralAPIView
+
+
+def opened(request: Request, session: CentralSession, token: str) -> dict[str, Any]:
+    """Body of a just-opened central session."""
+    return {
+        "session": token,
+        "expires_in": sessions.seconds_left(session),
+        "workspaces": flow.workspaces(request, session),
+    }
+
+
+def respond(request: Request, body: dict[str, Any]) -> Response:
+    """Answer with ``body``; the session token may go in a cookie instead."""
+    response = Response(body)
+    sessions.attach(request, response, body)
+    return response
 
 
 class StartView(CentralAPIView):
     """Ask for a code. Every valid address gets the same answer.
 
     The answer never tells whether the address has a workspace: it always
-    carries a ``ticket`` for the next step.
+    carries a ``ticket`` for the next step. The one exception is a valid
+    ``device_token`` of that address (a browser trusted before): the code is
+    skipped and the answer already is the central session.
     """
 
     throttle_scope = "central_start"
     serializer_class = StartSerializer
 
     def post(self, request: Request) -> Response:
-        """Open the challenge."""
-        started = flow.start(request, self.validated(StartSerializer)["email"])
+        """Open the challenge, or the session of a trusted browser."""
+        data = self.validated(StartSerializer)
+        started = flow.start(request, data["email"], data["device_token"])
+        if not isinstance(started, challenge.Started):
+            body = {**opened(request, *started), "trusted_device": True}
+            return respond(request, body)
         return Response(
             {
                 "ticket": started.ticket,
@@ -36,7 +62,8 @@ class CodeView(CentralAPIView):
     """Check the code. Answers with the central session and its workspaces.
 
     ``session`` goes back in the ``X-Central-Session`` header of the next
-    steps. It opens no workspace by itself.
+    steps. It opens no workspace by itself. ``trust_device`` also returns a
+    ``device_token`` that skips the code on this browser next time.
     """
 
     throttle_scope = "central_code"
@@ -46,10 +73,22 @@ class CodeView(CentralAPIView):
         """Prove the e-mail."""
         data = self.validated(CodeSerializer)
         session, token = flow.prove(request, data["ticket"], data["code"])
-        return Response(
-            {
-                "session": token,
-                "expires_in": sessions.seconds_left(session),
-                "workspaces": flow.workspaces(request, session),
-            }
-        )
+        body = opened(request, session, token)
+        if data["trust_device"]:
+            device_token = devices.trust(request, session.email)
+            if device_token is not None:
+                body["device_token"] = device_token
+                body["device_token_max_age"] = devices.max_age()
+        return respond(request, body)
+
+
+class ForgetDeviceView(CentralAPIView):
+    """Stop trusting a browser: the code is asked again next time."""
+
+    throttle_scope = "central_read"
+    serializer_class = DeviceSerializer
+
+    def post(self, request: Request) -> Response:
+        """Forget the device; the answer is the same for an unknown token."""
+        devices.forget(self.validated(DeviceSerializer)["device_token"])
+        return Response(status=status.HTTP_204_NO_CONTENT)

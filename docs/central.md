@@ -119,8 +119,36 @@ All in `TRIPAULX`, with the defaults in `tripaulx/central/conf.py`:
 The limits use the cache, like the API throttles: production needs a cache
 shared by every process.
 
+## Trusted browser
+
+`code/` accepts `trust_device: true` and then also answers with
+`device_token` and `device_token_max_age` (30 days). Sending that token in
+`start/` (`{email, device_token}`) skips the code: the answer already is the
+central session, with `trusted_device: true`. It replaces the **code only**: a
+new session starts with every workspace locked, so the password is still
+asked. The token is tied to one e-mail and only its hash is stored.
+`POST /api/central/devices/forget/` `{device_token}` stops trusting the
+browser. `CENTRAL_TRUSTED_DEVICES` turns the feature off.
+
+## Session in a cookie
+
+With `CENTRAL_SESSION_COOKIE` on, the session token is not in the body: it
+goes in an `HttpOnly`, `Secure`, `SameSite=Strict` cookie limited to the
+central endpoints, and the next steps read it from there (the header still
+works). The same origin rule of the refresh cookie applies
+([accounts](accounts.md#refresh-token-in-a-cookie)). Together with
+`REFRESH_COOKIE`, a browser front end never holds a long-lived token in
+script-readable storage.
+
+## Admin
+
+Proofs, sessions, trusted browsers and passes are listed in the Django admin
+of the **public schema only**, read-only. Deleting a row revokes it. They never
+show up in the admin of a workspace, since the tables hold every workspace's
+rows.
+
 ## Not here yet
 
-- Skipping the code on a trusted browser, and a passkey at the central login.
+- A passkey at the central login.
 - Entry of the platform team into a workspace, and workspaces operated by a
   partner workspace.

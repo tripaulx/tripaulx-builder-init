@@ -6,7 +6,10 @@ project follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
-Additive: with the default settings a project behaves as it did on 0.4.
+## [0.5.0] - 2026-11-30
+
+Additive: with the default settings a project behaves as it did on 0.4. Run
+`migrate_schemas` (two new migrations in the public schema).
 
 ### Added
 - **Workspace routing by path.** `WORKSPACE_ROUTING` picks how a request finds its workspace: `subdomain` (the default, `<slug>.<BASE_DOMAIN>`), `path` (`<APP_HOST>/w/<id>/...` on one hostname) or `both`.
@@ -29,7 +32,16 @@ Additive: with the default settings a project behaves as it did on 0.4.
   - Options `CENTRAL_*` (see `tripaulx/central/conf.py`); throttle scopes `central_start`, `central_code`, `central_password`, `central_enter` and `central_read`.
   - Guide: [docs/central.md](docs/central.md).
 - Signal `tripaulx.accounts.signals.email_proven` (`user`, `via`), sent when an e-mailed code is typed or an invitation is accepted. The login method `central` joins the ones of `user_logged_in_2fa`.
-- Template: the two central routes, `APP_CENTRAL_LOGIN_ENABLED` and `APP_CENTRAL_ORIGINS`.
+  - **Trusted browser**: `trust_device` on `code/` returns a `device_token` that skips the e-mail code on that browser for 30 days. It never skips the password. `devices/forget/` revokes it.
+  - **Admin** of proofs, sessions, trusted browsers and passes on the public schema only, read-only.
+- **Tokens in `HttpOnly` cookies** (both off by default), for browser front ends:
+  - `REFRESH_COOKIE` moves the refresh token of every login answer into a `Secure`, `SameSite=Strict` cookie scoped to the workspace (`/`, or `/w/<id>/` in path mode); `token/refresh/` and `logout/` read it.
+  - `CENTRAL_SESSION_COOKIE` does the same for the central session, limited to the central endpoints.
+  - A request with an `Origin` must come from the same origin or from one in `CORS_ALLOWED_ORIGINS` or `CSRF_TRUSTED_ORIGINS`.
+- Template: the two central routes, `APP_CENTRAL_LOGIN_ENABLED`, `APP_CENTRAL_ORIGINS`, `APP_REFRESH_COOKIE` and `APP_CENTRAL_SESSION_COOKIE`.
+
+### Changed
+- Template: `tripaulx-sdk` pinned to `>=0.5,<0.6`.
 
 ## [0.4.0] - 2026-11-25
 

@@ -222,6 +222,7 @@ tripaulx-builder-init/              (monorepo público no GitHub)
 | 5 ✅ | Deploy pelo template | imagem construída e testada (web + worker) na CI e localmente; **deploy real num servidor CapRover ainda pendente** |
 | 6 ✅ | Release `0.1.0` no PyPI + docs | projeto novo do zero: `copier copy` → `./start` → `./deploy prod all`, sem editar nada à mão |
 | 7 ✅ | `backlog` (0.4.0): API, e-mails e web components | fluxo completo no playground: botão direito → recorte → envio → tratamento, com print cifrado |
+| 8 ✅ | `central` (0.5.0): workspace por subdomínio, caminho ou os dois; login central e troca de workspace | e-mail → código → senha → passe → tokens do workspace, nos três modos, com um teste por regra de segurança |
 
 Cada funcionalidade entra junto com seus testes.
 

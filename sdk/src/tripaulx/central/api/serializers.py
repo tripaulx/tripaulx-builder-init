@@ -9,6 +9,9 @@ class StartSerializer(serializers.Serializer):
     """The address that asks for a code."""
 
     email = serializers.EmailField(max_length=254)
+    device_token = serializers.CharField(
+        max_length=128, required=False, allow_blank=True, default=""
+    )
 
 
 class CodeSerializer(serializers.Serializer):
@@ -16,6 +19,13 @@ class CodeSerializer(serializers.Serializer):
 
     ticket = serializers.CharField(max_length=64)
     code = serializers.CharField(max_length=32)
+    trust_device = serializers.BooleanField(required=False, default=False)
+
+
+class DeviceSerializer(serializers.Serializer):
+    """The token of a trusted browser."""
+
+    device_token = serializers.CharField(max_length=128)
 
 
 class WorkspaceSerializer(serializers.Serializer):

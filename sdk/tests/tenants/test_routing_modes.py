@@ -69,11 +69,11 @@ def test_prefix_must_be_one_segment(prefix):
 
 
 def test_match_path_splits_prefix_id_and_rest():
-    key = "0d3f6c1e-3a54-4d0c-9a0e-5a4a1c2b3d4e"
+    public_id = "0d3f6c1e-3a54-4d0c-9a0e-5a4a1c2b3d4e"
     with routed("path"):
-        found = routing.match_path(f"/w/{key}/api/x/")
-        root = routing.match_path(f"/w/{key}")
+        found = routing.match_path(f"/w/{public_id}/api/x/")
+        root = routing.match_path(f"/w/{public_id}")
         assert routing.match_path("/api/x/") is None
         assert routing.match_path("/www/x/") is None
-    assert (str(found.workspace_id), found.rest) == (key, "/api/x/")
-    assert (str(root.workspace_id), root.rest) == (key, "/")
+    assert (str(found.workspace_id), found.rest) == (public_id, "/api/x/")
+    assert (str(root.workspace_id), root.rest) == (public_id, "/")

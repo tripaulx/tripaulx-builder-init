@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from typing import Any
+
 from rest_framework import status
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.request import Request
@@ -11,9 +13,10 @@ from rest_framework_simplejwt.exceptions import InvalidToken, TokenError
 from rest_framework_simplejwt.serializers import TokenRefreshSerializer
 from rest_framework_simplejwt.views import TokenRefreshView as BaseRefreshView
 
+from ...services import cookies
 from ...services.tokens import TenantRefreshToken
 from ..serializers import RefreshSerializer, UserSerializer
-from .base import AccountsAPIView
+from .base import AccountsAPIView, AccountsErrorMixin
 
 
 class TenantTokenRefreshSerializer(TokenRefreshSerializer):
@@ -28,16 +31,25 @@ class TenantTokenRefreshSerializer(TokenRefreshSerializer):
     token_class = TenantRefreshToken
 
 
-class TokenRefreshView(BaseRefreshView):
+class TokenRefreshView(AccountsErrorMixin, BaseRefreshView):
     """Refresh the access token, with its own throttle bucket.
 
     In the shared ``anon`` bucket, many users behind one IP would exhaust it
-    and the refresh would start failing for people simply working.
+    and the refresh would start failing for people simply working. With
+    ``REFRESH_COOKIE`` on, the token comes from the cookie when the body has
+    none, and the rotated one goes back into the cookie.
     """
 
     serializer_class = TenantTokenRefreshSerializer
     throttle_classes = [ScopedRateThrottle]
     throttle_scope = "auth_refresh"
+
+    def get_serializer(self, *args: Any, **kwargs: Any) -> Any:
+        """Feed the serializer from the cookie when the body brings no token."""
+        data = kwargs.get("data")
+        if data is not None and not data.get("refresh"):
+            kwargs["data"] = {"refresh": cookies.read_refresh(self.request)}
+        return super().get_serializer(*args, **kwargs)
 
 
 class LogoutView(AccountsAPIView):
@@ -49,12 +61,15 @@ class LogoutView(AccountsAPIView):
     def post(self, request: Request) -> Response:
         """Blacklist the given refresh token, ignoring bad ones."""
         token = self.validated(RefreshSerializer)["refresh"]
+        token = token or cookies.read_refresh(request)
         if token:
             try:
                 TenantRefreshToken(token).blacklist()
             except (TokenError, InvalidToken):
                 pass
-        return Response(status=status.HTTP_204_NO_CONTENT)
+        response = Response(status=status.HTTP_204_NO_CONTENT)
+        cookies.clear_refresh(request, response)
+        return response
 
 
 class MeView(AccountsAPIView):

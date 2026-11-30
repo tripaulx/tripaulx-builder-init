@@ -9,6 +9,7 @@ from rest_framework.response import Response
 from rest_framework.serializers import Serializer
 from rest_framework.views import APIView
 
+from ...services import cookies
 from ...services.errors import AccountsError
 from ...services.login import LoginOutcome
 from ..serializers import UserSerializer
@@ -23,6 +24,13 @@ class AccountsErrorMixin:
             body = {"detail": exc.message, **exc.extra}
             return Response(body, status=exc.status_code)
         return super().handle_exception(exc)  # type: ignore[misc]
+
+    def finalize_response(
+        self, request: Any, response: Response, *args: Any, **kwargs: Any
+    ) -> Response:
+        """Move a refresh token from the body to its cookie when that is on."""
+        cookies.move_refresh(request, response)
+        return super().finalize_response(request, response, *args, **kwargs)  # type: ignore[misc]
 
     def validated(self, serializer_class: type[Serializer]) -> dict[str, Any]:
         """Validate ``request.data`` with ``serializer_class`` (400 on error)."""

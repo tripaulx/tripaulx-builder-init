@@ -1,2 +1,4 @@
 # False positive: a serializer default display name ("Passkey"), not a secret.
 6cc208820fe52bce1e596268b138ab20a385babe:sdk/src/tripaulx/accounts/api/serializers/devices.py:generic-api-key:24
+# False positive: a made-up workspace id (UUID) in a routing test, not a secret.
+25f9051cf3bbce005d996dabea1bac812cf650ee:sdk/tests/tenants/test_routing_modes.py:generic-api-key:72
