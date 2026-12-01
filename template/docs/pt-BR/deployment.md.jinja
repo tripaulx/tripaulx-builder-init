@@ -50,7 +50,7 @@ Dentro do CapRover, os apps se enxergam em `srv-captain--<nome do app>`.
 Use o `.env.prod.example` como lista. Defina-as em *App Configs > Environment
 Variables* de cada app, nunca no repositório nem na imagem.
 
-- **Nos dois apps:** `SECRET_KEY`, `APP_FIELD_ENCRYPTION_KEY`,
+- **Nos dois apps:** `SECRET_KEY`, `APP_FIELD_ENCRYPTION_KEY`, `APP_VAULT_MASTER_KEY`,
   `APP_BASE_DOMAIN={{ base_domain }}`, `DB_*`
   (`DB_HOST=srv-captain--{{ app }}-db`), `REDIS_URL`, `MAIL_*`,
   `DEFAULT_FROM_EMAIL`, `DJANGO_TASKS_BACKEND`, `ADMIN_URL_PREFIX`.

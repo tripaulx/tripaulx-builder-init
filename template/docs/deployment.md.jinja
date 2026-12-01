@@ -50,7 +50,7 @@ Inside CapRover, apps reach each other at `srv-captain--<app name>`.
 Use `.env.prod.example` as the list. Set them in *App Configs > Environment
 Variables* of each app, never in the repository or the image.
 
-- **Both apps:** `SECRET_KEY`, `APP_FIELD_ENCRYPTION_KEY`,
+- **Both apps:** `SECRET_KEY`, `APP_FIELD_ENCRYPTION_KEY`, `APP_VAULT_MASTER_KEY`,
   `APP_BASE_DOMAIN={{ base_domain }}`, `DB_*`
   (`DB_HOST=srv-captain--{{ app }}-db`), `REDIS_URL`, `MAIL_*`,
   `DEFAULT_FROM_EMAIL`, `DJANGO_TASKS_BACKEND`, `ADMIN_URL_PREFIX`.

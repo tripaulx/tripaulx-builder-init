@@ -50,11 +50,13 @@ RUN uv sync --frozen --no-dev
 # collectstatic AT BUILD TIME, so a new container serves static files the
 # moment it starts. The dummy values exist only in this RUN (not in the
 # image): prod.py requires them at import time, but collectstatic never
-# connects to the database nor decrypts anything. APP_FIELD_ENCRYPTION_KEY is
-# a format-valid Fernet key made of zero bytes, never used at runtime.
+# connects to the database nor decrypts anything. APP_FIELD_ENCRYPTION_KEY and
+# APP_VAULT_MASTER_KEY are format-valid keys made of zero bytes, never used at
+# runtime.
 RUN SECRET_KEY=build-only-not-used-at-runtime \
     APP_BASE_DOMAIN=build.invalid \
     APP_FIELD_ENCRYPTION_KEY=AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA= \
+    APP_VAULT_MASTER_KEY=AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA= \
     DB_NAME=build DB_USER=build DB_PASSWORD=build DB_HOST=build DB_PORT=5432 \
     python manage.py collectstatic --noinput \
  && mkdir -p /app/media \

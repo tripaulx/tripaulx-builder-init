@@ -21,7 +21,7 @@ Additive: nothing changes until a project uses the new field or service. Run
   - Master key change: put the former key in `VAULT_PREVIOUS_MASTER_KEYS`, set the new one and run `manage.py rewrap_workspace_keys`. `manage.py generate_vault_key` prints a new key.
   - Unwrapped keys are cached per process only after the transaction that read them commits.
   - Admin of key versions on the public schema, read-only, without the key material.
-- Template: `APP_VAULT_MASTER_KEY` and `APP_VAULT_PREVIOUS_MASTER_KEYS`; `./start setup` generates the key locally and `prod.py` validates it.
+- Template: `APP_VAULT_MASTER_KEY` and `APP_VAULT_PREVIOUS_MASTER_KEYS`; `./start setup` generates the key locally and `prod.py` validates it. The Dockerfile passes a zero key to `collectstatic` at build time, like the field key; CapRover needs the real one on both apps.
 - Guide: [docs/vault.md](docs/vault.md).
 
 ### Changed

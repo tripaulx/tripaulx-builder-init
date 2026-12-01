@@ -24,6 +24,7 @@
 | `SECRET_KEY` | Django secret (required in production). |
 | `APP_BASE_DOMAIN` | Apex domain; workspaces live at `<slug>.<APP_BASE_DOMAIN>`. |
 | `APP_FIELD_ENCRYPTION_KEY` | Fernet key for encrypted fields (API keys, TOTP secrets). Required in production. |
+| `APP_VAULT_MASTER_KEY` | Master key that wraps the key of each workspace (`tripaulx.vault`). Required in production; back it up. |
 | `APP_FILE_ENCRYPTION_KEY` | Master key for file encryption. Back it up: losing it loses every encrypted file. |
 | `APP_SIGNUP_ENABLED` | Public sign-up that creates workspaces (on by default). |
 | `APP_S3_*` | S3-compatible storage; off until both access keys are set. |

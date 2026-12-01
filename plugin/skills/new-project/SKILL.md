@@ -63,7 +63,7 @@ uvx copier copy --trust --defaults \
 ## 4. Set up and verify
 
 Run these from the new directory:
-1. `./start setup` creates `.env.local` with fresh keys (`SECRET_KEY`, `APP_FIELD_ENCRYPTION_KEY`, `APP_FILE_ENCRYPTION_KEY`) and the database. It then migrates the public schema, creates the public and first-workspace domains, and migrates every workspace.
+1. `./start setup` creates `.env.local` with fresh keys (`SECRET_KEY`, `APP_FIELD_ENCRYPTION_KEY`, `APP_FILE_ENCRYPTION_KEY`, `APP_VAULT_MASTER_KEY`) and the database. It then migrates the public schema, creates the public and first-workspace domains, and migrates every workspace.
 2. `./start test` runs the test-suite; it must pass.
 
 Claude's shell is not a terminal, so `./start setup` skips the owner prompt and
@@ -136,7 +136,7 @@ Tell the user, briefly:
   - files of about 150 lines (300 at most);
   - business logic in `services/`;
   - new apps in `PROJECT_TENANT_APPS`.
-- **Deploy:** read `docs/deployment.md` (CapRover, wildcard subdomains). Production needs `APP_FIELD_ENCRYPTION_KEY` and `SECRET_KEY`.
+- **Deploy:** read `docs/deployment.md` (CapRover, wildcard subdomains). Production needs `APP_FIELD_ENCRYPTION_KEY`, `APP_VAULT_MASTER_KEY` and `SECRET_KEY`.
 - **Updates later:** use the `update-project` skill of this plugin.
 
 See [reference.md](reference.md) for the generated layout and the environment
