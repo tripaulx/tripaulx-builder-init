@@ -19,6 +19,9 @@ TRIPAULX = {
     "BOOTSTRAP_WORKSPACE_NAME": get_env("APP_BOOTSTRAP_WORKSPACE_NAME", ""),
     # Fernet key of encrypted fields; prod.py refuses to start without it.
     "FIELD_ENCRYPTION_KEY": get_env("APP_FIELD_ENCRYPTION_KEY", ""),
+    # Master key of the vault (a data key per workspace); prod.py requires it.
+    "VAULT_MASTER_KEY": get_env("APP_VAULT_MASTER_KEY", ""),
+    "VAULT_PREVIOUS_MASTER_KEYS": tuple(get_env_list("APP_VAULT_PREVIOUS_MASTER_KEYS")),
     "EMAIL_LOGO_URL": get_env("APP_EMAIL_LOGO_URL", ""),
     "SIGNUP_ENABLED": get_env_bool("APP_SIGNUP_ENABLED", default=True),
     # Central login (api/central/): off answers its endpoints with 404.

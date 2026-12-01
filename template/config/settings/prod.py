@@ -2,6 +2,7 @@
 
 from tripaulx.core.crypto import validate_field_key
 from tripaulx.settings.security import allowed_hosts, https_origins
+from tripaulx.vault.master import validate_master_key
 
 from .base import *  # noqa: F401, F403
 from .base_parts.common import get_env, get_env_bool, get_env_list
@@ -40,6 +41,8 @@ if REDIS_URL:
 
 # Encrypted fields (Mailgun key, TOTP secrets) need a real key in production.
 validate_field_key(TRIPAULX["FIELD_ENCRYPTION_KEY"])
+# Workspace keys of the vault are wrapped by this one: never derived in prod.
+validate_master_key(TRIPAULX["VAULT_MASTER_KEY"])
 
 # Never the console backend in production. Mailgun is configured in the public
 # admin; until it is ready, e-mail goes through SMTP (MAIL_* variables).

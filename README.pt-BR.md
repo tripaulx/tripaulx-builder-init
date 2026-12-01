@@ -107,6 +107,7 @@ novo chamado Acme".
 | `tripaulx.backlog` | `tpsdk_backlog` | ✅ | Solicitações enviadas de qualquer tela com recorte cifrado, timeline para os administradores, e-mails só de sinal, web components para a página |
 | `tripaulx.central` | `tpsdk_central` | ✅ | Um login para quem está em vários workspaces: código por e-mail, workspaces em que o e-mail foi comprovado, passe de entrada de uso único resgatado pelo próprio workspace |
 | `tripaulx.partners` | `tpsdk_partners` | ✅ | Um workspace que cria e opera workspaces de clientes, com assentos pessoais que usam a senha do membro e o acompanham |
+| `tripaulx.vault` | `tpsdk_vault` | ✅ | Uma chave de dados e uma pimenta de busca por workspace, embrulhadas por uma chave mestra; campo cifrado e índice cego; rotação |
 
 ## Contas e verificação em duas etapas
 
@@ -137,6 +138,7 @@ As dependências acompanham os últimos patches de segurança: o SDK exige Djang
 | Roteamento de workspace (subdomínio, caminho ou os dois) | [routing](docs/pt-BR/routing.md) | [routing](docs/routing.md) |
 | Login central e troca de workspace | [central](docs/pt-BR/central.md) | [central](docs/central.md) |
 | Parceiros, workspaces de clientes e assentos | [partners](docs/pt-BR/partners.md) | [partners](docs/partners.md) |
+| Vault: uma chave por workspace | [vault](docs/pt-BR/vault.md) | [vault](docs/vault.md) |
 | Deploy no CapRover | [deploy](docs/pt-BR/deployment.md) | [deployment](docs/deployment.md) |
 
 ## Roadmap

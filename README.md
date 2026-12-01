@@ -106,6 +106,7 @@ called Acme".
 | `tripaulx.backlog` | `tpsdk_backlog` | ✅ | Requests sent from any screen with an encrypted screen crop, a timeline for admins, signal-only e-mails, web components for the page |
 | `tripaulx.central` | `tpsdk_central` | ✅ | One login for people in several workspaces: e-mail code, workspaces where the e-mail is proven, single-use entry pass redeemed by the workspace itself |
 | `tripaulx.partners` | `tpsdk_partners` | ✅ | A workspace that creates and operates client workspaces, with personal seats that share the member's password and follow them |
+| `tripaulx.vault` | `tpsdk_vault` | ✅ | A data key and a search pepper per workspace, wrapped by a master key; encrypted model field and blind indexes; rotation |
 
 ## Accounts and 2-step verification
 
@@ -136,6 +137,7 @@ Dependencies follow the latest security patches: the SDK requires Django 6.0.10+
 | Workspace routing (subdomain, path or both) | [routing](docs/routing.md) | [routing](docs/pt-BR/routing.md) |
 | Central login and workspace switch | [central](docs/central.md) | [central](docs/pt-BR/central.md) |
 | Partners, client workspaces and seats | [partners](docs/partners.md) | [partners](docs/pt-BR/partners.md) |
+| Vault: a key per workspace | [vault](docs/vault.md) | [vault](docs/pt-BR/vault.md) |
 | Deploy to CapRover | [deployment](docs/deployment.md) | [deploy](docs/pt-BR/deployment.md) |
 
 ## Roadmap

@@ -46,6 +46,8 @@ SDK_SHARED_APPS: tuple[str, ...] = (
     "tripaulx.central",
     # Partners, their client workspaces and seats, public only.
     "tripaulx.partners",
+    # A data key and a search pepper per workspace, wrapped, public only.
+    "tripaulx.vault",
 )
 
 SDK_TENANT_APPS: tuple[str, ...] = (

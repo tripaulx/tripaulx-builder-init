@@ -6,6 +6,27 @@ project follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.7.0] - 2026-11-30
+
+Additive: nothing changes until a project uses the new field or service. Run
+`migrate_schemas` (one new table in the public schema). Production now needs
+`VAULT_MASTER_KEY` (the template's `prod.py` refuses to start without it).
+
+### Added
+- **`tripaulx.vault`** (`tpsdk_vault`, public schema only): a data key and a search pepper per workspace.
+  - Both are stored wrapped (AES-256-GCM) by `VAULT_MASTER_KEY`, which lives only in the environment, with the workspace and the version as associated data. A new workspace gets its key when it is created.
+  - `tripaulx.vault.services`: `encrypt`, `decrypt` and `blind_index`, for the workspace of the connection by default. Ciphertexts are AES-256-GCM bound to the workspace: a value copied into another workspace does not decrypt there. A value that does not decrypt raises `VaultError`; it never turns into an empty value.
+  - `tripaulx.vault.fields.EncryptedTextField` for models of workspace apps; look values up through a blind index column kept next to it.
+  - Rotation: `manage.py rotate_workspace_key --schema <slug>` adds a data key version; old values still decrypt and blind indexes stay valid (the pepper is kept).
+  - Master key change: put the former key in `VAULT_PREVIOUS_MASTER_KEYS`, set the new one and run `manage.py rewrap_workspace_keys`. `manage.py generate_vault_key` prints a new key.
+  - Unwrapped keys are cached per process only after the transaction that read them commits.
+  - Admin of key versions on the public schema, read-only, without the key material.
+- Template: `APP_VAULT_MASTER_KEY` and `APP_VAULT_PREVIOUS_MASTER_KEYS`; `./start setup` generates the key locally and `prod.py` validates it.
+- Guide: [docs/vault.md](docs/vault.md).
+
+### Changed
+- Template: `tripaulx-sdk` pinned to `>=0.7,<0.8`.
+
 ## [0.6.0] - 2026-11-30
 
 Additive: with the default settings a project behaves as it did on 0.5. Run

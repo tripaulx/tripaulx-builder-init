@@ -33,6 +33,7 @@ tripaulx-builder-init/              (monorepo público no GitHub)
 | `tripaulx.backlog` (`tpsdk_backlog`) | solicitações com recorte de tela cifrado, timeline, configuração de quem envia e quem é avisado, domínios de confiança, e-mails só de sinal, web components da página |
 | `tripaulx.central` (`tpsdk_central`) | login central e troca de workspace: prova de e-mail por conta, diretório revalidado a cada leitura, sessão central no servidor, destravamento por senha, passe de entrada de uso único resgatado dentro do workspace |
 | `tripaulx.partners` (`tpsdk_partners`) | parceiro que cria e opera workspaces de clientes, assentos pessoais com o mesmo registro de senha do membro, sincronia de senha e desativação, escopo pelo schema |
+| `tripaulx.vault` (`tpsdk_vault`) | chave de dados e pimenta de índice cego por workspace, embrulhadas pela chave mestra do ambiente; cifra presa ao workspace; rotação e troca da chave mestra |
 
 **Labels: `tpsdk_*`** (`tpsdk_core`, `tpsdk_tenants`, `tpsdk_accounts`...).
 - Um prefixo curto e exclusivo evita colisão com apps do projeto que se chamem `core`, `accounts`, `ai` etc., ou que já usem o prefixo `tripaulx_`.
@@ -223,6 +224,7 @@ tripaulx-builder-init/              (monorepo público no GitHub)
 | 5 ✅ | Deploy pelo template | imagem construída e testada (web + worker) na CI e localmente; **deploy real num servidor CapRover ainda pendente** |
 | 6 ✅ | Release `0.1.0` no PyPI + docs | projeto novo do zero: `copier copy` → `./start` → `./deploy prod all`, sem editar nada à mão |
 | 7 ✅ | `backlog` (0.4.0): API, e-mails e web components | fluxo completo no playground: botão direito → recorte → envio → tratamento, com print cifrado |
+| 10 ✅ | `vault` (0.7.0): chave por workspace | valor cifrado num workspace não abre em outro; rotação mantém o antigo legível; troca da chave mestra sem perder nada |
 | 9 ✅ | `partners` + auditoria + entrada da equipe (0.6.0) | parceiro cria cliente → assento → uma senha abre todos; equipe entra pela conta de suporte com passe auditado; testes por regra |
 | 8 ✅ | `central` (0.5.0): workspace por subdomínio, caminho ou os dois; login central e troca de workspace | e-mail → código → senha → passe → tokens do workspace, nos três modos, com um teste por regra de segurança |
 

@@ -7,6 +7,7 @@ The shared foundation of tripaulx-builders Django projects. It provides:
 - self-service registration inside a workspace, with account profiles;
 - a central login for people in several workspaces, with a single-use entry pass;
 - partner workspaces that create and operate client workspaces, with personal seats;
+- a data key per workspace for encrypted fields and blind indexes;
 - AI providers, agents and skills with cost tracking;
 - governance and legal documents;
 - a backlog of requests sent from any screen, with an encrypted screen crop;
