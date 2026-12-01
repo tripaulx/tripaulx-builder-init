@@ -11,6 +11,10 @@ Redemption rules, all mandatory and in this order:
 4. the account's current e-mail is proven in this workspace;
 5. the account may sign in with a password (not passkey-only).
 
+A pass of kind ``staff`` follows its own rules after 1 and 2: whoever asked
+is still platform staff, and the account is the active support account of
+this workspace (see :mod:`.support`).
+
 Nothing here reads an id of another schema or a destination from the request.
 """
 
@@ -29,7 +33,7 @@ from tripaulx.accounts.services.trusted_devices import client_ip
 
 from ..conf import app_settings
 from ..models import EntryPass
-from . import proofs
+from . import proofs, support
 from .emails import normalize_email
 from .errors import PassRefused
 
@@ -57,16 +61,38 @@ def _here(request: HttpRequest) -> str:
     return str(here)
 
 
-def redeem(request: HttpRequest, raw: str) -> Any:
-    """Burn the pass and return the local account; else :class:`PassRefused`."""
+def _staff_account(entry: EntryPass) -> Any:
+    """Check a staff pass again and return the support account."""
+    if not support.enabled() or not support.still_staff(entry.actor_email):
+        raise PassRefused("actor_not_staff")
+    user = get_user_model().objects.filter(pk=entry.user_id).first()
+    if user is None or not user.is_active:
+        raise PassRefused("support_account_off")
+    if normalize_email(user.email) != support.support_email():
+        raise PassRefused("not_the_support_account")
+    return user
+
+
+def redeem(request: HttpRequest, raw: str) -> tuple[Any, EntryPass]:
+    """Burn the pass; return the local account and the pass, or refuse.
+
+    The kind comes from the stored pass, never from the request.
+    """
     entry = EntryPass.consume(raw)
     if entry is None:
         raise PassRefused("invalid_or_used")
     here = _here(request)
     if entry.target_schema != here:
         raise PassRefused("wrong_workspace")
+    if entry.kind == EntryPass.Kind.STAFF:
+        return _staff_account(entry), entry
     if entry.kind != EntryPass.Kind.MEMBER:
         raise PassRefused("unknown_kind")
+    return _member_account(entry, here), entry
+
+
+def _member_account(entry: EntryPass, here: str) -> Any:
+    """Check a member pass again and return the person's own account."""
     user = get_user_model().objects.filter(pk=entry.user_id).first()
     if user is None or not user.is_active:
         raise PassRefused("account_missing_or_inactive")

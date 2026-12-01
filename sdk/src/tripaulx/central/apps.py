@@ -19,3 +19,11 @@ class CentralConfig(AppConfig):
         from .services import proofs
 
         email_proven.connect(proofs.on_email_proven, dispatch_uid="tpsdk_central_proof")
+
+        from tripaulx.tenants.signals import workspace_created
+
+        from .services import support_signals
+
+        workspace_created.connect(
+            support_signals.on_workspace_created, dispatch_uid="tpsdk_central_support"
+        )

@@ -1,0 +1,147 @@
+# SOME DESCRIPTIVE TITLE.
+# Copyright (C) YEAR THE PACKAGE'S COPYRIGHT HOLDER
+# This file is distributed under the same license as the PACKAGE package.
+# FIRST AUTHOR <EMAIL@ADDRESS>, YEAR.
+#
+#, fuzzy
+msgid ""
+msgstr ""
+"Project-Id-Version: PACKAGE VERSION\n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 2026-11-30 18:35-0600\n"
+"PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
+"Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
+"Language-Team: Portuguese (Brazil)\n"
+"Language: pt_BR\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2; plural=(n > 1);\n"
+
+#: api/views/seats.py:54
+msgid "Seat not found."
+msgstr "Assento não encontrado."
+
+#: apps.py:12
+msgid "Partners"
+msgstr "Parceiros"
+
+#: models/partner.py:22 models/partner.py:49
+msgid "workspace"
+msgstr "workspace"
+
+#: models/partner.py:24
+msgid "active"
+msgstr "ativo"
+
+#: models/partner.py:25 models/partner.py:52 models/seat.py:35
+msgid "created at"
+msgstr "criado em"
+
+#: models/partner.py:28 models/partner.py:43
+msgid "partner"
+msgstr "parceiro"
+
+#: models/partner.py:29
+msgid "partners"
+msgstr "parceiros"
+
+#: models/partner.py:51
+msgid "created by"
+msgstr "criado por"
+
+#: models/partner.py:55 models/seat.py:24
+msgid "client workspace"
+msgstr "workspace cliente"
+
+#: models/partner.py:56
+msgid "client workspaces"
+msgstr "workspaces clientes"
+
+#: models/seat.py:26
+msgid "e-mail"
+msgstr "e-mail"
+
+#: models/seat.py:28
+msgid "member id"
+msgstr "id do membro"
+
+#: models/seat.py:28
+msgid "User id in the partner schema."
+msgstr "Id do usuário no schema do parceiro."
+
+#: models/seat.py:31
+msgid "user id"
+msgstr "id do usuário"
+
+#: models/seat.py:31
+msgid "User id in the client schema."
+msgstr "Id do usuário no schema do cliente."
+
+#: models/seat.py:33
+msgid "role"
+msgstr "papel"
+
+#: models/seat.py:34
+msgid "granted by"
+msgstr "dado por"
+
+#: models/seat.py:36
+msgid "revoked at"
+msgstr "revogado em"
+
+#: models/seat.py:37
+msgid "revoked by"
+msgstr "revogado por"
+
+#: models/seat.py:40
+msgid "seat"
+msgstr "assento"
+
+#: models/seat.py:41
+msgid "seats"
+msgstr "assentos"
+
+#: services/clients.py:46
+msgid "Choose another name for this workspace."
+msgstr "Escolha outro nome para este workspace."
+
+#: services/clients.py:60
+msgid "Enter the workspace name."
+msgstr "Informe o nome do workspace."
+
+#: services/scope.py:41
+msgid "Workspace not found."
+msgstr "Workspace não encontrado."
+
+#: services/seats.py:58
+msgid "Seats are granted from the partner workspace."
+msgstr "Assentos são dados a partir do workspace parceiro."
+
+#: services/seats.py:60
+msgid "This member is deactivated."
+msgstr "Este membro está desativado."
+
+#: services/seats.py:62
+msgid "This member has to set a password first."
+msgstr "Este membro precisa definir uma senha antes."
+
+#: services/seats.py:65
+msgid "This member has to confirm their e-mail by signing in once first."
+msgstr "Este membro precisa confirmar o e-mail entrando uma vez antes."
+
+#: services/seats.py:85
+msgid "This person is already a member of that workspace."
+msgstr "Esta pessoa já é membro daquele workspace."
+
+#: services/seats.py:102
+msgid "Unknown role."
+msgstr "Papel desconhecido."
+
+#: services/seats.py:107
+msgid "This member already has access to that workspace."
+msgstr "Este membro já tem acesso àquele workspace."
+
+#: services/seats.py:157
+msgid "The workspace needs at least one owner."
+msgstr "O workspace precisa de pelo menos um dono."

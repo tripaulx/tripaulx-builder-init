@@ -14,6 +14,7 @@ urlpatterns = [
     path("api/legal/public/", include("tripaulx.legal.api.urls_public")),
     path("api/v1/ai/", include("tripaulx.ai.api.urls")),
     path("api/v1/backlog/", include("tripaulx.backlog.api.urls")),
+    path("api/partner/", include("tripaulx.partners.api.urls")),
     path("backlog/", include("tripaulx.backlog.urls")),
     path("whoami/", whoami, name="whoami"),
     path("", include("tripaulx.core.urls")),

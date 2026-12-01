@@ -6,6 +6,29 @@ project follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.6.0] - 2026-11-30
+
+Additive: with the default settings a project behaves as it did on 0.5. Run
+`migrate_schemas` (new tables in the public schema only).
+
+### Added
+- **`tripaulx.partners`** (`tpsdk_partners`, public schema only): a workspace that creates and operates client workspaces.
+  - `manage.py make_partner --schema <slug> [--off]`, or the admin of the public schema, decides which workspace is a partner.
+  - API inside the partner workspace, for its owners and admins, at `api/partner/`: `workspaces/` (list, create) and `workspaces/<id>/seats/` (list, grant, revoke). It answers 404 in any other workspace. The partner is resolved from the schema of the request, never from a parameter.
+  - Creating a client provisions the workspace and gives its creator the first seat, as owner.
+  - A **seat** is a personal account of a partner member inside a client, created with **the same password record** as the member's own account and an e-mail proof derived from the member's. Changing or resetting the member's password updates every seat and ends its sessions; deactivating the member revokes every seat. Reactivating does not bring seats back.
+  - Revoking a seat deactivates the account and ends its sessions. The only owner of a client is kept; a revoked seat granted again brings the same account back.
+  - Read-only admin of clients and seats on the public schema.
+- **Audit trail**: `WorkspaceEvent` (public schema, append-only) and `tripaulx.tenants.services.audit.record`. Creating a workspace, creating a client, granting and revoking seats and staff entries are recorded, with the actor's e-mail and schema. Read-only admin.
+- **Platform staff entry** (`tripaulx.central`): with `CENTRAL_SUPPORT_EMAIL` set, active staff of the public schema list the workspaces (`api/central/staff/workspaces/`) and ask for a pass of kind `staff` (`api/central/staff/enter/`) into the workspace's support account. The answer on redemption is one access token with a `staff_actor` claim and no refresh token. Asking and entering are audited; deactivating the support account closes the door. `CENTRAL_SUPPORT_AUTOCREATE` creates the account in new workspaces.
+- Central login: a workspace joined after the password was typed in the session (a seat just granted) is unlocked when its account holds the same password record.
+- `tripaulx.accounts.signals`: `password_changed`, `member_deactivated` and `member_reactivated`. `tokens.access_for` issues an access token alone.
+- Template: the partner route, `APP_SUPPORT_EMAIL` and `APP_SUPPORT_AUTOCREATE`.
+- Guide: [docs/partners.md](docs/partners.md).
+
+### Changed
+- Template: `tripaulx-sdk` pinned to `>=0.6,<0.7`.
+
 ## [0.5.0] - 2026-11-30
 
 Additive: with the default settings a project behaves as it did on 0.4. Run

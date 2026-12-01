@@ -10,7 +10,9 @@ issues its own tokens. That is why the pass:
 - carries the user id **of the target schema** and the e-mail: both must
   match on redemption (an id alone points at another person elsewhere);
 - is burned by a conditional ``UPDATE``: of two concurrent redemptions only
-  one goes through.
+  one goes through;
+- has a kind, read from the database and never from the request: a member's
+  own account, or platform staff entering the support account.
 
 It is a table, not a cache entry: a cache may be per process and holds no
 record of what was issued.
@@ -40,6 +42,7 @@ class EntryPass(models.Model):
         """Whose account the pass opens."""
 
         MEMBER = "member", _("The person's own account")
+        STAFF = "staff", _("Platform staff, in the support account")
 
     token_hash = models.CharField(max_length=64, unique=True)
     target_schema = models.CharField(_("target schema"), max_length=63)
@@ -49,6 +52,12 @@ class EntryPass(models.Model):
     email = models.CharField(_("e-mail"), max_length=254)
     kind = models.CharField(
         _("kind"), max_length=16, choices=Kind.choices, default=Kind.MEMBER
+    )
+    actor_email = models.CharField(
+        _("requested by"),
+        max_length=254,
+        blank=True,
+        help_text=_("Staff member who asked for a staff pass."),
     )
     issued_ip = models.GenericIPAddressField(_("issued from"), null=True, blank=True)
     created_at = models.DateTimeField(_("created at"), default=timezone.now)

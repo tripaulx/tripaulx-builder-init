@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-11-30 16:54-0600\n"
+"POT-Creation-Date: 2026-11-30 18:35-0600\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: Portuguese (Brazil)\n"
@@ -371,11 +371,11 @@ msgstr "Código inválido."
 msgid "The two passwords do not match."
 msgstr "As duas senhas não conferem."
 
-#: services/invitations.py:52 services/members.py:67
+#: services/invitations.py:52 services/members.py:68
 msgid "Unknown role."
 msgstr "Papel desconhecido."
 
-#: services/invitations.py:54 services/members.py:47
+#: services/invitations.py:54 services/members.py:48
 msgid "Only an owner can grant the owner role."
 msgstr "Só um proprietário pode conceder o papel de proprietário."
 
@@ -411,15 +411,15 @@ msgstr "Sua sessão expirou. Faça login novamente."
 msgid "This account is inactive."
 msgstr "Esta conta está inativa."
 
-#: services/members.py:36
+#: services/members.py:37
 msgid "Member not found."
 msgstr "Membro não encontrado."
 
-#: services/members.py:45
+#: services/members.py:46
 msgid "Only an owner can change another owner."
 msgstr "Só um proprietário pode alterar outro proprietário."
 
-#: services/members.py:61
+#: services/members.py:62
 msgid "The workspace needs at least one owner."
 msgstr "O workspace precisa de pelo menos um proprietário."
 
@@ -482,11 +482,11 @@ msgstr "Passkey não encontrada."
 msgid "The name cannot be empty."
 msgstr "O nome não pode ficar vazio."
 
-#: services/passwords.py:24
+#: services/passwords.py:25
 msgid "Invalid or expired code. Request a new one."
 msgstr "Código inválido ou expirado. Solicite um novo."
 
-#: services/passwords.py:93
+#: services/passwords.py:95
 msgid "The current password is incorrect."
 msgstr "A senha atual está incorreta."
 

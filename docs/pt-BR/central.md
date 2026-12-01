@@ -148,8 +148,30 @@ Provas, sessões, navegadores confiáveis e passes aparecem no Django admin
 nunca aparecem no admin de um workspace, porque as tabelas guardam linhas de
 todos os workspaces.
 
+## Equipe da plataforma entrando num workspace
+
+A plataforma não guarda chave mestra. Para ajudar um cliente, alguém da equipe
+da plataforma entra pela **conta de suporte daquele workspace**: um membro
+comum dele, com o e-mail de `CENTRAL_SUPPORT_EMAIL` e sem senha.
+`CENTRAL_SUPPORT_AUTOCREATE` a cria em todo workspace novo;
+`tripaulx.central.services.support.ensure_account` a cria nos que já existem.
+
+| Etapa | Requisição (schema público, JWT da equipe) | Resposta |
+|---|---|---|
+| Lista | `GET /api/central/staff/workspaces/` | `{workspaces: [{id, name, can_enter}]}` |
+| Passe | `POST /api/central/staff/enter/` `{workspace}` | `{entry_pass, enter_url, expires_in}` |
+
+- Só um usuário `is_staff` ativo do schema público pode pedir.
+- O pedido e a entrada vão para a trilha de auditoria do workspace, com quem
+  pediu.
+- O passe é resgatado no `api/auth/enter/` de sempre. A resposta é um access
+  token, com o e-mail de quem entrou no claim `staff_actor`, e **sem refresh
+  token**: a sessão acaba quando o access acaba.
+- O tipo do passe vem do banco: um passe de membro nunca vira passe da equipe.
+- Quem pediu tem de continuar na equipe na hora do resgate.
+- O workspace manda: desativar a conta de suporte fecha a porta, e o SDK nunca
+  reativa uma conta que o workspace desativou.
+
 ## O que ainda não está aqui
 
 - Passkey no login central.
-- Entrada da equipe da plataforma num workspace, e workspaces operados por um
-  workspace parceiro.

@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-11-30 16:22-0600\n"
+"POT-Creation-Date: 2026-11-30 18:35-0600\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: Portuguese (Brazil)\n"
@@ -46,7 +46,7 @@ msgstr "Id opaco do workspace nas URLs roteadas por caminho."
 msgid "active"
 msgstr "ativo"
 
-#: models/workspace.py:30
+#: models/workspace.py:30 models/workspace_event.py:44
 msgid "created at"
 msgstr "criado em"
 
@@ -54,13 +54,49 @@ msgstr "criado em"
 msgid "updated at"
 msgstr "atualizado em"
 
-#: models/workspace.py:36
+#: models/workspace.py:36 models/workspace_event.py:28
 msgid "workspace"
 msgstr "workspace"
 
 #: models/workspace.py:37
 msgid "workspaces"
 msgstr "workspaces"
+
+#: models/workspace_event.py:31
+msgid "workspace schema"
+msgstr "schema do workspace"
+
+#: models/workspace_event.py:33
+msgid "action"
+msgstr "ação"
+
+#: models/workspace_event.py:34
+msgid "detail"
+msgstr "detalhe"
+
+#: models/workspace_event.py:35
+msgid "actor e-mail"
+msgstr "e-mail de quem fez"
+
+#: models/workspace_event.py:37
+msgid "actor schema"
+msgstr "schema de quem fez"
+
+#: models/workspace_event.py:40
+msgid "Schema where the actor's account lives."
+msgstr "Schema onde fica a conta de quem fez."
+
+#: models/workspace_event.py:42
+msgid "IP address"
+msgstr "endereço IP"
+
+#: models/workspace_event.py:48
+msgid "workspace event"
+msgstr "evento do workspace"
+
+#: models/workspace_event.py:49
+msgid "workspace events"
+msgstr "eventos do workspace"
 
 #: services/provisioning.py:37
 msgid "This address is already taken."

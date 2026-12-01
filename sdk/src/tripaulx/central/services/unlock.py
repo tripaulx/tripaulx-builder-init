@@ -76,11 +76,26 @@ def verify_password(
     return False
 
 
+def _adopt(session: CentralSession, link: directory.Link) -> Any:
+    """Unlock ``link`` when its account holds a record typed in this session.
+
+    A workspace the person joined after typing the password (a seat granted a
+    minute ago) holds the same record as one already unlocked here: whoever
+    typed that password knows this one, so it is not asked again.
+    """
+    known = {str(item.get("fp", "")) for item in (session.unlocked or {}).values()}
+    for user in _usable(link):
+        if fingerprint(user.password) in known:
+            _remember(session, link.schema, user)
+            return user
+    return None
+
+
 def unlocked_user(session: CentralSession, link: directory.Link) -> Any:
     """Return the account unlocked in ``link``, or ``None`` if it must be asked."""
     record = (session.unlocked or {}).get(link.schema)
     if not record:
-        return None
+        return _adopt(session, link)
     for user in _usable(link):
         if str(user.pk) == record.get("uid") and constant_time_compare(
             fingerprint(user.password), record.get("fp", "")

@@ -44,6 +44,8 @@ SDK_SHARED_APPS: tuple[str, ...] = (
     "tripaulx.ai.catalog",
     # Central login: e-mail proofs, entry passes and sessions, public only.
     "tripaulx.central",
+    # Partners, their client workspaces and seats, public only.
+    "tripaulx.partners",
 )
 
 SDK_TENANT_APPS: tuple[str, ...] = (

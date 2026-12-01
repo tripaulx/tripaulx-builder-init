@@ -147,8 +147,31 @@ of the **public schema only**, read-only. Deleting a row revokes it. They never
 show up in the admin of a workspace, since the tables hold every workspace's
 rows.
 
+## Platform staff entering a workspace
+
+The platform holds no master key. To help a customer, a member of the
+platform staff enters **the support account of that workspace**: an ordinary
+member of it, with the e-mail in `CENTRAL_SUPPORT_EMAIL` and no password.
+`CENTRAL_SUPPORT_AUTOCREATE` creates it in every new workspace;
+`tripaulx.central.services.support.ensure_account` creates it in existing ones.
+
+| Step | Request (public schema, staff JWT) | Answer |
+|---|---|---|
+| List | `GET /api/central/staff/workspaces/` | `{workspaces: [{id, name, can_enter}]}` |
+| Pass | `POST /api/central/staff/enter/` `{workspace}` | `{entry_pass, enter_url, expires_in}` |
+
+- Only an active `is_staff` user of the public schema may ask.
+- Asking and entering are both written to the workspace's audit trail, with
+  who asked.
+- The pass is redeemed at the usual `api/auth/enter/`. The answer is one
+  access token, with the staff member's e-mail in the `staff_actor` claim, and
+  **no refresh token**: the session ends when the access token does.
+- The kind of pass is read from the database: a member pass can never become a
+  staff pass.
+- Whoever asked must still be staff when the pass is redeemed.
+- The workspace is in control: deactivating its support account closes the
+  door, and an account it deactivated is never turned back on by the SDK.
+
 ## Not here yet
 
 - A passkey at the central login.
-- Entry of the platform team into a workspace, and workspaces operated by a
-  partner workspace.

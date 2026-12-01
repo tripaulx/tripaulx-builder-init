@@ -6,6 +6,7 @@ The shared foundation of tripaulx-builders Django projects. It provides:
 - accounts with 2FA (mandatory by default), an authenticator app (TOTP) and passkeys;
 - self-service registration inside a workspace, with account profiles;
 - a central login for people in several workspaces, with a single-use entry pass;
+- partner workspaces that create and operate client workspaces, with personal seats;
 - AI providers, agents and skills with cost tracking;
 - governance and legal documents;
 - a backlog of requests sent from any screen, with an encrypted screen crop;

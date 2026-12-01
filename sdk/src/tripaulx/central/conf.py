@@ -41,6 +41,12 @@ app_settings = AppSettings(
         # Origins allowed to redeem a pass besides the public hostnames (e.g.
         # a front end served from another origin).
         "CENTRAL_ORIGINS": (),
+        # --- Platform staff entering a workspace for support ---
+        # E-mail of the support account inside each workspace. Empty turns
+        # the feature off. See ``services.support``.
+        "CENTRAL_SUPPORT_EMAIL": "",
+        # Create that account in every new workspace.
+        "CENTRAL_SUPPORT_AUTOCREATE": False,
         # Workspaces read for one e-mail (people with seats in many of them).
         "CENTRAL_MAX_WORKSPACES": 200,
     }

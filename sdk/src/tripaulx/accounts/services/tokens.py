@@ -55,6 +55,20 @@ def refresh_for(user: Any) -> RefreshToken:
     return refresh
 
 
+def access_for(user: Any, **claims: Any) -> Token:
+    """Return an access token alone (no refresh), bound to this schema.
+
+    For a session that must not renew itself. ``claims`` are added as is.
+    """
+    from rest_framework_simplejwt.tokens import AccessToken
+
+    access = AccessToken.for_user(user)
+    access[CLAIM_SCHEMA] = connection.schema_name
+    for name, value in claims.items():
+        access[name] = value
+    return access
+
+
 def tokens_for(user: Any) -> dict[str, str]:
     """Return the ``access``/``refresh`` pair, both bound to this schema."""
     refresh = refresh_for(user)

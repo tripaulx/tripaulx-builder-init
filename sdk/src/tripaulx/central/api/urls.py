@@ -19,4 +19,6 @@ urlpatterns = [
     path("enter/", views.EntryPassView.as_view(), name="enter"),
     path("forget/", views.ForgetView.as_view(), name="forget"),
     path("devices/forget/", views.ForgetDeviceView.as_view(), name="forget-device"),
+    path("staff/workspaces/", views.StaffWorkspacesView.as_view(), name="staff"),
+    path("staff/enter/", views.StaffEnterView.as_view(), name="staff-enter"),
 ]

@@ -2,6 +2,7 @@
 
 from .enter import EnterView
 from .login import CodeView, ForgetDeviceView, StartView
+from .staff import StaffEnterView, StaffWorkspacesView
 from .workspaces import EntryPassView, ForgetView, PasswordView, WorkspacesView
 
 __all__ = [
@@ -11,6 +12,8 @@ __all__ = [
     "ForgetDeviceView",
     "ForgetView",
     "PasswordView",
+    "StaffEnterView",
+    "StaffWorkspacesView",
     "StartView",
     "WorkspacesView",
 ]

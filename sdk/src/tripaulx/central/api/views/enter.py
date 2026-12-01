@@ -2,22 +2,47 @@
 
 from __future__ import annotations
 
+from typing import Any
+
 from django.http import Http404
 from rest_framework.permissions import AllowAny
 from rest_framework.request import Request
 from rest_framework.response import Response
 from rest_framework.throttling import ScopedRateThrottle
 
+from tripaulx.accounts.api.serializers import UserSerializer
 from tripaulx.accounts.api.views.base import AccountsAPIView, login_response
-from tripaulx.accounts.services import login, totp
+from tripaulx.accounts.services import login, tokens, totp
+from tripaulx.tenants.services import audit
 
 from ...conf import app_settings
-from ...services import origins, passes
+from ...models import EntryPass
+from ...services import origins, passes, support
 from ...services.errors import PassRefused
 from ..serializers import EnterSerializer
 from .base import on_public_schema
 
 METHOD = "central"
+
+
+def staff_session(request: Request, user: Any, entry: EntryPass) -> Response:
+    """Open the support session: one access token, no refresh, all audited."""
+    access = tokens.access_for(user, **{support.CLAIM_ACTOR: entry.actor_email})
+    audit.record(
+        "staff.entry",
+        schema=entry.target_schema,
+        actor_email=entry.actor_email,
+        actor_schema="public",
+        request=request,
+    )
+    return Response(
+        {
+            "access": str(access),
+            "user": UserSerializer(user).data,
+            "staff_actor": entry.actor_email,
+            "expires_in": int(access.lifetime.total_seconds()),
+        }
+    )
 
 
 class EnterView(AccountsAPIView):
@@ -26,7 +51,8 @@ class EnterView(AccountsAPIView):
     The e-mail code and the password were already checked by the central
     login. An account with an authenticator app is still asked for its code:
     the answer is then the usual ``mfa_required`` challenge and the login ends
-    at ``login/verify/``.
+    at ``login/verify/``. A staff pass opens the support account with a single
+    access token that cannot be renewed.
     """
 
     authentication_classes: list[type] = []
@@ -47,10 +73,12 @@ class EnterView(AccountsAPIView):
         try:
             if not origins.origin_allowed(request):
                 raise PassRefused("origin")
-            user = passes.redeem(request, raw)
+            user, entry = passes.redeem(request, raw)
         except PassRefused as refused:
             passes.log_refusal(refused)
             raise
+        if entry.kind == EntryPass.Kind.STAFF:
+            return staff_session(request, user, entry)
         if totp.is_enabled(user):
             challenge = {"mfa_required": True, "mfa_method": "totp"}
             return Response({**challenge, "ticket": login.make_ticket(user)})

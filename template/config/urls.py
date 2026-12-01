@@ -18,6 +18,8 @@ urlpatterns = [
     path("api/v1/ai/", include("tripaulx.ai.api.urls")),
     # Backlog of requests sent from the screens (crop, describe, follow).
     path("api/v1/backlog/", include("tripaulx.backlog.api.urls")),
+    # Partner workspaces: create clients and seat members (404 elsewhere).
+    path("api/partner/", include("tripaulx.partners.api.urls")),
     path("", include("tripaulx.core.urls")),
 ]
 
