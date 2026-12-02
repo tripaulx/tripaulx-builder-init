@@ -40,6 +40,12 @@ class PasswordSerializer(WorkspaceSerializer):
     password = serializers.CharField(max_length=256, trim_whitespace=False)
 
 
+class PasskeyUnlockSerializer(WorkspaceSerializer):
+    """A workspace and the browser's assertion for it."""
+
+    credential = serializers.JSONField()
+
+
 class EnterSerializer(serializers.Serializer):
     """The entry pass minted by the central login."""
 

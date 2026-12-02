@@ -1,6 +1,8 @@
 """Brakes of the central login (cache counters, by e-mail and by IP).
 
-Keys use a digest of the e-mail, never the address. They are global on
+Wrong passwords and failed passkeys share one counter per e-mail, so
+switching between the two never adds attempts. Keys use a digest of the
+e-mail, never the address. They are global on
 purpose: there is one central login for the whole deploy. Like the DRF
 throttles, they need a cache shared by every process to hold in production.
 """
@@ -53,16 +55,16 @@ def _password_key(email: str) -> str:
 
 
 def password_locked(email: str) -> bool:
-    """Whether ``email`` used up its wrong passwords for now."""
+    """Whether ``email`` used up its failed unlocks (password or passkey)."""
     failures = int(cache.get(_password_key(email)) or 0)
     return failures >= app_settings.CENTRAL_PASSWORD_MAX_FAILURES
 
 
 def register_password_failure(email: str) -> None:
-    """Count one wrong password for ``email``."""
+    """Count one wrong password or failed passkey for ``email``."""
     _bump(_password_key(email), app_settings.CENTRAL_PASSWORD_WINDOW_SECONDS)
 
 
 def clear_password_failures(email: str) -> None:
-    """Forget the wrong passwords of ``email`` (a right one was typed)."""
+    """Forget the failed unlocks of ``email`` (one succeeded)."""
     cache.delete(_password_key(email))

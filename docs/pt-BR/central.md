@@ -40,13 +40,16 @@ O `tripaulx.settings.apps` instala o app no schema público; rode
 | 2. Código | `POST /api/central/code/` `{ticket, code}` | `{session, expires_in, workspaces}` |
 | 3. Lista | `GET /api/central/workspaces/` | `{workspaces}` |
 | 4. Senha | `POST /api/central/password/` `{workspace, password}` | `{workspaces}` |
+| 4. ou passkey | `POST /api/central/passkey/options/` `{workspace}`, depois `POST /api/central/passkey/verify/` `{workspace, credential}` | `{options, expires_in}`, depois `{workspaces}` |
 | 5. Passe | `POST /api/central/enter/` `{workspace}` | `{entry_pass, enter_url, expires_in}` |
 | 6. Entrada | `POST <enter_url>` `{entry_pass}` | os tokens daquele workspace |
 | Sair | `POST /api/central/forget/` | 204 |
 
 As etapas 3 a 5 e o "sair" mandam a `session` da etapa 2 no cabeçalho
-`X-Central-Session`. Um workspace da lista é `{id, name, url, unlocked}`; o
-`id` é o id público dele.
+`X-Central-Session`. Um workspace da lista é
+`{id, name, url, unlocked, passkey}`; o `id` é o id público dele e `passkey`
+diz se ele pode ser destravado com passkey a partir desta página
+([abaixo](#passkey-no-lugar-da-senha)).
 
 Trocar de workspace é repetir as etapas 5 e 6. A etapa 4 só é necessária para
 um workspace que não esteja `unlocked`: nesse caso a etapa 5 responde 403 com
@@ -75,9 +78,10 @@ um workspace que não esteja `unlocked`: nesse caso a etapa 5 responde 403 com
 9. A lista é conferida de novo a cada leitura: o workspace existe e está
    ativo, a conta está ativa e o e-mail dela ainda é o comprovado.
 10. O workspace fica destravado enquanto a sessão central vive (12 horas), a
-    conta segue ativa com o mesmo e-mail e a senha dela não mudou.
-11. Senha errada conta por e-mail: cinco em quinze minutos travam a etapa, até
-    para a senha certa.
+    conta segue ativa com o mesmo e-mail e a senha dela não mudou (ou,
+    destravado com passkey, a conta ainda tem aquela passkey).
+11. Senha errada e passkey que falhou contam juntas, por e-mail: cinco em
+    quinze minutos travam a etapa, até para a senha ou a passkey certa.
 12. "Sair" apaga a sessão central e tudo o que ela destravou.
 13. Os tokens emitidos na entrada são presos ao schema do workspace, como todo
     token do SDK.
@@ -86,10 +90,13 @@ um workspace que não esteja `unlocked`: nesse caso a etapa 5 responde 403 com
 
 Mais duas, sobre contas mais fortes:
 
-- Quem tem aplicativo autenticador ainda é perguntado pelo código dele: a
-  etapa 6 responde o desafio `mfa_required` de sempre e o login termina em
-  `login/verify/`.
-- Uma conta que só entra por passkey não pode ser destravada com senha.
+- Quem tem aplicativo autenticador e destravou o workspace com a senha ainda
+  é perguntado pelo código dele: a etapa 6 responde o desafio `mfa_required`
+  de sempre e o login termina em `login/verify/`. Destravado com passkey, não
+  é perguntado: a passkey é o fator forte, como no login por passkey do
+  próprio workspace.
+- Uma conta que só entra por passkey não pode ser destravada com senha; ela
+  destrava com a passkey.
 
 ## Uma senha para vários workspaces
 
@@ -99,6 +106,67 @@ exatamente o mesmo registro de senha** (mesmo sal e mesmo hash), o que acontece
 quando o registro foi copiado de uma conta para a outra. Digitar a mesma senha
 duas vezes em dois workspaces cria dois registros diferentes, e cada um é
 pedido uma vez.
+
+## Passkey no lugar da senha
+
+Um workspace também pode ser destravado com uma passkey da conta dentro dele.
+Não existe passkey central: as passkeys ficam na conta, dentro do schema do
+workspace, do jeito que o workspace as cadastrou ([accounts](accounts.md)). O
+login central só roda a cerimônia contra elas.
+
+1. `POST /api/central/passkey/options/` `{workspace}` responde
+   `{options, expires_in}`. Passe `options` para `navigator.credentials.get`.
+2. `POST /api/central/passkey/verify/` `{workspace, credential}` com o
+   resultado responde a lista `{workspaces}` atualizada. Depois, a etapa 5 de
+   sempre.
+
+As regras:
+
+- **Quais passkeys.** A asserção é conferida dentro do schema do workspace,
+  contra as passkeys das contas que a lista mostra para o e-mail comprovado
+  ali, e nada mais. Uma passkey de outra conta, ou da mesma pessoa em outro
+  workspace, é recusada.
+- **Qual RP ID.** O mesmo para o qual as passkeys do workspace foram criadas:
+  o host do endereço do workspace, ou `WEBAUTHN_RP_ID` quando o projeto o
+  fixa. O navegador só o usa quando o host da página é esse RP ID ou um
+  subdomínio dele. O servidor não vê a página: ele decide `passkey` pelo host
+  da requisição à API central e confere a origem contra esse host mais
+  `WEBAUTHN_ORIGINS`. Então:
+  - modo caminho: todos os workspaces dividem o hostname, então há um RP ID
+    só. Nada para configurar quando o front-end é servido pelo host da API;
+  - modo subdomínio: fixe `WEBAUTHN_RP_ID` no domínio pai (ex.:
+    `example.com`) **antes** de as pessoas cadastrarem passkeys; sem isso as
+    passkeys de um workspace pertencem ao subdomínio dele e `passkey` é falso.
+    Fixá-lo depois invalida todas as passkeys já cadastradas, também no login
+    por passkey do próprio workspace: contas só com passkey precisam religar o
+    login por senha antes, e as pessoas cadastram as passkeys de novo;
+  - front-end em outra origem (uma listada em `CENTRAL_ORIGINS`): liste essa
+    origem também em `WEBAUTHN_ORIGINS` (`APP_WEBAUTHN_ORIGINS`) e sirva-o de
+    um host sob o RP ID. Sem isso `passkey` pode vir verdadeiro enquanto o
+    navegador recusa o RP ID ou a conferência da origem falha, e cada falha
+    conta para o bloqueio;
+  - os dois modos: um workspace endereçado por caminho funciona como no modo
+    caminho; um com domínio próprio precisa que o RP ID fixado cubra esse
+    domínio.
+- **O desafio** fica no servidor, preso à sessão central e ao workspace, por
+  `WEBAUTHN_CHALLENGE_TTL` segundos (300). Ele é removido antes de a asserção
+  ser conferida: uso único, mesmo quando a conferência falha. Um `options/`
+  novo o substitui. Como os outros desafios WebAuthn, precisa de um cache
+  compartilhado por todos os processos.
+- **Falhas.** Asserção que falhou, desafio ausente ou já usado e workspace
+  desconhecido respondem o mesmo 401 e contam para o bloqueio da regra 11,
+  junto com as senhas erradas. O escopo de throttle é `central_passkey`.
+- **O que destrava.** Só aquele workspace. Uma passkey nunca destrava os
+  outros workspaces, nem os que guardam o mesmo registro de senha.
+- **Quando trava de novo.** Quando a sessão acaba, quando a conta é
+  desativada ou o e-mail dela muda, e quando aquela passkey é removida. Uma
+  senha nova não trava: a senha não foi usada.
+- **O passe.** Ele registra que uma passkey destravou o workspace, e qual. O
+  resgate confere se a conta ainda tem aquela passkey; as regras da senha
+  (não ser só-passkey) não valem para ele.
+- **Nada antes do e-mail.** Os dois endpoints exigem a sessão central, então
+  ninguém descobre se uma conta tem passkey antes de comprovar o e-mail. Um
+  workspace fora da lista responde como um sem passkeys.
 
 ## Provas
 
@@ -115,7 +183,9 @@ Todas em `TRIPAULX`, com os padrões em `tripaulx/central/conf.py`:
 `CENTRAL_STARTS_PER_IP_PER_HOUR`, `CENTRAL_UNKNOWN_SENDS_PER_HOUR`,
 `CENTRAL_SESSION_SECONDS`, `CENTRAL_PASSWORD_MAX_FAILURES`,
 `CENTRAL_PASSWORD_WINDOW_SECONDS`, `CENTRAL_PASS_TTL_SECONDS`,
-`CENTRAL_ENTER_PATH`, `CENTRAL_ORIGINS` e `CENTRAL_MAX_WORKSPACES`.
+`CENTRAL_ENTER_PATH`, `CENTRAL_ORIGINS` e `CENTRAL_MAX_WORKSPACES`. A etapa
+da passkey também lê `WEBAUTHN_RP_ID`, `WEBAUTHN_ORIGINS` e
+`WEBAUTHN_CHALLENGE_TTL` do `tripaulx.accounts`.
 
 Os limites usam o cache, como os limites da API: em produção é preciso um
 cache compartilhado por todos os processos.
@@ -126,8 +196,8 @@ O `code/` aceita `trust_device: true` e então responde também com
 `device_token` e `device_token_max_age` (30 dias). Mandar esse token no
 `start/` (`{email, device_token}`) pula o código: a resposta já é a sessão
 central, com `trusted_device: true`. Ele substitui **só o código**: uma sessão
-nova começa com todos os workspaces travados, então a senha continua sendo
-pedida. O token é preso a um e-mail e só o hash é gravado.
+nova começa com todos os workspaces travados, então a senha (ou uma passkey)
+continua sendo pedida. O token é preso a um e-mail e só o hash é gravado.
 `POST /api/central/devices/forget/` `{device_token}` deixa de confiar no
 navegador. `CENTRAL_TRUSTED_DEVICES` desliga o recurso.
 
@@ -171,7 +241,3 @@ comum dele, com o e-mail de `CENTRAL_SUPPORT_EMAIL` e sem senha.
 - Quem pediu tem de continuar na equipe na hora do resgate.
 - O workspace manda: desativar a conta de suporte fecha a porta, e o SDK nunca
   reativa uma conta que o workspace desativou.
-
-## O que ainda não está aqui
-
-- Passkey no login central.

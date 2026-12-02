@@ -40,13 +40,16 @@ The project template already does this.
 | 2. Code | `POST /api/central/code/` `{ticket, code}` | `{session, expires_in, workspaces}` |
 | 3. List | `GET /api/central/workspaces/` | `{workspaces}` |
 | 4. Password | `POST /api/central/password/` `{workspace, password}` | `{workspaces}` |
+| 4. or passkey | `POST /api/central/passkey/options/` `{workspace}`, then `POST /api/central/passkey/verify/` `{workspace, credential}` | `{options, expires_in}`, then `{workspaces}` |
 | 5. Pass | `POST /api/central/enter/` `{workspace}` | `{entry_pass, enter_url, expires_in}` |
 | 6. Entry | `POST <enter_url>` `{entry_pass}` | the tokens of that workspace |
 | Sign out | `POST /api/central/forget/` | 204 |
 
 Steps 3 to 5 and the sign-out send the `session` of step 2 in the
 `X-Central-Session` header. A workspace in the list is
-`{id, name, url, unlocked}`; `id` is its public id.
+`{id, name, url, unlocked, passkey}`; `id` is its public id and `passkey` says
+whether it can be unlocked with a passkey from this page
+([below](#passkey-instead-of-the-password)).
 
 Switching workspace is steps 5 and 6 again. Step 4 is only needed for a
 workspace that is not `unlocked`: step 5 then answers 403 with
@@ -75,9 +78,10 @@ workspace that is not `unlocked`: step 5 then answers 403 with
 9. The list is checked again on every read: the workspace exists and is
    active, the account is active, its e-mail still is the proven one.
 10. A workspace stays unlocked while the central session lives (12 hours), the
-    account is active with the same e-mail, and its password did not change.
-11. Wrong passwords are counted by e-mail: five in fifteen minutes lock the
-    step, even for the right password.
+    account is active with the same e-mail, and its password did not change
+    (or, unlocked with a passkey, the account still holds that passkey).
+11. Wrong passwords and failed passkeys are counted together by e-mail: five
+    in fifteen minutes lock the step, even for the right password or passkey.
 12. Signing out deletes the central session and everything it unlocked.
 13. The tokens issued on entry are bound to the workspace schema, like every
     other token of the SDK.
@@ -87,10 +91,13 @@ workspace that is not `unlocked`: step 5 then answers 403 with
 
 Two more, about stronger accounts:
 
-- An account with an authenticator app is still asked for its code: step 6
-  answers the usual `mfa_required` challenge and the login ends at
-  `login/verify/`.
-- A passkey-only account cannot be unlocked with a password.
+- An account with an authenticator app that unlocked the workspace with its
+  password is still asked for its code: step 6 answers the usual
+  `mfa_required` challenge and the login ends at `login/verify/`. Unlocked
+  with a passkey, it is not asked: the passkey is the strong factor, as in the
+  workspace's own passkey login.
+- A passkey-only account cannot be unlocked with a password; it unlocks with
+  its passkey.
 
 ## One password for several workspaces
 
@@ -99,6 +106,67 @@ the same e-mail in other workspaces are unlocked together **only when they
 hold the very same password record** (same salt and hash), which happens when
 the record was copied from one account to the other. Typing the same password
 twice in two workspaces creates two different records, and each is asked once.
+
+## Passkey instead of the password
+
+A workspace can also be unlocked with a passkey of the account in it. There
+is no central passkey: passkeys stay on the account, inside the workspace
+schema, as the workspace registered them
+([accounts](accounts.md)). The central login only runs the ceremony against
+them.
+
+1. `POST /api/central/passkey/options/` `{workspace}` answers
+   `{options, expires_in}`. Hand `options` to `navigator.credentials.get`.
+2. `POST /api/central/passkey/verify/` `{workspace, credential}` with the
+   result answers the updated `{workspaces}`. Then step 5 as usual.
+
+The rules:
+
+- **Which passkeys.** The assertion is checked inside the workspace schema,
+  against the passkeys of the accounts the list shows for the proven e-mail
+  there, and nothing else. A passkey of another account, or of the same
+  person in another workspace, is refused.
+- **Which RP ID.** The one the workspace's passkeys were made for: the host of
+  the workspace address, or `WEBAUTHN_RP_ID` when the project pins it. The
+  browser only uses it when the host of the page is that RP ID or a subdomain
+  of it. The server cannot see the page: it decides `passkey` from the host of
+  the central API request, and checks the origin against that host plus
+  `WEBAUTHN_ORIGINS`. So:
+  - path mode: every workspace shares the hostname, so one RP ID. Nothing to
+    configure when the front end is served from the API host;
+  - subdomain mode: pin `WEBAUTHN_RP_ID` to the parent domain (e.g.
+    `example.com`) **before** people register passkeys; without it a
+    workspace's passkeys belong to its own subdomain and `passkey` is false.
+    Pinning it later invalidates every passkey already registered, in the
+    workspace's own passkey login too: passkey-only accounts must turn password
+    login back on first, and people re-register;
+  - a front end on another origin (one listed in `CENTRAL_ORIGINS`): list that
+    origin in `WEBAUTHN_ORIGINS` (`APP_WEBAUTHN_ORIGINS`) too, and serve it
+    from a host under the RP ID. Otherwise `passkey` may be true while the
+    browser refuses the RP ID or the origin check fails, and each failure
+    counts toward the lockout;
+  - both modes: a workspace addressed by path works like path mode; one with
+    its own domain needs the pinned RP ID to cover that domain.
+- **The challenge** is kept on the server, under the central session and the
+  workspace, for `WEBAUTHN_CHALLENGE_TTL` seconds (300). It is removed before
+  the assertion is checked: single use, even when the check fails. A new
+  `options/` replaces it. Like the other WebAuthn challenges, it needs a
+  cache shared by every process.
+- **Failures.** A failed assertion, a missing or used challenge and an
+  unknown workspace all answer the same 401 and count toward the lockout of
+  rule 11, together with wrong passwords. The throttle scope is
+  `central_passkey`.
+- **What it unlocks.** That workspace only. A passkey never unlocks the other
+  workspaces, even those that hold the same password record.
+- **When it locks again.** When the session ends, the account is deactivated
+  or its e-mail changes, and when that passkey is removed. A new password does
+  not lock it: the password was not used.
+- **The pass.** It records that a passkey unlocked the workspace, and which
+  one. Redeeming it checks that the account still holds that passkey; the
+  password rules (not passkey-only) do not apply to it.
+- **Nothing before the e-mail.** Both endpoints need the central session, so
+  nobody learns whether an account has a passkey before proving the e-mail. A
+  workspace that is not listed answers like one without passkeys.
 
 ## Proofs
 
@@ -114,7 +182,9 @@ All in `TRIPAULX`, with the defaults in `tripaulx/central/conf.py`:
 `CENTRAL_STARTS_PER_IP_PER_HOUR`, `CENTRAL_UNKNOWN_SENDS_PER_HOUR`,
 `CENTRAL_SESSION_SECONDS`, `CENTRAL_PASSWORD_MAX_FAILURES`,
 `CENTRAL_PASSWORD_WINDOW_SECONDS`, `CENTRAL_PASS_TTL_SECONDS`,
-`CENTRAL_ENTER_PATH`, `CENTRAL_ORIGINS` and `CENTRAL_MAX_WORKSPACES`.
+`CENTRAL_ENTER_PATH`, `CENTRAL_ORIGINS` and `CENTRAL_MAX_WORKSPACES`. The
+passkey step also reads `WEBAUTHN_RP_ID`, `WEBAUTHN_ORIGINS` and
+`WEBAUTHN_CHALLENGE_TTL` of `tripaulx.accounts`.
 
 The limits use the cache, like the API throttles: production needs a cache
 shared by every process.
@@ -125,8 +195,8 @@ shared by every process.
 `device_token` and `device_token_max_age` (30 days). Sending that token in
 `start/` (`{email, device_token}`) skips the code: the answer already is the
 central session, with `trusted_device: true`. It replaces the **code only**: a
-new session starts with every workspace locked, so the password is still
-asked. The token is tied to one e-mail and only its hash is stored.
+new session starts with every workspace locked, so the password (or a
+passkey) is still asked. The token is tied to one e-mail and only its hash is stored.
 `POST /api/central/devices/forget/` `{device_token}` stops trusting the
 browser. `CENTRAL_TRUSTED_DEVICES` turns the feature off.
 
@@ -171,7 +241,3 @@ member of it, with the e-mail in `CENTRAL_SUPPORT_EMAIL` and no password.
 - Whoever asked must still be staff when the pass is redeemed.
 - The workspace is in control: deactivating its support account closes the
   door, and an account it deactivated is never turned back on by the SDK.
-
-## Not here yet
-
-- A passkey at the central login.

@@ -7,7 +7,9 @@ so the views stay thin:
    the session at once for a trusted browser of that address;
 2. :func:`prove` checks the code and opens the central session;
 3. :func:`workspaces` lists where that e-mail is proven;
-4. :func:`unlock_workspace` checks the password of one workspace;
+4. :func:`unlock_workspace` checks the password of one workspace, or
+   :func:`passkey_options` and :func:`unlock_with_passkey` check a passkey of
+   the account in it (both count toward the same lockout);
 5. :func:`enter` mints the pass the workspace will redeem.
 """
 
@@ -22,7 +24,17 @@ from tripaulx.tenants.services.domains import workspace_url
 
 from ..conf import app_settings
 from ..models import CentralSession
-from . import challenge, devices, directory, limits, mailer, passes, sessions, unlock
+from . import (
+    challenge,
+    devices,
+    directory,
+    limits,
+    mailer,
+    passes,
+    passkey_unlock,
+    sessions,
+    unlock,
+)
 from .emails import normalize_email
 from .errors import CentralLocked, CentralUnauthorized, PasswordRequired
 
@@ -54,9 +66,16 @@ def workspaces(request: HttpRequest, session: CentralSession) -> list[dict[str, 
             "name": link.workspace.name,
             "url": workspace_url(request, link.workspace),
             "unlocked": unlock.unlocked_user(session, link) is not None,
+            "passkey": passkey_unlock.available(request, link),
         }
         for link in directory.proven_workspaces(session.email)
     ]
+
+
+def _not_locked(session: CentralSession) -> None:
+    """Refuse while the e-mail used up its failed unlocks."""
+    if limits.password_locked(session.email):
+        raise CentralLocked(_("Too many attempts. Wait a few minutes and try again."))
 
 
 def unlock_workspace(session: CentralSession, workspace_id: Any, password: str) -> None:
@@ -64,12 +83,35 @@ def unlock_workspace(session: CentralSession, workspace_id: Any, password: str) 
 
     A workspace that is not on the list fails exactly like a wrong password.
     """
-    if limits.password_locked(session.email):
-        raise CentralLocked(_("Too many attempts. Wait a few minutes and try again."))
+    _not_locked(session)
     link = directory.find(session.email, workspace_id)
     if link is None or not unlock.verify_password(session, link, password):
         limits.register_password_failure(session.email)
         raise CentralUnauthorized(_("Incorrect password."))
+    limits.clear_password_failures(session.email)
+
+
+def passkey_options(
+    request: HttpRequest, session: CentralSession, workspace_id: Any
+) -> dict[str, Any]:
+    """Start the passkey ceremony of one workspace (see :mod:`.passkey_unlock`)."""
+    _not_locked(session)
+    link = directory.find(session.email, workspace_id)
+    return passkey_unlock.options(request, session, link)
+
+
+def unlock_with_passkey(
+    request: HttpRequest, session: CentralSession, workspace_id: Any, credential: str
+) -> None:
+    """Check a passkey assertion in one workspace; a miss counts like a password.
+
+    A workspace that is not on the list fails exactly like a bad assertion.
+    """
+    _not_locked(session)
+    link = directory.find(session.email, workspace_id)
+    if link is None or not passkey_unlock.verify(request, session, link, credential):
+        limits.register_password_failure(session.email)
+        raise CentralUnauthorized(_("The passkey could not be verified."))
     limits.clear_password_failures(session.email)
 
 
@@ -83,9 +125,17 @@ def enter(
         raise PasswordRequired(
             _("Type the password of this workspace."), password_required=True
         )
+    method, credential_id = unlock.method_of(session, link)
+    entry_pass = passes.issue(
+        request,
+        schema=link.schema,
+        user=user,
+        method=method,
+        credential_id=credential_id,
+    )
     base = workspace_url(request, link.workspace)
     return {
-        "entry_pass": passes.issue(request, schema=link.schema, user=user),
+        "entry_pass": entry_pass,
         "enter_url": f"{base}{app_settings.CENTRAL_ENTER_PATH}",
         "expires_in": app_settings.CENTRAL_PASS_TTL_SECONDS,
     }

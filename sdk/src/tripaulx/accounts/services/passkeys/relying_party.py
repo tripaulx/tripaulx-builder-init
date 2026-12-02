@@ -56,7 +56,13 @@ def store_challenge(key: str, challenge_b64: str) -> None:
 
 
 def pop_challenge(key: str) -> str | None:
-    """Return and forget a challenge (each one is single-use)."""
+    """Return and forget a challenge (each one is single-use).
+
+    Of two concurrent callers that both read the value, only the one whose
+    ``delete`` removed the key gets it: ``cache.delete`` reports whether the
+    key existed (Redis, LocMem and the database cache all honour it).
+    """
     value = cache.get(key)
-    cache.delete(key)
+    if value is None or not cache.delete(key):
+        return None
     return value

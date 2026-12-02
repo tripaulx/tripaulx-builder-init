@@ -16,6 +16,16 @@ urlpatterns = [
     path("code/", views.CodeView.as_view(), name="code"),
     path("workspaces/", views.WorkspacesView.as_view(), name="workspaces"),
     path("password/", views.PasswordView.as_view(), name="password"),
+    path(
+        "passkey/options/",
+        views.PasskeyOptionsView.as_view(),
+        name="passkey-options",
+    ),
+    path(
+        "passkey/verify/",
+        views.PasskeyVerifyView.as_view(),
+        name="passkey-verify",
+    ),
     path("enter/", views.EntryPassView.as_view(), name="enter"),
     path("forget/", views.ForgetView.as_view(), name="forget"),
     path("devices/forget/", views.ForgetDeviceView.as_view(), name="forget-device"),

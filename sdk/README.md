@@ -16,9 +16,10 @@ The shared foundation of tripaulx-builders Django projects. It provides:
 It ships an API and the Django admin. There is no frontend, except the backlog
 page: web components served from the package's static files.
 
-> Version **0.1.0**. See the
-> [project repository](https://github.com/tripaulx/tripaulx-builder-init) and its
-> Copier template to start a new project.
+> Version **0.8.0**; every release is listed in the
+> [changelog](https://github.com/tripaulx/tripaulx-builder-init/blob/main/CHANGELOG.md).
+> See the [project repository](https://github.com/tripaulx/tripaulx-builder-init)
+> and its Copier template to start a new project.
 
 ## Install
 

@@ -21,7 +21,7 @@ def test_rest_framework_defaults():
     expected |= {"backlog_submit", "backlog_reauth"}
     expected |= {"backlog_email_code", "backlog_email_confirm"}
     expected |= {"central_start", "central_code", "central_password"}
-    expected |= {"central_enter", "central_read"}
+    expected |= {"central_passkey", "central_enter", "central_read"}
     assert expected == set(rates)
     assert config["DEFAULT_SCHEMA_CLASS"] == "drf_spectacular.openapi.AutoSchema"
     assert config["PAGE_SIZE"] == 20

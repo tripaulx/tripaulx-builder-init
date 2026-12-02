@@ -9,7 +9,9 @@ Redemption rules, all mandatory and in this order:
 3. the account exists IN THIS schema with the same id AND the same e-mail, and
    is active;
 4. the account's current e-mail is proven in this workspace;
-5. the account may sign in with a password (not passkey-only).
+5. the way in that unlocked it is still open: a password pass needs an
+   account that may sign in with a password (not passkey-only); a passkey
+   pass needs the account to still hold that passkey.
 
 A pass of kind ``staff`` follows its own rules after 1 and 2: whoever asked
 is still platform staff, and the account is the active support account of
@@ -40,14 +42,27 @@ from .errors import PassRefused
 logger = logging.getLogger(__name__)
 
 
-def issue(request: HttpRequest, *, schema: str, user: Any) -> str:
-    """Mint a pass for ``user`` (an account of ``schema``); return the raw token."""
+def issue(
+    request: HttpRequest,
+    *,
+    schema: str,
+    user: Any,
+    method: str = EntryPass.Method.PASSWORD,
+    credential_id: str = "",
+) -> str:
+    """Mint a pass for ``user`` (an account of ``schema``); return the raw token.
+
+    ``method`` says how the workspace was unlocked; a passkey pass also
+    carries the ``credential_id`` of that passkey.
+    """
     EntryPass.purge_expired()
     return EntryPass.mint(
         ttl=app_settings.CENTRAL_PASS_TTL_SECONDS,
         target_schema=schema,
         user_id=str(user.pk),
         email=normalize_email(user.email),
+        method=method,
+        credential_id=credential_id,
         issued_ip=client_ip(request),
     )
 
@@ -100,7 +115,12 @@ def _member_account(entry: EntryPass, here: str) -> Any:
         raise PassRefused("email_mismatch")
     if not proofs.is_proven(user, here):
         raise PassRefused("email_not_proven")
-    if not user.has_usable_password() or passkeys.password_login_blocked(user):
+    if entry.method == EntryPass.Method.PASSKEY:
+        if not user.passkeys.filter(credential_id=entry.credential_id).exists():
+            raise PassRefused("passkey_removed")
+    elif entry.method != EntryPass.Method.PASSWORD:
+        raise PassRefused("unknown_method")
+    elif not user.has_usable_password() or passkeys.password_login_blocked(user):
         raise PassRefused("password_login_closed")
     return user
 

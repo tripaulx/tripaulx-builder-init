@@ -6,6 +6,39 @@ project follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.8.0] - 2026-12-02
+
+Additive: an account that unlocks with its password behaves as it did on 0.7.
+Run `migrate_schemas` (two new columns on the entry pass, in the public
+schema). Subdomain projects that want the passkey at the central login pin
+`WEBAUTHN_RP_ID` (`APP_WEBAUTHN_RP_ID`) to the parent domain; path mode needs
+nothing.
+
+> **Warning: pinning `WEBAUTHN_RP_ID` on a project that already has passkeys
+> invalidates them in every workspace**, in the workspace's own passkey login
+> too: they were made for each workspace's subdomain, and browsers do not offer
+> a passkey for another RP ID. Before pinning, passkey-only accounts must turn
+> password login back on, and everyone re-registers their passkeys afterwards.
+> Otherwise leave it unset and accept `passkey: false` at the central login in
+> subdomain mode.
+
+### Added
+- **A passkey at the central login**: a workspace of the central session can be unlocked with a passkey of the account in it instead of its password, so a passkey-only account can now use the central login and the switch.
+  - `POST /api/central/passkey/options/` `{workspace}` answers `{options, expires_in}`; `POST /api/central/passkey/verify/` `{workspace, credential}` answers the updated `{workspaces}`. Both need the central session, with the throttle scope `central_passkey` (20/min).
+  - Passkeys stay per account inside the workspace schema; the assertion is checked there, against the passkeys of the accounts listed for the proven e-mail, with the RP ID of the workspace address (one RP ID in path mode) or the pinned `WEBAUTHN_RP_ID`.
+  - The challenge is kept on the server under the central session and the workspace, lasts `WEBAUTHN_CHALLENGE_TTL` and is single use, even when the check fails or two checks race.
+  - Availability (`passkey`) and the origin check use the host of the central API request. A front end on another origin must list that origin in `WEBAUTHN_ORIGINS`, and its host must fall under the RP ID.
+  - A failed passkey counts toward the same lockout as a wrong password.
+  - The unlock ends with the session, when the account is deactivated or its e-mail changes, and when that passkey is removed. A new password does not end it.
+  - The entry pass records the method and the passkey; redeeming it checks that the passkey is still there. A workspace unlocked with a passkey is not asked for the authenticator app code, as in the workspace's own passkey login.
+  - Each workspace of the list carries `passkey`: whether it can be unlocked with a passkey from this page.
+- `tripaulx.accounts.services.passkeys`: `assertion_options`, `check_assertion`, `store_challenge` and `pop_challenge`, for ceremonies with an explicit RP ID; the workspace passkey login now uses them.
+
+### Changed
+- `pop_challenge` is atomic: of two concurrent calls that read the same challenge, only the one whose delete removed it gets it (this also covers the workspace passkey login).
+- `EntryPass` gained `method` (`password` or `passkey`) and `credential_id`; migration `tpsdk_central.0004_entry_pass_method`.
+- Template: `tripaulx-sdk` pinned to `>=0.8,<0.9`; `.env.prod.example` lists `APP_WEBAUTHN_RP_ID` and `APP_WEBAUTHN_ORIGINS`.
+
 ## [0.7.0] - 2026-11-30
 
 Additive: nothing changes until a project uses the new field or service. Run

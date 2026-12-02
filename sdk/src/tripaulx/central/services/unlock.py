@@ -1,14 +1,16 @@
 """Unlocked workspaces: switching does not ask for the password again.
 
 A workspace is unlocked in a central session after the person typed the
-password of their account in it. The next entry mints the pass without asking
-again, as long as all of this still holds:
+password of their account in it, or used a passkey of that account (see
+:mod:`.passkey_unlock`). The next entry mints the pass without asking again,
+as long as all of this still holds:
 
 - the session is alive and belongs to the same e-mail;
 - the account is still active, with the same e-mail;
-- its password did not change (compared through a fingerprint of the hash,
-  never the password);
-- the account may still sign in with a password (not passkey-only).
+- unlocked by password: its password did not change (compared through a
+  fingerprint of the hash, never the password) and the account may still sign
+  in with a password (not passkey-only);
+- unlocked by passkey: the account still holds that passkey.
 
 The password is always checked INSIDE the schema of the workspace, against the
 local account. Accounts in other workspaces that hold the very same password
@@ -25,8 +27,8 @@ from django_tenants.utils import schema_context
 
 from tripaulx.accounts.services import passkeys
 
-from ..models import CentralSession
-from . import directory, sessions
+from ..models import CentralSession, EntryPass
+from . import directory, passkey_unlock, sessions
 
 
 def fingerprint(password_hash: str) -> str:
@@ -83,10 +85,21 @@ def _adopt(session: CentralSession, link: directory.Link) -> Any:
     minute ago) holds the same record as one already unlocked here: whoever
     typed that password knows this one, so it is not asked again.
     """
-    known = {str(item.get("fp", "")) for item in (session.unlocked or {}).values()}
+    records = (session.unlocked or {}).values()
+    known = {str(item["fp"]) for item in records if item.get("fp")}
     for user in _usable(link):
         if fingerprint(user.password) in known:
             _remember(session, link.schema, user)
+            return user
+    return None
+
+
+def _password_holds(link: directory.Link, record: dict[str, Any]) -> Any:
+    """Return the account of a password record if its password is unchanged."""
+    for user in _usable(link):
+        if str(user.pk) == record.get("uid") and constant_time_compare(
+            fingerprint(user.password), record.get("fp", "")
+        ):
             return user
     return None
 
@@ -96,10 +109,18 @@ def unlocked_user(session: CentralSession, link: directory.Link) -> Any:
     record = (session.unlocked or {}).get(link.schema)
     if not record:
         return _adopt(session, link)
-    for user in _usable(link):
-        if str(user.pk) == record.get("uid") and constant_time_compare(
-            fingerprint(user.password), record.get("fp", "")
-        ):
-            return user
-    sessions.lock(session, link.schema)
-    return None
+    if record.get("via") == passkey_unlock.VIA:
+        user = passkey_unlock.still_holds(link, record)
+    else:
+        user = _password_holds(link, record)
+    if user is None:
+        sessions.lock(session, link.schema)
+    return user
+
+
+def method_of(session: CentralSession, link: directory.Link) -> tuple[str, str]:
+    """Return how ``link`` was unlocked: ``(method, credential id)``."""
+    record = (session.unlocked or {}).get(link.schema) or {}
+    if record.get("via") == passkey_unlock.VIA:
+        return EntryPass.Method.PASSKEY.value, str(record.get("cred", ""))
+    return EntryPass.Method.PASSWORD.value, ""

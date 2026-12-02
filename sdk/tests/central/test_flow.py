@@ -18,6 +18,7 @@ class CentralFlowTests(CentralTestCase):
                 "name": self.tenant.name,
                 "url": f"http://{self.tenant.schema_name.replace('_', '-')}.sdk.test",
                 "unlocked": False,
+                "passkey": False,
             }
         ]
         assert data["expires_in"] > 0

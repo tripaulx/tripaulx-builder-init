@@ -23,6 +23,8 @@ from ..serializers import EnterSerializer
 from .base import on_public_schema
 
 METHOD = "central"
+#: Login method of a pass whose workspace was unlocked with a passkey.
+METHOD_PASSKEY = "central_passkey"
 
 
 def staff_session(request: Request, user: Any, entry: EntryPass) -> Response:
@@ -51,8 +53,10 @@ class EnterView(AccountsAPIView):
     The e-mail code and the password were already checked by the central
     login. An account with an authenticator app is still asked for its code:
     the answer is then the usual ``mfa_required`` challenge and the login ends
-    at ``login/verify/``. A staff pass opens the support account with a single
-    access token that cannot be renewed.
+    at ``login/verify/``. A workspace unlocked with a passkey is not asked
+    again, as in the workspace's own passkey login: the passkey is the strong
+    factor. A staff pass opens the support account with a single access token
+    that cannot be renewed.
     """
 
     authentication_classes: list[type] = []
@@ -79,6 +83,9 @@ class EnterView(AccountsAPIView):
             raise
         if entry.kind == EntryPass.Kind.STAFF:
             return staff_session(request, user, entry)
+        if entry.method == EntryPass.Method.PASSKEY:
+            outcome = login.complete_login(user, request, METHOD_PASSKEY)
+            return login_response(outcome)
         if totp.is_enabled(user):
             challenge = {"mfa_required": True, "mfa_method": "totp"}
             return Response({**challenge, "ticket": login.make_ticket(user)})

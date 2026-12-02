@@ -60,7 +60,14 @@ class CentralDeviceAdmin(_ReadOnlyAdmin):
 class EntryPassAdmin(_ReadOnlyAdmin):
     """Passes issued in the last day; the token hash is not shown."""
 
-    list_display = ("email", "target_schema", "kind", "created_at", "consumed_at")
-    list_filter = ("target_schema", "kind")
+    list_display = (
+        "email",
+        "target_schema",
+        "kind",
+        "method",
+        "created_at",
+        "consumed_at",
+    )
+    list_filter = ("target_schema", "kind", "method")
     search_fields = ("email",)
     exclude = ("token_hash",)

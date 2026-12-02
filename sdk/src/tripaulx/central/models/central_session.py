@@ -3,9 +3,11 @@
 It is state kept on the server, reached through an opaque token of which only
 the hash is stored. It opens no workspace by itself: it only lets the central
 side list the workspaces of the e-mail and mint entry passes for the ones the
-person unlocked with the password. ``unlocked`` maps a workspace schema to the
-account that was unlocked (``uid``) and a fingerprint of its password hash
-(``fp``), so a changed password locks it again.
+person unlocked with the password or a passkey. ``unlocked`` maps a workspace
+schema to the account that was unlocked (``uid``) and either a fingerprint of
+its password hash (``fp``), so a changed password locks it again, or the
+passkey that unlocked it (``via: "passkey"`` and ``cred``), so removing that
+passkey locks it again.
 """
 
 from __future__ import annotations

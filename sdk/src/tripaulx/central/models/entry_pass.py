@@ -12,7 +12,9 @@ issues its own tokens. That is why the pass:
 - is burned by a conditional ``UPDATE``: of two concurrent redemptions only
   one goes through;
 - has a kind, read from the database and never from the request: a member's
-  own account, or platform staff entering the support account.
+  own account, or platform staff entering the support account;
+- records how a member unlocked the workspace (password or passkey, and which
+  passkey), so the workspace checks that way in is still open.
 
 It is a table, not a cache entry: a cache may be per process and holds no
 record of what was issued.
@@ -44,6 +46,12 @@ class EntryPass(models.Model):
         MEMBER = "member", _("The person's own account")
         STAFF = "staff", _("Platform staff, in the support account")
 
+    class Method(models.TextChoices):
+        """How the member unlocked the workspace in the central login."""
+
+        PASSWORD = "password", _("Password")
+        PASSKEY = "passkey", _("Passkey")
+
     token_hash = models.CharField(max_length=64, unique=True)
     target_schema = models.CharField(_("target schema"), max_length=63)
     user_id = models.CharField(
@@ -58,6 +66,15 @@ class EntryPass(models.Model):
         max_length=254,
         blank=True,
         help_text=_("Staff member who asked for a staff pass."),
+    )
+    method = models.CharField(
+        _("method"), max_length=16, choices=Method.choices, default=Method.PASSWORD
+    )
+    credential_id = models.CharField(
+        _("credential ID"),
+        max_length=400,
+        blank=True,
+        help_text=_("Passkey that unlocked the workspace."),
     )
     issued_ip = models.GenericIPAddressField(_("issued from"), null=True, blank=True)
     created_at = models.DateTimeField(_("created at"), default=timezone.now)
