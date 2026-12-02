@@ -1,8 +1,8 @@
 ---
 name: new-project
-description: Create a new tripaulx-builders project (multi-tenant Django 6.1 + django-tenants on tripaulx-sdk, with workspaces per subdomain, mandatory 2FA, passkeys, AI providers, encrypted storage, legal documents and CapRover deploy) from the tripaulx-builder-init Copier template, then set it up and verify it runs. Use when the user wants to start, scaffold, bootstrap or initialize a new tripaulx project, a new SaaS backend on tripaulx-sdk, or "a new project like the tripaulx base".
+description: Create a new tripaulx-builders project (multi-tenant Django 6.1 + django-tenants on tripaulx-sdk, with workspaces routed by subdomain, by path on one host or both, mandatory 2FA, passkeys, central login, partner workspaces, a vault per workspace, AI providers, encrypted storage, legal documents and CapRover deploy) from the tripaulx-builder-init Copier template, then set it up and verify it runs. Use when the user wants to start, scaffold, bootstrap or initialize a new tripaulx project, a new SaaS backend on tripaulx-sdk, or "a new project like the tripaulx base".
 argument-hint: "[project-name] [target-directory]"
-allowed-tools: Bash(uv --version) Bash(uvx copier *) Bash(pg_isready *) Bash(git init*) Bash(git add *) Bash(git commit *) Bash(./start setup) Bash(./start test*) Bash(./pg *)
+allowed-tools: Bash(uv --version) Bash(uvx copier *) Bash(pg_isready *) Bash(git init*) Bash(git add *) Bash(git commit *) Bash(git ls-remote *) Bash(./start setup) Bash(./start test*) Bash(./pg *)
 ---
 
 # Create a tripaulx-builders project
@@ -11,6 +11,10 @@ The project is generated from the public template
 `gh:tripaulx/tripaulx-builder-init` and depends on
 [`tripaulx-sdk`](https://pypi.org/project/tripaulx-sdk/) from PyPI. It is backend
 only: a DRF API and the Django admin.
+
+Each workspace has its own PostgreSQL schema. A request finds its workspace by
+**subdomain** (`<slug>.<domain>`, the default), by **path** on one hostname
+(`<host>/w/<id>/`) or **both**; see step 2 for choosing the mode.
 
 Arguments: `$ARGUMENTS`. They are an optional project name, then an optional target
 directory. The directory defaults to the slug of the name, inside the current
@@ -36,7 +40,7 @@ when the user says so.
 |---|---|---|
 | `project_name` | Project name | from `$ARGUMENTS` |
 | `project_slug` | Python/database identifier | name lowercased, spaces/dashes → `_` |
-| `base_domain` | Production apex domain; workspaces are served at `<slug>.<domain>` | `example.com` |
+| `base_domain` | Production apex domain; in subdomain mode workspaces are served at `<slug>.<domain>` | `example.com` |
 | `initial_workspace` | Slug of the first workspace | `main` |
 | `language_code` | Default language, `pt-br` or `en` | `pt-br` |
 | `time_zone` | Time zone | `America/Sao_Paulo` |
@@ -45,6 +49,19 @@ when the user says so.
 The slug must match `^[a-z][a-z0-9_]{1,40}$`. The first workspace slug must be 3-30
 lowercase letters, digits or `_`, start with a letter, and avoid reserved names (`www`,
 `api`, `app`, `admin`, `mail`, `static`, `demo`, `test`...).
+
+Also ask **how workspaces are addressed**. It is not a Copier question: it is set in
+`.env.local` after generation (step 4) and in production's environment.
+
+| Mode | Address of a workspace | Infrastructure |
+|---|---|---|
+| `subdomain` (default) | `https://acme.example.com/` | wildcard DNS record and wildcard certificate |
+| `path` | `https://app.example.com/w/<id>/` | one hostname, **no wildcard DNS or certificate** |
+| `both` | its own domain when it has one, the path otherwise | both of the above |
+
+The `<id>` is the workspace's opaque `public_id` (a UUID), never its slug. Path mode
+suits a single front end on one origin; read the browser notes in the routing guide
+(refresh token in an `HttpOnly` cookie, one access token in memory, a strict CSP).
 
 ## 3. Generate
 
@@ -60,11 +77,26 @@ uvx copier copy --trust --defaults \
 `--trust` is required because the template ships executable scripts.
 `.copier-answers.yml` records the answers; `copier update` needs that file later.
 
+Without `--vcs-ref`, Copier uses the **latest git tag** of the template, so the
+generated project matches the latest published SDK release (the template pins
+`tripaulx-sdk` to that minor range). Pass `--vcs-ref v0.x.y` only when the user asks
+for a specific version; `git ls-remote --tags https://github.com/tripaulx/tripaulx-builder-init`
+lists them.
+
 ## 4. Set up and verify
 
 Run these from the new directory:
 1. `./start setup` creates `.env.local` with fresh keys (`SECRET_KEY`, `APP_FIELD_ENCRYPTION_KEY`, `APP_FILE_ENCRYPTION_KEY`, `APP_VAULT_MASTER_KEY`) and the database. It then migrates the public schema, creates the public and first-workspace domains, and migrates every workspace.
-2. `./start test` runs the test-suite; it must pass.
+2. If the user chose `path` or `both`, edit `.env.local` (and later production's
+   environment, see `.env.prod.example`) as described in
+   [docs/routing.md](https://github.com/tripaulx/tripaulx-builder-init/blob/main/docs/routing.md):
+   - `APP_WORKSPACE_ROUTING=path` (or `both`);
+   - `APP_HOST`: the hostname of path-routed workspaces; empty means `APP_BASE_DOMAIN`;
+   - `APP_WORKSPACE_PATH_PREFIX`: the path segment, `w` by default.
+
+   Then run `./start setup` again; it is idempotent. In `path` mode a new workspace
+   gets no `Domain` row, and the one the first run created is simply not used.
+3. `./start test` runs the test-suite; it must pass.
 
 Claude's shell is not a terminal, so `./start setup` skips the owner prompt and
 prints `no terminal: ... run ./start admin`. Step 5 creates the owner instead.
@@ -128,15 +160,19 @@ git init -b main && git add -A && git commit -m "chore: start project from tripa
 Tell the user, briefly:
 - **Run it:** `./start` serves on :8000, at:
   - public: `http://<slug-with-dashes>.localhost:8000/admin/`;
-  - first workspace: `http://<workspace>.<slug-with-dashes>.localhost:8000/admin/`.
+  - first workspace, subdomain mode: `http://<workspace>.<slug-with-dashes>.localhost:8000/admin/`;
+  - first workspace, path mode: `http://<APP_HOST or slug-with-dashes.localhost>:8000/w/<id>/admin/`, where `GET /api/auth/workspaces/<workspace>/` on the public host answers the `workspace_id`.
 - **More administrators:** `./start admin`, with `--role admin|member` and `--no-superuser` available.
 - **API:** auth at `/api/auth/` (sign-up only on the public domain), members at `/api/workspace/`, AI at `/api/v1/ai/`, legal at `/api/v1/legal/` and `/api/legal/public/`, backlog of requests at `/api/v1/backlog/` (its page is a pair of web components; while `DEBUG` is on, try them at `/backlog/` on a workspace).
+- **Central login** (on by default, `APP_CENTRAL_LOGIN_ENABLED`): one login at `/api/central/` on the public host lists every workspace where the person proved their e-mail and enters one through a single-use pass; from SDK 0.8 a passkey also signs in there. Front ends on another origin go in `APP_CENTRAL_ORIGINS`; browser front ends can turn on `APP_REFRESH_COOKIE` and `APP_CENTRAL_SESSION_COOKIE`. `APP_SUPPORT_EMAIL` opens an audited entry for platform staff.
+- **Partners:** `uv run python manage.py make_partner --schema <workspace>` lets a workspace create client workspaces at `/api/partner/` and give its members personal seats in them.
+- **Vault:** `APP_VAULT_MASTER_KEY` wraps each workspace's data key (`tripaulx.vault`: `EncryptedTextField`, blind indexes, `rotate_workspace_key`). `./start setup` generated it; back it up, because losing it loses every vault-encrypted value.
 - **Conventions:** the generated `CLAUDE.md` holds the code standards; follow it when writing the business apps:
   - English code with pt-BR translations;
   - files of about 150 lines (300 at most);
   - business logic in `services/`;
   - new apps in `PROJECT_TENANT_APPS`.
-- **Deploy:** read `docs/deployment.md` (CapRover, wildcard subdomains). Production needs `APP_FIELD_ENCRYPTION_KEY`, `APP_VAULT_MASTER_KEY` and `SECRET_KEY`.
+- **Deploy:** read `docs/deployment.md` (CapRover). Subdomain and `both` modes need the wildcard DNS record and certificate it describes; **path mode needs neither**, only `APP_HOST` pointing at the web app. Production needs `SECRET_KEY`, `APP_FIELD_ENCRYPTION_KEY` and `APP_VAULT_MASTER_KEY` (`prod.py` refuses to start without them), on both the web and the worker app.
 - **Updates later:** use the `update-project` skill of this plugin.
 
 See [reference.md](reference.md) for the generated layout and the environment

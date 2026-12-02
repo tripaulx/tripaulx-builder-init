@@ -1,4 +1,4 @@
-"""Roadmap timeline from the skeleton to the 0.1.0 release."""
+"""Roadmap timeline of the releases, from 0.1 to the latest."""
 
 from __future__ import annotations
 
@@ -8,7 +8,7 @@ from ..svg import Svg
 
 NAME = "roadmap"
 SIZE = (1280, 430)
-DONE = 7  # phases completed so far (7 = all, 0.1.0 released)
+DONE = 7  # releases done so far (7 = all drawn); the next one shows as in progress
 
 STRINGS = load_copy(NAME)
 
@@ -29,13 +29,14 @@ def draw(theme: str, lang: str) -> Svg:
         f'<path d="M{xs[0]} {LINE_Y} L{last} {LINE_Y}" stroke="var(--brand)" '
         'stroke-width="3" stroke-linecap="round"/>'
     )
-    for index, (title, sub) in enumerate(t["items"]):
-        _node(svg, xs[index], index, title, sub, t)
+    for index, item in enumerate(t["items"]):
+        _node(svg, xs[index], index, item, t)
     return svg
 
 
-def _node(svg: Svg, x: float, index: int, title: str, sub: str, t: dict) -> None:
-    """One phase: marker on the line, label above, title and detail below."""
+def _node(svg: Svg, x: float, index: int, item: list[str], t: dict) -> None:
+    """One release: marker on the line, version, title and detail below."""
+    version, title, sub = item
     if index < DONE:
         check(svg, x, LINE_Y, r=15)
     else:
@@ -45,14 +46,12 @@ def _node(svg: Svg, x: float, index: int, title: str, sub: str, t: dict) -> None
             f'<circle cx="{x}" cy="{LINE_Y}" r="14" fill="var(--surface)" '
             f'stroke="{stroke}" stroke-width="{3 if active else 1.5}"/>'
         )
-        svg.text(
-            x, LINE_Y + 5, str(index), size=13, weight=700, fill="fg2", anchor="middle"
-        )
+        minor = version.rsplit(".", 1)[-1]
+        svg.text(x, LINE_Y + 5, minor, size=13, weight=700, fill="fg2", anchor="middle")
     if index == DONE:
         width = badge_width(t["next"], dot=True)
         badge(svg, x - width / 2, LINE_Y - 66, t["next"], "orange", dot=True)
-    label = f"{t['phase']} {index}".upper()
-    svg.text(x, LINE_Y + 48, label, size=12, weight=600, fill="fg3", anchor="middle",
+    svg.text(x, LINE_Y + 48, version, size=12, weight=600, fill="fg3", anchor="middle",
              tracking=0.06)  # fmt: skip
     svg.text(
         x, LINE_Y + 76, title, size=17, weight=600, anchor="middle", tracking=-0.012

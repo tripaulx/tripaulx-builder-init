@@ -10,8 +10,8 @@
     {
       "name": "tripaulx-builder",
       "source": "./plugin",
-      "description": "Create and update multi-tenant Django projects from tripaulx-builder-init (tripaulx-sdk + Copier template, CapRover-ready).",
-      "version": "0.2.0"
+      "description": "Create and update multi-tenant Django projects from tripaulx-builder-init (tripaulx-sdk + Copier template; workspaces by subdomain, path or both; CapRover-ready).",
+      "version": "0.3.0"
     }
   ]
 }

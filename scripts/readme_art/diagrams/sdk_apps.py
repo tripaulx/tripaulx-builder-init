@@ -22,6 +22,9 @@ APPS = [
     ("ai", "ready", 6),
     ("legal", "ready", 7),
     ("backlog", "ready", 8),
+    ("central", "ready", 9),
+    ("partners", "ready", 10),
+    ("vault", "ready", 11),
 ]
 
 STRINGS = load_copy(NAME)

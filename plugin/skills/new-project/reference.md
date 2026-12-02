@@ -22,11 +22,17 @@
 | Variable | Meaning |
 |---|---|
 | `SECRET_KEY` | Django secret (required in production). |
-| `APP_BASE_DOMAIN` | Apex domain; workspaces live at `<slug>.<APP_BASE_DOMAIN>`. |
+| `APP_BASE_DOMAIN` | Apex domain; in subdomain mode workspaces live at `<slug>.<APP_BASE_DOMAIN>`. |
+| `APP_WORKSPACE_ROUTING` | `subdomain` (default), `path` (`<APP_HOST>/w/<id>/` on one hostname) or `both`. See `docs/routing.md`. |
+| `APP_HOST` / `APP_WORKSPACE_PATH_PREFIX` | Hostname of path-routed workspaces (empty: `APP_BASE_DOMAIN`) / the path segment (`w`). |
 | `APP_FIELD_ENCRYPTION_KEY` | Fernet key for encrypted fields (API keys, TOTP secrets). Required in production. |
-| `APP_VAULT_MASTER_KEY` | Master key that wraps the key of each workspace (`tripaulx.vault`). Required in production; back it up. |
+| `APP_VAULT_MASTER_KEY` | Master key that wraps the key of each workspace (`tripaulx.vault`). Required in production since 0.7; back it up. `APP_VAULT_PREVIOUS_MASTER_KEYS` holds former ones during a change. |
 | `APP_FILE_ENCRYPTION_KEY` | Master key for file encryption. Back it up: losing it loses every encrypted file. |
 | `APP_SIGNUP_ENABLED` | Public sign-up that creates workspaces (on by default). |
+| `APP_CENTRAL_LOGIN_ENABLED` / `APP_CENTRAL_ORIGINS` | Central login and workspace switch (on by default) / front-end origins allowed to redeem an entry pass. |
+| `APP_REFRESH_COOKIE` / `APP_CENTRAL_SESSION_COOKIE` | Keep the refresh token / central session in `HttpOnly` cookies (browser front ends; off by default). |
+| `APP_WEBAUTHN_RP_ID` / `APP_WEBAUTHN_ORIGINS` | Passkey RP ID (empty: each workspace's host) / extra accepted origins. Subdomain mode: set the parent domain **before** anyone registers a passkey, so passkeys also work at the central login; pinning it later invalidates existing passkeys. A central front end on another origin goes in `APP_WEBAUTHN_ORIGINS`. |
+| `APP_SUPPORT_EMAIL` / `APP_SUPPORT_AUTOCREATE` | Audited entry of platform staff through that support account in each workspace (empty: off). |
 | `APP_S3_*` | S3-compatible storage; off until both access keys are set. |
 | `APP_AI_*` | AI limits and base prompt. Provider keys are stored per workspace through the API, never in env. |
 | `APP_LEGAL_*` | Placeholders of the legal documents (company, DPO, jurisdiction...). |
@@ -38,7 +44,9 @@ The full list is in `.env.example` (local) and `.env.prod.example` (production).
 ## SDK apps
 
 `tripaulx.core`, `tripaulx.tenants`, `tripaulx.accounts`, `tripaulx.mail`,
-`tripaulx.storage`, `tripaulx.ai` (+ `tripaulx.ai.catalog`), `tripaulx.legal` and
-`tripaulx.backlog`.
+`tripaulx.storage`, `tripaulx.ai` (+ `tripaulx.ai.catalog`), `tripaulx.legal`,
+`tripaulx.backlog`, `tripaulx.central` (central login and switch), `tripaulx.partners`
+(client workspaces and seats; `manage.py make_partner`) and `tripaulx.vault` (a key per
+workspace).
 Their Django labels are `tpsdk_*`. The guides are in the repository's `docs/` folder:
 https://github.com/tripaulx/tripaulx-builder-init/tree/main/docs

@@ -14,7 +14,7 @@ tripaulx-builder-init/              (monorepo público no GitHub)
 └── example/   → projeto gerado pelo template (fora do git); a CI roda tudo contra ele
 ```
 
-- **SDK.** Reúne o que é igual em todo projeto: tenants, contas, mail, storage, IA, legal e core. Cada projeto instala o pacote e o atualiza com `uv lock --upgrade-package tripaulx-sdk`.
+- **SDK.** Reúne o que é igual em todo projeto: core, tenants, contas, mail, storage, IA, legal, backlog, login central, parceiros e vault. Cada projeto instala o pacote e o atualiza com `uv lock --upgrade-package tripaulx-sdk`.
 - **Template.** Reúne o que muda por projeto: settings, o `User` concreto, as apps de domínio, o Dockerfile, o deploy, a CI e o `.env`. Projeto novo: `copier copy --trust gh:tripaulx/tripaulx-builder-init meu-projeto`.
 - **Fora do escopo agora:** frontend, cliente TypeScript e telas. O SDK expõe a API (OpenAPI via drf-spectacular) e o Django admin.
   - Exceção: a página do `tripaulx.backlog`, entregue como web components (JS puro, sem build) nos arquivos estáticos do pacote.
@@ -24,14 +24,14 @@ tripaulx-builder-init/              (monorepo público no GitHub)
 | App (`label`) | Conteúdo |
 |---|---|
 | `tripaulx.core` (`tpsdk_core`) | BaseModel (UUID, soft delete), crypto Fernet, `TenantTestCase`, filtro de log, healthz, `AppSettings` |
-| `tripaulx.tenants` (`tpsdk_tenants`) | `Workspace` (TenantMixin), `Domain`, `bootstrap_workspace`, criação de workspace pelo signup, convites |
+| `tripaulx.tenants` (`tpsdk_tenants`) | `Workspace` (TenantMixin), `Domain`, `bootstrap_workspace`, criação de workspace pelo signup, convites, roteamento por subdomínio, caminho (`/w/<id>/`) ou os dois, trilha de auditoria (`WorkspaceEvent`) |
 | `tripaulx.accounts` (`tpsdk_accounts`) | `AbstractTripaulxUser`, signup, login com 2FA obrigatório, TOTP, passkeys, recuperação, dispositivos confiáveis, reset, JWT preso ao tenant |
 | `tripaulx.mail` (`tpsdk_mail`) | config Mailgun cifrada, backend, templates de e-mail que o projeto pode sobrescrever |
 | `tripaulx.storage` (`tpsdk_storage`) | S3 compatível, cifra envelope AES-GCM, chaves escopadas por tenant, política de tipos configurável |
 | `tripaulx.ai` (`tpsdk_ai`) | provedores, chaves, catálogo, agentes, skills, eventos, orçamento, relatório, painel, testar |
 | `tripaulx.legal` (`tpsdk_legal`) | catálogo + markdown sanitizado + permissão + API, modelos de documento, termos e privacidade |
 | `tripaulx.backlog` (`tpsdk_backlog`) | solicitações com recorte de tela cifrado, timeline, configuração de quem envia e quem é avisado, domínios de confiança, e-mails só de sinal, web components da página |
-| `tripaulx.central` (`tpsdk_central`) | login central e troca de workspace: prova de e-mail por conta, diretório revalidado a cada leitura, sessão central no servidor, destravamento por senha, passe de entrada de uso único resgatado dentro do workspace |
+| `tripaulx.central` (`tpsdk_central`) | login central e troca de workspace: prova de e-mail por conta, diretório revalidado a cada leitura, sessão central no servidor, destravamento por senha, passe de entrada de uso único resgatado dentro do workspace, navegador confiável, cookies `HttpOnly`, entrada auditada da equipe da plataforma; passkey no login central (0.8) |
 | `tripaulx.partners` (`tpsdk_partners`) | parceiro que cria e opera workspaces de clientes, assentos pessoais com o mesmo registro de senha do membro, sincronia de senha e desativação, escopo pelo schema |
 | `tripaulx.vault` (`tpsdk_vault`) | chave de dados e pimenta de índice cego por workspace, embrulhadas pela chave mestra do ambiente; cifra presa ao workspace; rotação e troca da chave mestra |
 
@@ -69,7 +69,7 @@ tripaulx-builder-init/              (monorepo público no GitHub)
    - provedores de IA (`tripaulx.ai.providers.register`);
    - origens de execução de IA;
    - documentos legais.
-5. **Signals:** `workspace_created`, `user_signed_up`, `user_logged_in_2fa`, `ai_call_finished`.
+5. **Signals:** `workspace_created`, `user_signed_up`, `user_logged_in_2fa`, `ai_call_finished`, `user_registered`, `email_proven`, `password_changed`, `member_deactivated`, `member_reactivated`.
 6. **Templates sobrescrevíveis:** os e-mails ficam em `templates/tripaulx/mail/*.html`.
 7. **i18n:** tudo em inglês, com as mensagens em `gettext` e o locale `pt_BR` completo incluído no pacote (ver §11).
 8. **Semver:** migrations compatíveis dentro de uma versão minor, CHANGELOG obrigatório e avisos de depreciação por uma versão minor antes de remover algo.
@@ -173,7 +173,8 @@ tripaulx-builder-init/              (monorepo público no GitHub)
 - **`./deploy prod [web|worker|all]`** + `scripts/caprover-deploy.sh` + `.env.deploy.example`.
 - Por projeto, quatro apps no CapRover: `<slug>`, `<slug>-worker`, Postgres e Redis. O passo a passo fica em `docs/deployment.md`.
 - `.env.example` **completo**, com todas as variáveis lidas pelo código.
-- **Domínio por workspace: subdomínio** (`<slug>.<APP_BASE_DOMAIN>`).
+- **Endereço do workspace** (`APP_WORKSPACE_ROUTING`, desde o 0.5): **subdomínio** (`<slug>.<APP_BASE_DOMAIN>`, o padrão), **caminho** num só hostname (`<APP_HOST>/w/<id>/`, com o `public_id` opaco do workspace) ou **os dois**.
+  - O modo por caminho dispensa DNS e certificado wildcard; o resto desta seção vale para o subdomínio e para os dois.
   - **Infra, configurada uma vez por projeto e documentada no template:**
     - registro DNS `A *` no Cloudflare, proxied, com SSL em Full (strict);
     - certificado **Cloudflare Origin CA** para `*.<domínio>` + apex, guardado no host CapRover;
@@ -224,13 +225,14 @@ tripaulx-builder-init/              (monorepo público no GitHub)
 | 5 ✅ | Deploy pelo template | imagem construída e testada (web + worker) na CI e localmente; **deploy real num servidor CapRover ainda pendente** |
 | 6 ✅ | Release `0.1.0` no PyPI + docs | projeto novo do zero: `copier copy` → `./start` → `./deploy prod all`, sem editar nada à mão |
 | 7 ✅ | `backlog` (0.4.0): API, e-mails e web components | fluxo completo no playground: botão direito → recorte → envio → tratamento, com print cifrado |
-| 10 ✅ | `vault` (0.7.0): chave por workspace | valor cifrado num workspace não abre em outro; rotação mantém o antigo legível; troca da chave mestra sem perder nada |
-| 9 ✅ | `partners` + auditoria + entrada da equipe (0.6.0) | parceiro cria cliente → assento → uma senha abre todos; equipe entra pela conta de suporte com passe auditado; testes por regra |
 | 8 ✅ | `central` (0.5.0): workspace por subdomínio, caminho ou os dois; login central e troca de workspace | e-mail → código → senha → passe → tokens do workspace, nos três modos, com um teste por regra de segurança |
+| 9 ✅ | `partners` + auditoria + entrada da equipe (0.6.0) | parceiro cria cliente → assento → uma senha abre todos; equipe entra pela conta de suporte com passe auditado; testes por regra |
+| 10 ✅ | `vault` (0.7.0): chave por workspace | valor cifrado num workspace não abre em outro; rotação mantém o antigo legível; troca da chave mestra sem perder nada |
+| 11 ✅ | passkey no login central (0.8.0) | passkey → workspaces da conta → passe → tokens do workspace, nos três modos, com um teste por regra de segurança |
 
 Cada funcionalidade entra junto com seus testes.
 
-**Depois do 0.1** (fora do escopo agora): cliente TS gerado do OpenAPI (`@tripaulx/sdk`), kit de frontend, Gemini, domínio próprio do cliente.
+**Depois do 0.8** (fora do escopo agora): cliente TS gerado do OpenAPI (`@tripaulx/sdk`), kit de frontend, Gemini, domínio próprio do cliente.
 
 ---
 
@@ -255,7 +257,7 @@ Na CI entram `ruff check`, `ruff format --check`, um checador de tamanho de arqu
 3. Gerador: Copier.
 4. Arquitetura SDK (PyPI) + template, **open source no GitHub** (`github.com/tripaulx/tripaulx-builder-init`).
 5. Sem frontend no início: só API + admin.
-6. Workspace por subdomínio, com wildcard Cloudflare + Origin CA + nginx no CapRover (ver §7).
+6. Workspace por subdomínio, com wildcard Cloudflare + Origin CA + nginx no CapRover (ver §7). Desde o 0.5 também por caminho num só hostname (`/w/<id>/`) ou pelos dois modos.
 7. **Idioma: 100% inglês, com versão pt-BR.**
    - Código, models, campos, endpoints, settings, commits e docs do SDK e do template ficam em inglês.
    - Tradução completa em `pt_BR` via gettext: mensagens da API, e-mails, labels e help texts do admin, e os modelos de documento legal.
