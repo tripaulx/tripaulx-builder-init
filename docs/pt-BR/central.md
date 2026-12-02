@@ -47,9 +47,10 @@ O `tripaulx.settings.apps` instala o app no schema público; rode
 
 As etapas 3 a 5 e o "sair" mandam a `session` da etapa 2 no cabeçalho
 `X-Central-Session`. Um workspace da lista é
-`{id, name, url, unlocked, passkey}`; o `id` é o id público dele e `passkey`
-diz se ele pode ser destravado com passkey a partir desta página
-([abaixo](#passkey-no-lugar-da-senha)).
+`{id, name, url, unlocked, passkey, role}`; o `id` é o id público dele,
+`passkey` diz se ele pode ser destravado com passkey a partir desta página
+([abaixo](#passkey-no-lugar-da-senha)) e `role` é o papel da conta nele
+(`owner`, `admin` ou `member`).
 
 Trocar de workspace é repetir as etapas 5 e 6. A etapa 4 só é necessária para
 um workspace que não esteja `unlocked`: nesse caso a etapa 5 responde 403 com
@@ -174,7 +175,9 @@ O `tripaulx.accounts` envia o sinal `email_proven` quando um código enviado
 por e-mail é digitado (verificação, código de login, redefinição de senha) e
 quando um convite é aceito. O `tripaulx.central` grava isso numa linha de
 `EmailProof`. Uma conta criada por um administrador não tem prova até o dono
-dela digitar um código.
+dela digitar um código. A exceção é
+`create_workspace_admin --email-proven` (que o `./start` passa): o operador
+do servidor responde pelo e-mail e a prova fica gravada com `via="operator"`.
 
 ## Opções
 
@@ -200,6 +203,38 @@ nova começa com todos os workspaces travados, então a senha (ou uma passkey)
 continua sendo pedida. O token é preso a um e-mail e só o hash é gravado.
 `POST /api/central/devices/forget/` `{device_token}` deixa de confiar no
 navegador. `CENTRAL_TRUSTED_DEVICES` desliga o recurso.
+
+Com `CENTRAL_SESSION_COOKIE` ligado, o token nunca viaja num corpo: o `code/`
+o grava num cookie próprio `HttpOnly`, `SameSite=Strict`
+(`CENTRAL_DEVICE_COOKIE_NAME`, padrão `tpsdk_central_device`, caminho da API
+central, `max_age` = `CENTRAL_DEVICE_MAX_AGE`), e o `start/` e o
+`devices/forget/` o leem dali (só de uma origem confiável). A resposta do
+`code/` continua trazendo `device_token_max_age`. O `devices/forget/` com corpo
+vazio esquece o navegador do cookie e o apaga.
+
+## Erros
+
+Toda recusa responde `{detail, code, ...}`: `detail` é a mensagem traduzida
+para pessoas, `code` é estável e é nele que o cliente decide o que fazer.
+
+| Código | Status | Quando |
+|---|---|---|
+| `invalid_code` | 400 | código ou ticket errado, vencido ou desconhecido |
+| `code_locked` | 429 | códigos errados demais: peça um novo |
+| `too_many_codes` | 429 | códigos demais para o endereço ou o IP nesta hora |
+| `session_expired` | 401 | sem sessão central, ou ela acabou: recomece |
+| `invalid_password` | 401 | senha errada, ou um workspace que não está na lista |
+| `passkey_failed` | 401 | a asserção da passkey falhou (mesmas regras acima) |
+| `passkey_unavailable` | 400 | o workspace não pode ser destravado com passkey aqui |
+| `locked` | 429 | cinco destravamentos falhos: aguarde |
+| `password_required` | 403 | o workspace não está destravado (etapa 5) |
+| `pass_refused` | 401 | o passe não pode ser resgatado (etapa 6) |
+
+`locked` e `too_many_codes` trazem também `retry_after` (segundos), repetido
+no cabeçalho `Retry-After`: o tempo até acabar a janela do bloqueio ou a
+janela de uma hora. Os throttles do DRF respondem 429 com `Retry-After` e sem
+`code`. As flags booleanas das versões anteriores (`password_required: true`,
+`passkey_unavailable: true`) continuam sendo enviadas.
 
 ## Sessão em cookie
 

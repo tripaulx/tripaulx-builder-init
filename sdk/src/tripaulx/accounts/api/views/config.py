@@ -8,6 +8,7 @@ from rest_framework.permissions import AllowAny
 from rest_framework.request import Request
 from rest_framework.response import Response
 
+from tripaulx.central.conf import app_settings as central_settings
 from tripaulx.mail.services import email_available
 from tripaulx.tenants.conf import app_settings as tenants_settings
 from tripaulx.tenants.services import routing
@@ -54,5 +55,10 @@ class AuthConfigView(AccountsAPIView):
                 "workspace_origin_template": workspace_origin_template(request),
                 "workspace_routing": routing.mode(),
                 "workspace_url_template": workspace_url_template(request),
+                # How a browser front end keeps its sessions (see the docs of
+                # the web kit): tokens in HttpOnly cookies or in the body.
+                "central_login_enabled": bool(central_settings.CENTRAL_LOGIN_ENABLED),
+                "central_session_cookie": bool(central_settings.CENTRAL_SESSION_COOKIE),
+                "refresh_cookie": bool(app_settings.REFRESH_COOKIE),
             }
         )

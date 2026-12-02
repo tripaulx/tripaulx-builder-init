@@ -30,6 +30,24 @@ jobs:
           node-version: 22
       - run: node --test "sdk/tests/backlog/js/*.test.mjs"
 
+  # Headless web kit (@tripaulx/sdk-web): TypeScript, vitest + jsdom.
+  web:
+    name: clients/web (typecheck + tests)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: clients/web
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: clients/web/package-lock.json
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm test
+
   sdk:
     name: sdk (py${{ matrix.python }}, django ${{ matrix.django }}, pg${{ matrix.postgres }})
     runs-on: ubuntu-latest

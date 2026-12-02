@@ -4,6 +4,7 @@ from django.conf import settings
 from django.contrib import admin
 from django.urls import include, path
 from drf_spectacular.views import SpectacularAPIView, SpectacularSwaggerView
+from tripaulx.core.spa import spa_urlpatterns
 
 urlpatterns = [
     path(f"{settings.ADMIN_URL_PREFIX}/", admin.site.urls),
@@ -36,3 +37,7 @@ if settings.DEBUG:
             name="api-docs",
         ),
     ]
+
+# The built front end, last: every other path of the workspace answers its
+# index.html (APP_SPA_INDEX; empty answers 404 as if the route did not exist).
+urlpatterns += spa_urlpatterns()

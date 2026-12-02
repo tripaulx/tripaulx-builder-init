@@ -74,8 +74,15 @@ def start(email: str, *, deliver: Deliver) -> Started:
     cooldown = timedelta(seconds=app_settings.CENTRAL_CODE_RESEND_COOLDOWN)
     if current is not None and now - current.created_at < cooldown:
         return _started(current)
-    if _recent(email).count() >= app_settings.CENTRAL_CODES_PER_EMAIL_PER_HOUR:
-        raise CentralLocked(_("Too many codes requested. Try again later."))
+    recent = _recent(email)
+    if recent.count() >= app_settings.CENTRAL_CODES_PER_EMAIL_PER_HOUR:
+        oldest = recent.order_by("created_at").first()
+        wait = HOUR - int((now - oldest.created_at).total_seconds()) if oldest else HOUR
+        raise CentralLocked(
+            _("Too many codes requested. Try again later."),
+            code="too_many_codes",
+            retry_after=max(1, wait),
+        )
     code = "".join(
         secrets.choice("0123456789") for _ in range(app_settings.CENTRAL_CODE_LENGTH)
     )
@@ -94,7 +101,7 @@ def start(email: str, *, deliver: Deliver) -> Started:
 
 
 def _invalid() -> CentralError:
-    return CentralError(_("Invalid or expired code."))
+    return CentralError(_("Invalid or expired code."), code="invalid_code")
 
 
 def verify(ticket: str, raw_code: str) -> str:
@@ -114,7 +121,9 @@ def verify(ticket: str, raw_code: str) -> str:
         code.attempts >= app_settings.CENTRAL_CODE_MAX_ATTEMPTS
         or failures >= app_settings.CENTRAL_CODE_FAILURES_PER_EMAIL_PER_HOUR
     ):
-        raise CentralLocked(_("Too many attempts. Request a new code."))
+        raise CentralLocked(
+            _("Too many attempts. Request a new code."), code="code_locked"
+        )
     digits = "".join(ch for ch in str(raw_code or "") if ch.isdigit())
     if not constant_time_compare(hash_code(code.email, digits), code.code_hash):
         CentralCode.objects.filter(pk=code.pk).update(attempts=F("attempts") + 1)

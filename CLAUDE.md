@@ -7,7 +7,9 @@ Open-source monorepo with two parts. The full plan is in `PLANO.md` (pt-BR).
 
 Both are backend only: Django 6.1 + django-tenants, a DRF API and the Django admin, deployed on CapRover.
 
-The one exception is `tripaulx.backlog`, which also ships its page as web components (plain ES modules, no build step) under `static/tripaulx/backlog/`.
+The exceptions:
+- `tripaulx.backlog` also ships its page as web components (plain ES modules, no build step) under `static/tripaulx/backlog/`;
+- `clients/web` is the headless web kit `@tripaulx/sdk-web` (see [Web kit](#web-kit-clientsweb)).
 
 ## Language
 - Everything is written in **English**: code, identifiers, models, fields, endpoints, settings, docs and commits.
@@ -87,11 +89,28 @@ tripaulx/<app>/
 - `scripts/render_example.sh`: render `template/` into the gitignored `example/`. Then run `cd example && ./start setup && ./start test`.
 - `uv run python scripts/check_file_size.py`: check file sizes (Python, Jinja, shell, JS and CSS; `vendor/` is skipped).
 - `node --test "sdk/tests/backlog/js/*.test.mjs"`: tests of the pure JS modules of the backlog components.
+- `cd clients/web && npm ci && npm run check`: typecheck and tests of the web kit.
 - `scripts/check_translations.sh`: check that every string has a pt-BR translation.
 - `uv run --group docs python -m scripts.readme_art`: regenerate the README diagrams in `docs/assets/readme/`.
   - Copy lives in `scripts/readme_art/copy/*.toml` (en + pt). Drawings live in `scripts/readme_art/diagrams/`.
   - Never edit the generated SVGs by hand.
 - When a template file changes, re-render, run `ruff check --fix` and `ruff format` in `example/`, and copy any fixes back into `template/`.
+
+## Web kit (`clients/web`)
+- `@tripaulx/sdk-web`: plain TypeScript source, React 19 as an optional peer, no runtime dependencies. Projects vendor the folder and import it through an alias; it is never built or published from here.
+- Layout:
+  - `src/core/`: no React. `client.ts` (factory, one active workspace), `central.ts`, `workspace.ts` (session, single-flight refresh), `login.ts` (the central login state machine), `webauthn.ts` + `prefetch.ts`, `errors.ts`;
+  - `src/react/`: provider and hooks, thin over `core`;
+  - `tests/`: vitest + jsdom against the fake backend in `tests/fake-server.ts`.
+- It mirrors the real API: when an endpoint, a field or an error code changes in the SDK, change the kit and its tests in the same change.
+- Security rules (do not relax them):
+  - the access token only in memory: never storage, URLs or logs;
+  - the refresh token only in the HttpOnly cookie: a refresh in a body is ignored;
+  - one workspace holds a token at a time;
+  - the token and the entry pass only go to the workspace's own base URL.
+- Errors: branch on `TripaulxApiError.code`, never on `detail` (translated text). WebAuthn failures are kinds, never texts: the app words them.
+- Same size rule as Python (`scripts/check_file_size.py` covers `.ts`/`.tsx`). Comments and docs in English.
+- Commands: `cd clients/web && npm ci && npm run check` (`tsc --noEmit` + `vitest run`).
 
 ## Claude Code plugin
 - `.claude-plugin/marketplace.json` (marketplace `tripaulx`) lists the plugin in `plugin/`, named `tripaulx-builder`.

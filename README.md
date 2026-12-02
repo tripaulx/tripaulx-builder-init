@@ -21,8 +21,10 @@ project starts. It has two parts:
 Each **workspace** gets its own PostgreSQL schema and is served by subdomain
 (`<slug>.<your-domain>`), by path on one hostname (`app.<your-domain>/w/<id>/`) or
 both. Projects are backend only (a DRF API and the Django admin) and deploy to
-CapRover. The one exception is the backlog page, shipped as web components that any
-front end mounts.
+CapRover. The exceptions are the backlog page, shipped as web components that any
+front end mounts, and **[`clients/web`](clients/web)**, a headless TypeScript kit
+(`@tripaulx/sdk-web`) for the browser side of the central login and the workspace
+sessions.
 
 > [!NOTE]
 > Releases are published on [PyPI](https://pypi.org/project/tripaulx-sdk/)
@@ -145,6 +147,7 @@ Dependencies follow the latest security patches: the SDK requires Django 6.0.10+
 ## Many workspaces, one person
 
 - **Central login and workspace switch** (`tripaulx.central`). One e-mail code lists every workspace where the person proved that address; each one is unlocked with the password of the account in it, and entering mints a single-use pass that the workspace itself redeems before issuing its own tokens. From 0.8 a passkey also signs in at the central login. It works in every routing mode. See [central](docs/central.md).
+- **Web kit** (`clients/web`, `@tripaulx/sdk-web`). The browser half of the central login: a state machine for e-mail, code, workspace, unlock (password or passkey) and second factor, workspace sessions with the access token in memory and the refresh token in an HttpOnly cookie, single-flight refresh, and React 19 hooks. The SDK serves the built front end next to the API with a strict CSP (`tripaulx.core.spa`). See [front end](docs/frontend.md).
 - **Partners and seats** (`tripaulx.partners`). `manage.py make_partner --schema <slug>` lets a workspace create and operate client workspaces. Its members get a personal **seat** in each client that shares their password and follows them: changing the password updates every seat, deactivating the member revokes them all. See [partners](docs/partners.md).
 - **Audit trail.** Creating a workspace or a client, granting and revoking seats and platform staff entries are recorded, append-only, with the actor.
 - **A vault per workspace** (`tripaulx.vault`). Each workspace has its own data key and search pepper, wrapped by `VAULT_MASTER_KEY` (required in production since 0.7). A value encrypted in one workspace never decrypts in another; keys rotate without losing old values. See [vault](docs/vault.md).
@@ -160,6 +163,7 @@ Dependencies follow the latest security patches: the SDK requires Django 6.0.10+
 | Backlog of requests | [backlog](docs/backlog.md) | [backlog](docs/pt-BR/backlog.md) |
 | Workspace routing (subdomain, path or both) | [routing](docs/routing.md) | [routing](docs/pt-BR/routing.md) |
 | Central login and workspace switch | [central](docs/central.md) | [central](docs/pt-BR/central.md) |
+| Browser front end and the web kit | [frontend](docs/frontend.md) | [front end](docs/pt-BR/frontend.md) |
 | Partners, client workspaces and seats | [partners](docs/partners.md) | [partners](docs/pt-BR/partners.md) |
 | Vault: a key per workspace | [vault](docs/vault.md) | [vault](docs/pt-BR/vault.md) |
 | Deploy to CapRover | [deployment](docs/deployment.md) | [deploy](docs/pt-BR/deployment.md) |
@@ -178,6 +182,7 @@ uv sync
 cd sdk && uv run pytest              # SDK tests (needs local PostgreSQL)
 cd .. && scripts/render_example.sh   # render template/ into example/ (gitignored)
 cd example && ./start setup && ./start test
+cd ../clients/web && npm ci && npm run check   # web kit: typecheck + tests
 ```
 
 The diagrams above are generated in the tripaulx design system. To change one, edit

@@ -82,3 +82,40 @@ class IfNoneTests(TenantTestCase):
         )  # fmt: skip
         assert "already has an owner" in out.getvalue()
         assert get_user_model().objects.count() == 1
+
+
+class EmailProvenFlagTests(TenantTestCase):
+    """``--email-proven``: the operator vouches for the e-mail."""
+
+    def _run(self, *args):
+        out = StringIO()
+        with mock.patch("sys.stdin", StringIO(PASSWORD + "\n")):
+            call_command(
+                "create_workspace_admin",
+                "--schema",
+                connection.schema_name,
+                "--email",
+                "bia@example.com",
+                "--full-name",
+                "Bia Lima",
+                "--password-stdin",
+                *args,
+                stdout=out,
+                stderr=out,
+            )
+        return get_user_model().objects.get(email="bia@example.com")
+
+    def test_flag_records_a_proof_in_this_workspace(self):
+        from tripaulx.central.models import EmailProof
+        from tripaulx.central.services import proofs
+
+        user = self._run("--email-proven")
+        assert proofs.is_proven(user, connection.schema_name)
+        proof = EmailProof.objects.get(user_id=str(user.pk))
+        assert proof.via == "operator"
+
+    def test_without_the_flag_there_is_no_proof(self):
+        from tripaulx.central.services import proofs
+
+        user = self._run()
+        assert not proofs.is_proven(user, connection.schema_name)

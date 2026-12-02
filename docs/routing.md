@@ -79,3 +79,7 @@ origin for all of them. A front end on path mode should therefore:
   [accounts](accounts.md#refresh-token-in-a-cookie));
 - hold the access token of one workspace at a time, in memory;
 - ship a strict Content Security Policy.
+
+The web kit `@tripaulx/sdk-web` does the first two, and `tripaulx.core.spa`
+serves the built front end on the API's own origin with a strict policy
+([front end](frontend.md)).

@@ -74,6 +74,7 @@ onboard_owner() {
   if [ "${START_SKIP_ADMIN:-0}" = "1" ]; then return 0; fi
   if [ -t 0 ] && [ -t 1 ]; then
     uv run python manage.py create_workspace_admin --schema "$workspace" --if-none \
+      --email-proven \
       || log "owner not created; run ./start admin when ready"
   else
     log "no terminal: if '$workspace' has no owner yet, run ./start admin"
@@ -102,6 +103,9 @@ create_admin() {
   if [[ " ${args[*]-} " != *" --schema "* ]]; then
     args=(--schema "$(bootstrap_workspace)" ${args[@]+"${args[@]}"})
   fi
+  # Whoever runs ./start on the server vouches for the e-mail they type, so
+  # the owner is listed at the central login without a first e-mailed code.
+  if [[ " ${args[*]-} " != *" --email-proven "* ]]; then args+=(--email-proven); fi
   uv run python manage.py create_workspace_admin "${args[@]}"
 }
 

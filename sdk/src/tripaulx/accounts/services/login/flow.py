@@ -59,6 +59,7 @@ def _require_verified_email(user: Any) -> None:
         email_codes.issue_code(user, EmailCodePurpose.EMAIL_VERIFY)
     raise LoginForbidden(
         _("Confirm your e-mail address with the code we sent you."),
+        code="email_verification_required",
         email_verification_required=True,
         email=user.email,
     )
@@ -77,7 +78,9 @@ def password_login(
         # Checked *after* the password on purpose: otherwise anyone could
         # find passkey-only accounts by typing an e-mail.
         raise LoginForbidden(
-            _("This account signs in with a passkey only."), passkey_required=True
+            _("This account signs in with a passkey only."),
+            code="passkey_required",
+            passkey_required=True,
         )
     _require_verified_email(user)
     device = trusted_devices.find_valid_device(user, device_token)
@@ -103,7 +106,9 @@ def verify_second_factor(
     """Second step: check the code of the ticket's user and issue tokens."""
     user = read_ticket(ticket)
     if user is None:
-        raise LoginError(_("Your session expired. Log in again."))
+        raise LoginError(
+            _("Your session expired. Log in again."), code="ticket_expired"
+        )
     method = second_factor.verify(user, code)
     extra: dict[str, Any] = {}
     if method == second_factor.METHOD_RECOVERY:

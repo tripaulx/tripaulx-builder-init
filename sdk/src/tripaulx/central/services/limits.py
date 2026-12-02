@@ -36,6 +36,11 @@ def _window() -> int:
     return int(time.time()) // HOUR
 
 
+def window_left() -> int:
+    """Return the seconds until the current one-hour window ends."""
+    return HOUR - int(time.time()) % HOUR
+
+
 def start_allowed(request: HttpRequest) -> bool:
     """Count a code request from this IP; say whether it still fits this hour."""
     key = f"tpsdk:central:starts:{client_ip(request) or 'unknown'}:{_window()}"
@@ -54,6 +59,10 @@ def _password_key(email: str) -> str:
     return f"tpsdk:central:pwdfails:{email_key(email)}"
 
 
+def _since_key(email: str) -> str:
+    return f"{_password_key(email)}:since"
+
+
 def password_locked(email: str) -> bool:
     """Whether ``email`` used up its failed unlocks (password or passkey)."""
     failures = int(cache.get(_password_key(email)) or 0)
@@ -62,9 +71,24 @@ def password_locked(email: str) -> bool:
 
 def register_password_failure(email: str) -> None:
     """Count one wrong password or failed passkey for ``email``."""
-    _bump(_password_key(email), app_settings.CENTRAL_PASSWORD_WINDOW_SECONDS)
+    window = app_settings.CENTRAL_PASSWORD_WINDOW_SECONDS
+    cache.add(_since_key(email), time.time(), window)
+    _bump(_password_key(email), window)
+
+
+def password_retry_after(email: str) -> int:
+    """Return the seconds until the failed unlocks of ``email`` are forgotten.
+
+    The counter expires a window after its first failure; that moment is kept
+    next to it, so the answer is exact rather than a whole window.
+    """
+    window = int(app_settings.CENTRAL_PASSWORD_WINDOW_SECONDS)
+    since = cache.get(_since_key(email))
+    if since is None:
+        return window
+    return max(1, min(window, int(float(since) + window - time.time()) + 1))
 
 
 def clear_password_failures(email: str) -> None:
     """Forget the failed unlocks of ``email`` (one succeeded)."""
-    cache.delete(_password_key(email))
+    cache.delete_many([_password_key(email), _since_key(email)])

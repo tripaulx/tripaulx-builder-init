@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-02 13:07-0600\n"
+"POT-Creation-Date: 2026-12-02 14:33-0600\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: Portuguese (Brazil)\n"
@@ -187,35 +187,35 @@ msgstr "passe de entrada"
 msgid "entry passes"
 msgstr "passes de entrada"
 
-#: services/challenge.py:78 services/flow.py:49
+#: services/challenge.py:82 services/flow.py:50
 msgid "Too many codes requested. Try again later."
 msgstr "Muitos códigos pedidos. Tente de novo mais tarde."
 
-#: services/challenge.py:97
+#: services/challenge.py:104
 msgid "Invalid or expired code."
 msgstr "Código inválido ou expirado."
 
-#: services/challenge.py:117
+#: services/challenge.py:125
 msgid "Too many attempts. Request a new code."
 msgstr "Muitas tentativas. Peça um código novo."
 
-#: services/errors.py:44
+#: services/errors.py:54
 msgid "Could not complete the sign-in. Sign in again."
 msgstr "Não foi possível concluir a entrada. Entre de novo."
 
-#: services/flow.py:78
+#: services/flow.py:84
 msgid "Too many attempts. Wait a few minutes and try again."
 msgstr "Muitas tentativas. Aguarde alguns minutos e tente de novo."
 
-#: services/flow.py:90
+#: services/flow.py:98
 msgid "Incorrect password."
 msgstr "Senha incorreta."
 
-#: services/flow.py:114
+#: services/flow.py:123
 msgid "The passkey could not be verified."
 msgstr "Não foi possível confirmar a passkey."
 
-#: services/flow.py:126
+#: services/flow.py:136
 msgid "Type the password of this workspace."
 msgstr "Digite a senha deste workspace."
 
@@ -228,11 +228,11 @@ msgstr "Seu código de acesso"
 msgid "This workspace cannot be unlocked with a passkey here."
 msgstr "Este workspace não pode ser destravado com passkey aqui."
 
-#: services/sessions.py:88
+#: services/sessions.py:89
 msgid "Your session expired. Sign in again."
 msgstr "Sua sessão expirou. Entre de novo."
 
-#: services/support.py:122
+#: services/support.py:123
 msgid "This workspace has no active support account."
 msgstr "Este workspace não tem conta de suporte ativa."
 

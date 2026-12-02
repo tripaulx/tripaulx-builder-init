@@ -41,7 +41,7 @@ def open_session(request: HttpRequest, email: str) -> tuple[CentralSession, str]
     )
 
 
-def _cookie_path() -> str:
+def cookie_path() -> str:
     """Return the path every central endpoint lives under."""
     return str(reverse("central:start")).removesuffix("start/")
 
@@ -67,7 +67,7 @@ def attach(request: HttpRequest, response: HttpResponse, body: dict[str, Any]) -
         httponly=True,
         secure=request.is_secure() or not settings.DEBUG,
         samesite="Strict",
-        path=_cookie_path(),
+        path=cookie_path(),
     )
 
 
@@ -76,7 +76,7 @@ def detach(response: HttpResponse) -> None:
     if app_settings.CENTRAL_SESSION_COOKIE:
         response.delete_cookie(
             app_settings.CENTRAL_SESSION_COOKIE_NAME,
-            path=_cookie_path(),
+            path=cookie_path(),
             samesite="Strict",
         )
 
@@ -85,7 +85,9 @@ def require(request: HttpRequest) -> CentralSession:
     """Return the session of the request, or refuse with 401."""
     session = CentralSession.find(_token(request))
     if session is None:
-        raise CentralUnauthorized(_("Your session expired. Sign in again."))
+        raise CentralUnauthorized(
+            _("Your session expired. Sign in again."), code="session_expired"
+        )
     return session
 
 

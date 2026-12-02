@@ -38,5 +38,23 @@ app_settings = AppSettings(
         # Fernet key (urlsafe base64, 32 bytes) for encrypted fields. Empty
         # derives a key from SECRET_KEY (development only; see core.crypto).
         "FIELD_ENCRYPTION_KEY": "",
+        # Built front end served by tripaulx.core.spa (path of its index.html).
+        # Empty turns the catch-all off: unknown paths answer 404 as before.
+        "SPA_INDEX": "",
+        # Content-Security-Policy of that page, directive -> sources. None uses
+        # tripaulx.core.spa.DEFAULT_CSP; an empty dict sends no header.
+        "SPA_CSP": None,
+        # First path segments the catch-all never answers (the admin prefix is
+        # always added): unknown API paths keep their JSON 404.
+        "SPA_EXCLUDE": (
+            "api",
+            "i18n",
+            "static",
+            "media",
+            "healthz",
+            "readyz",
+            "__mail",
+            "__debug__",
+        ),
     }
 )

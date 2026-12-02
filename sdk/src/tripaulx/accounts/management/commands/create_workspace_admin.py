@@ -11,6 +11,11 @@ Non-interactive (CI, provisioning scripts)::
 
 The password rules shown and enforced are the project's
 ``AUTH_PASSWORD_VALIDATORS``.
+
+``--email-proven`` records that whoever runs the command (the operator of the
+server, not an administrator of the workspace) vouches for the e-mail, so the
+account is listed at the central login at once. Without it, the owner proves
+the e-mail by typing an e-mailed code once.
 """
 
 from __future__ import annotations
@@ -21,10 +26,12 @@ from typing import Any
 
 from django.core.management.base import BaseCommand, CommandError, CommandParser
 from django.utils.translation import gettext as _
+from django_tenants.utils import schema_context
 
 from ...models import Role
 from ...services import admins, identity
 from ...services.errors import AccountsError
+from ...signals import email_proven
 
 ATTEMPTS = 3
 
@@ -53,6 +60,12 @@ class Command(BaseCommand):
             help="Do nothing when the workspace already has an owner (onboarding).",
         )
         parser.add_argument(
+            "--email-proven",
+            action="store_true",
+            help="The operator vouches for the e-mail: list the account at the "
+            "central login at once.",
+        )
+        parser.add_argument(
             "--password-stdin",
             action="store_true",
             help="Read the password from the first line of stdin.",
@@ -76,6 +89,9 @@ class Command(BaseCommand):
         except AccountsError as exc:
             raise CommandError(exc.message) from exc
         user = self._create(options, email, full_name, stdin)
+        if options["email_proven"]:
+            with schema_context(schema):
+                email_proven.send(sender=type(user), user=user, via="operator")
         self.stdout.write(
             self.style.SUCCESS(
                 _("Created %(email)s (%(role)s) in workspace %(schema)s.")

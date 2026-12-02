@@ -1,6 +1,7 @@
 """Enforce the file-size convention: ~150 LOC per file, 300 at most.
 
-Usage: python scripts/check_file_size.py [paths...]  (default: sdk template scripts)
+Usage: python scripts/check_file_size.py [paths...]
+(default: sdk template scripts clients)
 Files over SOFT_LIMIT are reported as warnings; over HARD_LIMIT the run fails.
 Migrations, lock files and vendored third-party files are ignored.
 """
@@ -12,7 +13,7 @@ import sys
 
 SOFT_LIMIT = 150
 HARD_LIMIT = 300
-SUFFIXES = {".py", ".jinja", ".sh", ".js", ".mjs", ".css"}
+SUFFIXES = {".py", ".jinja", ".sh", ".js", ".mjs", ".css", ".ts", ".tsx"}
 SKIP_PARTS = {"migrations", ".venv", "__pycache__", "node_modules", "vendor"}
 
 
@@ -30,7 +31,7 @@ def iter_files(roots: list[Path]) -> list[Path]:
 
 def main(argv: list[str]) -> int:
     """Print oversize files; return 1 when any file exceeds the hard limit."""
-    defaults = [Path("sdk"), Path("template"), Path("scripts")]
+    defaults = [Path("sdk"), Path("template"), Path("scripts"), Path("clients")]
     roots = [Path(arg) for arg in argv] or defaults
     failed = False
     for path in iter_files(roots):

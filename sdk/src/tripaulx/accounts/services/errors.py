@@ -1,9 +1,13 @@
 """Exceptions raised by account services.
 
 Every error carries a user-facing (translated) message, an HTTP status the
-API answers with, and optional extra fields for the response body. Views
-never catch them one by one: the base API view turns any
-:class:`AccountsError` into a response.
+API answers with, a stable machine-readable ``code`` and optional extra fields
+for the response body. Views never catch them one by one: the base API view
+turns any :class:`AccountsError` into ``{"detail", "code", **extra}``.
+
+``code`` is part of the API contract: clients branch on it, never on the
+translated ``detail``. Each class has a default; a raise site may pass a more
+precise one (``raise LoginError(msg, code="ticket_expired")``).
 """
 
 from __future__ import annotations
@@ -15,11 +19,14 @@ class AccountsError(Exception):
     """Base class: a failed account operation with a message for the user."""
 
     status_code = 400
+    code = "invalid"
 
-    def __init__(self, message: Any, **extra: Any) -> None:
-        """Store the message and extra response fields."""
+    def __init__(self, message: Any, *, code: str | None = None, **extra: Any) -> None:
+        """Store the message, the code and extra response fields."""
         super().__init__(str(message))
         self.message = str(message)
+        if code is not None:
+            self.code = code
         self.extra = extra
 
 
@@ -27,52 +34,70 @@ class NotFound(AccountsError):
     """The object does not exist (or belongs to someone else)."""
 
     status_code = 404
+    code = "not_found"
 
 
 class CodeError(AccountsError):
     """An e-mail code is missing, expired, exhausted or wrong."""
 
+    code = "invalid_code"
+
 
 class RecoveryCodeError(AccountsError):
     """A recovery code is invalid or was already used."""
+
+    code = "invalid_code"
 
 
 class TotpError(AccountsError):
     """The authenticator-app flow failed."""
 
+    code = "totp_failed"
+
 
 class PasskeyError(AccountsError):
     """The passkey flow failed or a passkey rule was broken."""
+
+    code = "passkey_failed"
 
 
 class PasswordError(AccountsError):
     """A password reset or change failed."""
 
+    code = "password_rejected"
+
 
 class LoginError(AccountsError):
     """Login refused (bad credentials, expired ticket...)."""
+
+    code = "login_failed"
 
 
 class InvalidCredentials(LoginError):
     """Wrong e-mail or password."""
 
     status_code = 401
+    code = "invalid_credentials"
 
 
 class LoginForbidden(LoginError):
     """Correct password, but this way in is closed (passkey-only, unverified)."""
 
     status_code = 403
+    code = "login_forbidden"
 
 
 class MembershipError(AccountsError):
     """A member or invitation rule was broken."""
+
+    code = "membership_rejected"
 
 
 class MembershipForbidden(MembershipError):
     """The actor lacks the role needed for this change."""
 
     status_code = 403
+    code = "forbidden"
 
 
 class SignupError(AccountsError):

@@ -23,9 +23,11 @@ class CodeSerializer(serializers.Serializer):
 
 
 class DeviceSerializer(serializers.Serializer):
-    """The token of a trusted browser."""
+    """The token of a trusted browser (in cookie mode it comes in the cookie)."""
 
-    device_token = serializers.CharField(max_length=128)
+    device_token = serializers.CharField(
+        max_length=128, required=False, allow_blank=True, default=""
+    )
 
 
 class WorkspaceSerializer(serializers.Serializer):

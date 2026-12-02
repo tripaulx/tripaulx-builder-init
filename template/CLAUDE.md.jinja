@@ -27,6 +27,12 @@ workspace, served at `<slug>.{{ base_domain }}`. Deploys go to CapRover.
 - Secrets stored in the database are encrypted with `tripaulx.core.crypto` (`APP_FIELD_ENCRYPTION_KEY`).
 - Data that belongs to a workspace (documents, bank details) uses `tripaulx.vault.fields.EncryptedTextField` (a key per workspace, `APP_VAULT_MASTER_KEY`), with a blind index column for lookups.
 
+## Front end
+- A browser front end uses the web kit `@tripaulx/sdk-web` (vendored under `frontend/vendor/sdk-web`, imported through an alias). See `docs/frontend.md`.
+- Never keep a token in `localStorage`/`sessionStorage`: the kit holds the access token in memory and the refresh token stays in its HttpOnly cookie (`APP_REFRESH_COOKIE=1`, `APP_CENTRAL_SESSION_COOKIE=1`).
+- Call the API through the kit (`session.json(...)`); branch on `error.code`, show `error.detail`.
+- The built app is served by `tripaulx.core.spa` (`APP_SPA_INDEX`), with assets under `/static/app/`; build it before `./deploy prod`.
+
 ## Commands
 - Always use `uv run ...` with an explicit `DJANGO_SETTINGS_MODULE` (`config.settings.local`, `.prod` or `.test`).
 - Migrations use `migrate_schemas`, never `migrate`.

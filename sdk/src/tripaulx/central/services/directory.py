@@ -88,6 +88,17 @@ def proven_workspaces(email: str) -> list[Link]:
     return links
 
 
+def role_of(link: Link) -> str:
+    """Return the role of the e-mail in the workspace of ``link``.
+
+    With more than one account of the e-mail there (rare), the strongest role
+    wins: owner, then admin, then member.
+    """
+    ranks = {"owner": 0, "admin": 1}
+    roles = [str(getattr(user, "role", "") or "member") for user in link.users]
+    return min(roles, key=lambda role: ranks.get(role, 2)) if roles else "member"
+
+
 def has_workspace(email: str) -> bool:
     """Whether ``email`` is listed in at least one workspace."""
     return bool(proven_workspaces(email))

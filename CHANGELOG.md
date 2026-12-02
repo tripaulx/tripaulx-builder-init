@@ -6,6 +6,32 @@ project follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+Additive: existing clients keep working. Error bodies gain a `code` and the
+central list gains `role`; the boolean flags of the errors are still sent.
+
+### Added
+- `create_workspace_admin --email-proven`: the operator of the server vouches for the e-mail, so the first owner is listed at the central login without typing an e-mailed code first (proof `via="operator"`). The template's `./start` passes it.
+- **Web kit** `@tripaulx/sdk-web` in `clients/web`: the headless TypeScript client of the central login and of the workspace sessions, with React 19 hooks. Projects vendor the folder and import it through an alias.
+  - Core (no React): `createTripaulxClient`, the central API (`start`, `code`, `workspaces`, `password`, `passkeyOptions`, `passkeyVerify`, `enter`, `forget`, `forgetDevice`), `WorkspaceSession` (`redeem`, `verifyMfa`, `refresh`, `restore`, `logout`, `me`, `fetch`, `json`, `onChange`), the `CentralLoginController` state machine, `TripaulxApiError` and the WebAuthn helpers (base64url, `toRequestOptions`, `credentialToJSON`, `getAssertion`, `webauthnErrorKind`, options prefetched before the click).
+  - React: `TripaulxProvider`, `useCentralLogin`, `useWorkspaceSession`, `useSwitchWorkspace`, `useCountdown`.
+  - The access token only in memory, the refresh token only in its HttpOnly cookie, the central session in its cookie (or, without it, in memory), one workspace token at a time, single-flight refresh on 401.
+  - CI job `web` (typecheck + vitest/jsdom); `scripts/check_file_size.py` covers `.ts`/`.tsx`.
+- `tripaulx.core.spa`: `spa_urlpatterns()` serves a built front end (`SPA_INDEX`) on every non-API path of both URLconfs (path mode included: `/w/<id>/...`), with `Cache-Control: no-cache` and a strict `Content-Security-Policy` (`SPA_CSP`, default `DEFAULT_CSP`; outside path mode `connect-src` also allows the workspace origins). `SPA_EXCLUDE` keeps the API, the admin and the probes out. Off (404) while `SPA_INDEX` is empty.
+- Errors of the accounts and central APIs carry a stable `code` next to `detail` (`invalid_credentials`, `ticket_expired`, `passkey_required`, `email_verification_required`, `invalid_code`, `code_locked`, `too_many_codes`, `session_expired`, `invalid_password`, `passkey_failed`, `passkey_unavailable`, `locked`, `password_required`, `pass_refused`, ...). `AccountsError` takes `code=`; each class has a default.
+- Central lockouts say how long to wait: `locked` and `too_many_codes` carry `retry_after` (seconds) and the `Retry-After` header. The failed-unlock window now records when it started, so the answer is exact.
+- The central workspace list carries `role` (`owner`, `admin` or `member`) of the account in each workspace.
+- `GET /api/auth/config/` adds `central_login_enabled`, `central_session_cookie` and `refresh_cookie`.
+- Docs: `docs/frontend.md` (+ pt-BR); error codes in `central.md` and `accounts.md`.
+
+### Changed
+- Template: both URLconfs end with `spa_urlpatterns()`; `APP_SPA_INDEX` (empty: off) in the settings and the `.env` examples, which also say that a front end on the web kit needs `APP_REFRESH_COOKIE=1` and `APP_CENTRAL_SESSION_COOKIE=1`; the generated `CLAUDE.md` and `docs/frontend.md` explain how a front end consumes the kit.
+- Template: `STATICFILES_DIRS` registers only `frontend/dist/assets` (as `app/assets`), never the whole build, so `index.html` is not also published as `/static/app/index.html` without its Content-Security-Policy.
+
+### Security
+- System check `tripaulx.W001`: warns when `SPA_INDEX` sits inside a `STATICFILES_DIRS` folder (WhiteNoise would serve the page before any view, with no CSP and no framing protection).
+- Central login in cookie mode (`CENTRAL_SESSION_COOKIE`): the trusted-browser token goes in its own `HttpOnly`, `SameSite=Strict` cookie (`CENTRAL_DEVICE_COOKIE_NAME`, default `tpsdk_central_device`) and never in a body; `start/` and `devices/forget/` read it from there (trusted origins only). `devices/forget/` accepts an empty body and clears the cookie.
+- Web kit: sign-out also logs out every workspace unlocked in the central list (refresh cookies survive a reload); a logged-out or dropped session never refreshes by itself again; `fetch`/`redeem` check the normalised URL (no `../` or `%2e%2e` escape to another workspace); the login leaves `done` when its session signs out.
+
 ## [0.8.0] - 2026-12-02
 
 Additive: an account that unlocks with its password behaves as it did on 0.7.

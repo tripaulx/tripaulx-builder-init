@@ -46,7 +46,11 @@ def start(
 ) -> challenge.Started | Opened:
     """Open the code challenge for ``email``, or the session of a trusted browser."""
     if not limits.start_allowed(request):
-        raise CentralLocked(_("Too many codes requested. Try again later."))
+        raise CentralLocked(
+            _("Too many codes requested. Try again later."),
+            code="too_many_codes",
+            retry_after=limits.window_left(),
+        )
     target = normalize_email(email)
     if devices.recognize(target, device_token):
         return sessions.open_session(request, target)
@@ -67,6 +71,7 @@ def workspaces(request: HttpRequest, session: CentralSession) -> list[dict[str, 
             "url": workspace_url(request, link.workspace),
             "unlocked": unlock.unlocked_user(session, link) is not None,
             "passkey": passkey_unlock.available(request, link),
+            "role": directory.role_of(link),
         }
         for link in directory.proven_workspaces(session.email)
     ]
@@ -75,7 +80,10 @@ def workspaces(request: HttpRequest, session: CentralSession) -> list[dict[str, 
 def _not_locked(session: CentralSession) -> None:
     """Refuse while the e-mail used up its failed unlocks."""
     if limits.password_locked(session.email):
-        raise CentralLocked(_("Too many attempts. Wait a few minutes and try again."))
+        raise CentralLocked(
+            _("Too many attempts. Wait a few minutes and try again."),
+            retry_after=limits.password_retry_after(session.email),
+        )
 
 
 def unlock_workspace(session: CentralSession, workspace_id: Any, password: str) -> None:
@@ -87,7 +95,7 @@ def unlock_workspace(session: CentralSession, workspace_id: Any, password: str) 
     link = directory.find(session.email, workspace_id)
     if link is None or not unlock.verify_password(session, link, password):
         limits.register_password_failure(session.email)
-        raise CentralUnauthorized(_("Incorrect password."))
+        raise CentralUnauthorized(_("Incorrect password."), code="invalid_password")
     limits.clear_password_failures(session.email)
 
 
@@ -111,7 +119,9 @@ def unlock_with_passkey(
     link = directory.find(session.email, workspace_id)
     if link is None or not passkey_unlock.verify(request, session, link, credential):
         limits.register_password_failure(session.email)
-        raise CentralUnauthorized(_("The passkey could not be verified."))
+        raise CentralUnauthorized(
+            _("The passkey could not be verified."), code="passkey_failed"
+        )
     limits.clear_password_failures(session.email)
 
 

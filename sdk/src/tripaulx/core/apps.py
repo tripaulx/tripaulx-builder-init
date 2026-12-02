@@ -11,3 +11,11 @@ class CoreConfig(AppConfig):
     label = "tpsdk_core"
     verbose_name = _("Core")
     default_auto_field = "django.db.models.BigAutoField"
+
+    def ready(self) -> None:
+        """Register the system checks."""
+        from django.core import checks
+
+        from .checks import spa_index_outside_static
+
+        checks.register(spa_index_outside_static)

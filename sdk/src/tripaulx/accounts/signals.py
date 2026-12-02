@@ -12,8 +12,10 @@
   due).
 - ``email_proven``: the person behind ``user`` showed, in the current schema,
   that they read the mailbox of the account's e-mail (``user``, ``via``: the
-  purpose of the code typed, or ``invitation``). Sent only for something that
-  travelled by e-mail; a flag set by an administrator never sends it.
+  purpose of the code typed, ``invitation``, or ``operator`` when the operator
+  of the server vouched for it with ``create_workspace_admin --email-proven``).
+  Otherwise sent only for something that travelled by e-mail; a flag set by an
+  administrator of the workspace never sends it.
 - ``password_changed``: ``user`` got a new password by reset or by change, in
   the current schema (``user``). Their sessions were already ended.
 - ``member_deactivated`` / ``member_reactivated``: an owner or admin turned a

@@ -86,6 +86,7 @@ def options(
     if link is None or rp is None or not credentials:
         raise CentralError(
             _("This workspace cannot be unlocked with a passkey here."),
+            code="passkey_unavailable",
             passkey_unavailable=True,
         )
     challenge, found = passkeys.assertion_options(credentials, rp_id=rp)

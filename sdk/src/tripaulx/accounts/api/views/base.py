@@ -16,13 +16,21 @@ from ..serializers import UserSerializer
 
 
 class AccountsErrorMixin:
-    """Turn any :class:`AccountsError` into ``{"detail": ..., **extra}``."""
+    """Turn any :class:`AccountsError` into ``{"detail", "code", **extra}``.
+
+    An error with ``retry_after`` (seconds) also sends the ``Retry-After``
+    header, like the DRF throttles do.
+    """
 
     def handle_exception(self, exc: Exception) -> Response:
-        """Answer service errors with their own status and message."""
+        """Answer service errors with their own status, message and code."""
         if isinstance(exc, AccountsError):
-            body = {"detail": exc.message, **exc.extra}
-            return Response(body, status=exc.status_code)
+            body = {"detail": exc.message, "code": exc.code, **exc.extra}
+            response = Response(body, status=exc.status_code)
+            retry_after = exc.extra.get("retry_after")
+            if retry_after is not None:
+                response["Retry-After"] = str(int(retry_after))
+            return response
         return super().handle_exception(exc)  # type: ignore[misc]
 
     def finalize_response(

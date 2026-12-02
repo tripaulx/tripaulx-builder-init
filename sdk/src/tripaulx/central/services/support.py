@@ -119,7 +119,10 @@ def issue(request: HttpRequest, workspace: Any) -> str:
     """Mint a staff pass for ``workspace``; the request is written to its trail."""
     target = account(workspace.schema_name)
     if target is None:
-        raise CentralError(_("This workspace has no active support account."))
+        raise CentralError(
+            _("This workspace has no active support account."),
+            code="no_support_account",
+        )
     actor = normalize_email(request.user.email)
     audit.record(
         "staff.entry_requested",

@@ -30,6 +30,9 @@ app_settings = AppSettings(
         # body (browser front ends served from the public hostname).
         "CENTRAL_SESSION_COOKIE": False,
         "CENTRAL_SESSION_COOKIE_NAME": "tpsdk_central",
+        # The trusted-browser token follows CENTRAL_SESSION_COOKIE: with it on,
+        # the token lives in this HttpOnly cookie and never in a body.
+        "CENTRAL_DEVICE_COOKIE_NAME": "tpsdk_central_device",
         # --- Password asked to unlock a workspace ---
         "CENTRAL_PASSWORD_MAX_FAILURES": 5,
         "CENTRAL_PASSWORD_WINDOW_SECONDS": 15 * 60,

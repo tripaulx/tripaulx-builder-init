@@ -76,5 +76,7 @@ class PassRuleTests(CentralTestCase):
     def test_refusal_does_not_say_why(self):
         EntryPass.objects.update(target_schema="other_workspace")
         body = self.redeem(self.raw).data
-        assert set(body) == {"detail"}
+        # The code is the same for every reason: it never says why either.
+        assert set(body) == {"detail", "code"}
+        assert body["code"] == "pass_refused"
         assert "workspace" not in body["detail"].lower()

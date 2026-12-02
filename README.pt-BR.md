@@ -21,8 +21,10 @@ tripaulx-builders. Ele tem duas partes:
 Cada **workspace** tem seu próprio schema PostgreSQL e é servido por subdomínio
 (`<slug>.<seu-dominio>`), por caminho num só hostname (`app.<seu-dominio>/w/<id>/`) ou
 pelos dois. Os projetos são só backend (API DRF e admin do Django) e fazem deploy no
-CapRover. A única exceção é a página do backlog, entregue como web components que
-qualquer front-end monta.
+CapRover. As exceções são a página do backlog, entregue como web components que
+qualquer front-end monta, e **[`clients/web`](clients/web)**, um kit TypeScript
+headless (`@tripaulx/sdk-web`) para o lado do navegador do login central e das
+sessões de workspace.
 
 > [!NOTE]
 > As versões são publicadas no [PyPI](https://pypi.org/project/tripaulx-sdk/)
@@ -147,6 +149,7 @@ As dependências acompanham os últimos patches de segurança: o SDK exige Djang
 ## Vários workspaces, uma pessoa
 
 - **Login central e troca de workspace** (`tripaulx.central`). Um código por e-mail lista todo workspace em que a pessoa comprovou aquele endereço; cada um é destravado com a senha da conta que ela tem nele, e entrar gera um passe de uso único que o próprio workspace resgata antes de emitir os seus tokens. A partir do 0.8 uma passkey também entra pelo login central. Funciona em todos os modos de roteamento. Ver [central](docs/pt-BR/central.md).
+- **Kit web** (`clients/web`, `@tripaulx/sdk-web`). A metade de navegador do login central: uma máquina de estados para e-mail, código, workspace, destravamento (senha ou passkey) e segundo fator, sessões de workspace com o access token em memória e o refresh token num cookie HttpOnly, refresh único para chamadas simultâneas e hooks de React 19. O SDK serve o front end compilado ao lado da API com uma CSP estrita (`tripaulx.core.spa`). Ver [front end](docs/pt-BR/frontend.md).
 - **Parceiros e assentos** (`tripaulx.partners`). `manage.py make_partner --schema <slug>` deixa um workspace criar e operar workspaces de clientes. Seus membros recebem um **assento** pessoal em cada cliente, que usa a mesma senha e os acompanha: trocar a senha atualiza todos os assentos, desativar o membro revoga todos. Ver [partners](docs/pt-BR/partners.md).
 - **Trilha de auditoria.** Criar um workspace ou um cliente, conceder e revogar assentos e as entradas da equipe da plataforma ficam registrados, só por acréscimo, com quem fez.
 - **Um cofre por workspace** (`tripaulx.vault`). Cada workspace tem sua chave de dados e sua pimenta de busca, embrulhadas pela `VAULT_MASTER_KEY` (obrigatória em produção desde o 0.7). Um valor cifrado num workspace nunca abre em outro; as chaves giram sem perder os valores antigos. Ver [vault](docs/pt-BR/vault.md).
@@ -162,6 +165,7 @@ As dependências acompanham os últimos patches de segurança: o SDK exige Djang
 | Backlog de solicitações | [backlog](docs/pt-BR/backlog.md) | [backlog](docs/backlog.md) |
 | Roteamento de workspace (subdomínio, caminho ou os dois) | [routing](docs/pt-BR/routing.md) | [routing](docs/routing.md) |
 | Login central e troca de workspace | [central](docs/pt-BR/central.md) | [central](docs/central.md) |
+| Front end de navegador e o kit web | [front end](docs/pt-BR/frontend.md) | [frontend](docs/frontend.md) |
 | Parceiros, workspaces de clientes e assentos | [partners](docs/pt-BR/partners.md) | [partners](docs/partners.md) |
 | Vault: uma chave por workspace | [vault](docs/pt-BR/vault.md) | [vault](docs/vault.md) |
 | Deploy no CapRover | [deploy](docs/pt-BR/deployment.md) | [deployment](docs/deployment.md) |
@@ -180,6 +184,7 @@ uv sync
 cd sdk && uv run pytest              # testes do SDK (precisa de PostgreSQL local)
 cd .. && scripts/render_example.sh   # renderiza template/ em example/ (ignorado pelo git)
 cd example && ./start setup && ./start test
+cd ../clients/web && npm ci && npm run check   # kit web: typecheck + testes
 ```
 
 Os diagramas acima são gerados no design system da tripaulx. Para mudar um deles, edite

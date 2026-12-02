@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-02 12:53-0600\n"
+"POT-Creation-Date: 2026-12-02 15:29-0600\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: Portuguese (Brazil)\n"
@@ -74,41 +74,41 @@ msgstr "O cadastro está desativado."
 msgid "Accounts"
 msgstr "Contas"
 
-#: management/commands/create_workspace_admin.py:66
+#: management/commands/create_workspace_admin.py:79
 #, python-format
 msgid "Workspace %(schema)s already has an owner; skipping."
 msgstr "O workspace %(schema)s já tem um dono; nada a fazer."
 
-#: management/commands/create_workspace_admin.py:71
+#: management/commands/create_workspace_admin.py:84
 msgid "--password-stdin needs --email and --full-name."
 msgstr "--password-stdin exige --email e --full-name."
 
-#: management/commands/create_workspace_admin.py:72
+#: management/commands/create_workspace_admin.py:85
 msgid "E-mail (login): "
 msgstr "E-mail (login): "
 
-#: management/commands/create_workspace_admin.py:73
+#: management/commands/create_workspace_admin.py:86
 msgid "Full name: "
 msgstr "Nome completo: "
 
-#: management/commands/create_workspace_admin.py:81
+#: management/commands/create_workspace_admin.py:97
 #, python-format
 msgid "Created %(email)s (%(role)s) in workspace %(schema)s."
 msgstr "%(email)s (%(role)s) criado no workspace %(schema)s."
 
-#: management/commands/create_workspace_admin.py:93
+#: management/commands/create_workspace_admin.py:109
 msgid "Password rules:"
 msgstr "Regras de senha:"
 
-#: management/commands/create_workspace_admin.py:101
+#: management/commands/create_workspace_admin.py:117
 msgid "Password: "
 msgstr "Senha: "
 
-#: management/commands/create_workspace_admin.py:102
+#: management/commands/create_workspace_admin.py:118
 msgid "Password (again): "
 msgstr "Senha (de novo): "
 
-#: management/commands/create_workspace_admin.py:115
+#: management/commands/create_workspace_admin.py:131
 msgid "No administrator was created."
 msgstr "Nenhum administrador foi criado."
 
@@ -395,19 +395,19 @@ msgstr "Este convite é inválido ou expirou."
 msgid "Confirm your e-mail address with the code we sent you."
 msgstr "Confirme seu e-mail com o código que enviamos."
 
-#: services/login/flow.py:75
+#: services/login/flow.py:76
 msgid "Incorrect e-mail or password."
 msgstr "E-mail ou senha incorretos."
 
-#: services/login/flow.py:80
+#: services/login/flow.py:81
 msgid "This account signs in with a passkey only."
 msgstr "Esta conta entra apenas com passkey."
 
-#: services/login/flow.py:106
+#: services/login/flow.py:110
 msgid "Your session expired. Log in again."
 msgstr "Sua sessão expirou. Faça login novamente."
 
-#: services/login/flow.py:139
+#: services/login/flow.py:144
 msgid "This account is inactive."
 msgstr "Esta conta está inativa."
 

@@ -233,6 +233,7 @@ tripaulx-builder-init/              (monorepo público no GitHub)
 Cada funcionalidade entra junto com seus testes.
 
 **Depois do 0.8** (fora do escopo agora): cliente TS gerado do OpenAPI (`@tripaulx/sdk`), kit de frontend, Gemini, domínio próprio do cliente.
+A primeira peça do kit de frontend já existe: `clients/web` (`@tripaulx/sdk-web`), o cliente headless do login central e das sessões de workspace, com hooks de React (ver `docs/pt-BR/frontend.md`).
 
 ---
 

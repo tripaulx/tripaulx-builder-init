@@ -121,8 +121,23 @@ Quem se cadastra é sempre `member`.
 antes de desenhar as telas: `signup_enabled`, `registration_enabled`,
 `registration_profiles` (chave, campos obrigatórios e opcionais),
 `registration_fields`, `email_verification_required`, `email_available` (se
-o e-mail enviado chega a alguém), `mfa_policy`, `base_domain` e
-`workspace_origin_template` (`https://{subdomain}.example.com`).
+o e-mail enviado chega a alguém), `mfa_policy`, `base_domain`,
+`workspace_origin_template` (`https://{subdomain}.example.com`),
+`workspace_routing`, `workspace_url_template` e como um front end de navegador
+guarda as sessões: `central_login_enabled`, `central_session_cookie` e
+`refresh_cookie`.
+
+### Erros
+
+Uma requisição recusada responde `{detail, code, ...}`. `detail` é a mensagem
+traduzida; `code` é estável e é nele que o cliente decide o que fazer, por
+exemplo `invalid_credentials`, `passkey_required`,
+`email_verification_required`, `ticket_expired` (o ticket do login morreu:
+entre de novo), `invalid_code`, `totp_failed`, `passkey_failed`,
+`password_rejected` (com `field`) e `forbidden`. Um erro de formulário pode
+trazer `field`. Os erros do próprio DRF (validação, autenticação, throttle)
+mantêm o formato do DRF: `{campo: [mensagens]}` ou `{detail}`, e 429 com
+`Retry-After`.
 
 ### Confirmação de e-mail
 
@@ -284,6 +299,9 @@ confirmado e acesso ao admin do Django.
 - Opções: `--email`, `--full-name`, `--role owner|admin|member`, `--no-superuser`.
 - `--password-stdin` lê a senha do stdin, para scripts.
 - `--if-none` não faz nada se o workspace já tiver um owner.
+- `--email-proven`: o operador responde pelo e-mail, e a conta aparece no
+  login central na hora ([central](central.md#provas)). O `./start` sempre
+  passa essa opção.
 
 Nos projetos gerados, o `./start setup` roda o comando com `--if-none` para o
 primeiro workspace quando está num terminal (onboarding). O `./start admin`

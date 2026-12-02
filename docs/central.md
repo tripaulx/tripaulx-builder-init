@@ -47,9 +47,10 @@ The project template already does this.
 
 Steps 3 to 5 and the sign-out send the `session` of step 2 in the
 `X-Central-Session` header. A workspace in the list is
-`{id, name, url, unlocked, passkey}`; `id` is its public id and `passkey` says
-whether it can be unlocked with a passkey from this page
-([below](#passkey-instead-of-the-password)).
+`{id, name, url, unlocked, passkey, role}`; `id` is its public id, `passkey`
+says whether it can be unlocked with a passkey from this page
+([below](#passkey-instead-of-the-password)) and `role` is the role of the
+account there (`owner`, `admin` or `member`).
 
 Switching workspace is steps 5 and 6 again. Step 4 is only needed for a
 workspace that is not `unlocked`: step 5 then answers 403 with
@@ -173,7 +174,10 @@ The rules:
 `tripaulx.accounts` sends the `email_proven` signal when an e-mailed code is
 typed (verification, login code, password reset) and when an invitation is
 accepted. `tripaulx.central` stores it as an `EmailProof` row. An account
-created by an administrator has no proof until its owner types a code.
+created by an administrator has no proof until its owner types a code. The one
+exception is `create_workspace_admin --email-proven` (which `./start` passes):
+the operator of the server vouches for the e-mail and the proof is recorded
+with `via="operator"`.
 
 ## Options
 
@@ -199,6 +203,38 @@ new session starts with every workspace locked, so the password (or a
 passkey) is still asked. The token is tied to one e-mail and only its hash is stored.
 `POST /api/central/devices/forget/` `{device_token}` stops trusting the
 browser. `CENTRAL_TRUSTED_DEVICES` turns the feature off.
+
+With `CENTRAL_SESSION_COOKIE` on, the token never travels in a body: `code/`
+sets it in its own `HttpOnly`, `SameSite=Strict` cookie
+(`CENTRAL_DEVICE_COOKIE_NAME`, default `tpsdk_central_device`, path of the
+central API, `max_age` = `CENTRAL_DEVICE_MAX_AGE`), and `start/` and
+`devices/forget/` read it from there (only from a trusted origin). The answer
+of `code/` still carries `device_token_max_age`. `devices/forget/` with an
+empty body forgets the browser of the cookie and clears it.
+
+## Errors
+
+Every refusal answers `{detail, code, ...}`: `detail` is the translated
+message for people, `code` is stable and is what clients branch on.
+
+| Code | Status | When |
+|---|---|---|
+| `invalid_code` | 400 | wrong, expired or unknown code or ticket |
+| `code_locked` | 429 | too many wrong codes: ask for a new one |
+| `too_many_codes` | 429 | too many codes for the address or the IP this hour |
+| `session_expired` | 401 | no central session, or it ended: start over |
+| `invalid_password` | 401 | wrong password, or a workspace that is not listed |
+| `passkey_failed` | 401 | the passkey assertion failed (same rules as above) |
+| `passkey_unavailable` | 400 | the workspace cannot be unlocked with a passkey here |
+| `locked` | 429 | five failed unlocks: wait |
+| `password_required` | 403 | the workspace is not unlocked (step 5) |
+| `pass_refused` | 401 | the pass cannot be redeemed (step 6) |
+
+`locked` and `too_many_codes` also carry `retry_after` (seconds), sent again
+in the `Retry-After` header: the time until the lockout window or the hourly
+window ends. The throttles of DRF answer 429 with `Retry-After` and no `code`.
+The boolean flags of older releases (`password_required: true`,
+`passkey_unavailable: true`) are still sent.
 
 ## Session in a cookie
 

@@ -24,9 +24,10 @@ def opened(request: Request, session: CentralSession, token: str) -> dict[str, A
 
 
 def respond(request: Request, body: dict[str, Any]) -> Response:
-    """Answer with ``body``; the session token may go in a cookie instead."""
+    """Answer with ``body``; the session and device tokens may go in cookies."""
     response = Response(body)
     sessions.attach(request, response, body)
+    devices.attach(request, response, body)
     return response
 
 
@@ -45,7 +46,8 @@ class StartView(CentralAPIView):
     def post(self, request: Request) -> Response:
         """Open the challenge, or the session of a trusted browser."""
         data = self.validated(StartSerializer)
-        started = flow.start(request, data["email"], data["device_token"])
+        device_token = devices.from_request(request, data["device_token"])
+        started = flow.start(request, data["email"], device_token)
         if not isinstance(started, challenge.Started):
             body = {**opened(request, *started), "trusted_device": True}
             return respond(request, body)
@@ -63,7 +65,8 @@ class CodeView(CentralAPIView):
 
     ``session`` goes back in the ``X-Central-Session`` header of the next
     steps. It opens no workspace by itself. ``trust_device`` also returns a
-    ``device_token`` that skips the code on this browser next time.
+    ``device_token`` that skips the code on this browser next time (in
+    cookie mode the token goes in its HttpOnly cookie, not in the body).
     """
 
     throttle_scope = "central_code"
@@ -90,5 +93,8 @@ class ForgetDeviceView(CentralAPIView):
 
     def post(self, request: Request) -> Response:
         """Forget the device; the answer is the same for an unknown token."""
-        devices.forget(self.validated(DeviceSerializer)["device_token"])
-        return Response(status=status.HTTP_204_NO_CONTENT)
+        given = self.validated(DeviceSerializer)["device_token"]
+        devices.forget(devices.from_request(request, given))
+        response = Response(status=status.HTTP_204_NO_CONTENT)
+        devices.detach(response)
+        return response

@@ -90,5 +90,5 @@ def clean_person(
     try:
         check_new_password(password, confirmation, candidate_user(email, first, last))
     except PasswordError as exc:
-        raise SignupError(exc.message, **exc.extra) from exc
+        raise SignupError(exc.message, code=exc.code, **exc.extra) from exc
     return PersonInput(email, first, last)

@@ -3,17 +3,27 @@
 "Trust this browser" hands the client a token that, for thirty days, stands in
 for the e-mail code of ONE address. It never stands in for a password: every
 central session starts with all workspaces locked.
+
+With ``CENTRAL_SESSION_COOKIE`` on (browser front ends), the token never
+travels in a body: it goes in its own ``HttpOnly``, ``SameSite=Strict``
+cookie limited to the central endpoints, so a script in the page cannot copy
+it out. ``start/`` and ``devices/forget/`` read it from there.
 """
 
 from __future__ import annotations
 
-from django.http import HttpRequest
+from typing import Any
+
+from django.conf import settings
+from django.http import HttpRequest, HttpResponse
 from django.utils import timezone
 
+from tripaulx.accounts.services import cookies
 from tripaulx.accounts.services.trusted_devices import client_ip
 
 from ..conf import app_settings
 from ..models import CentralDevice, hash_token
+from .sessions import cookie_path
 
 
 def enabled() -> bool:
@@ -54,3 +64,42 @@ def forget(raw: str) -> None:
     """Stop trusting the browser that holds ``raw`` (silent when unknown)."""
     if raw:
         CentralDevice.objects.filter(token_hash=hash_token(raw)).delete()
+
+
+def in_cookie() -> bool:
+    """Whether the token goes in a cookie instead of the body."""
+    return bool(app_settings.CENTRAL_SESSION_COOKIE)
+
+
+def from_request(request: HttpRequest, given: str = "") -> str:
+    """Return the token of the body, or of the cookie when that is on."""
+    if given or not in_cookie():
+        return given
+    if not cookies.origin_trusted(request):
+        return ""
+    return str(request.COOKIES.get(app_settings.CENTRAL_DEVICE_COOKIE_NAME, ""))
+
+
+def attach(request: HttpRequest, response: HttpResponse, body: dict[str, Any]) -> None:
+    """Move the ``device_token`` of ``body`` into the cookie when that is on."""
+    if not in_cookie() or "device_token" not in body:
+        return
+    response.set_cookie(
+        app_settings.CENTRAL_DEVICE_COOKIE_NAME,
+        str(body.pop("device_token")),
+        max_age=max_age(),
+        httponly=True,
+        secure=request.is_secure() or not settings.DEBUG,
+        samesite="Strict",
+        path=cookie_path(),
+    )
+
+
+def detach(response: HttpResponse) -> None:
+    """Remove the device cookie (the browser is no longer trusted)."""
+    if in_cookie():
+        response.delete_cookie(
+            app_settings.CENTRAL_DEVICE_COOKIE_NAME,
+            path=cookie_path(),
+            samesite="Strict",
+        )

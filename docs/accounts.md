@@ -123,8 +123,22 @@ customer the person is. Registered people are always members.
 reads before rendering its screens: `signup_enabled`, `registration_enabled`,
 `registration_profiles` (key, required and optional fields),
 `registration_fields`, `email_verification_required`, `email_available`
-(whether sent e-mail reaches anyone), `mfa_policy`, `base_domain` and
-`workspace_origin_template` (`https://{subdomain}.example.com`).
+(whether sent e-mail reaches anyone), `mfa_policy`, `base_domain`,
+`workspace_origin_template` (`https://{subdomain}.example.com`),
+`workspace_routing`, `workspace_url_template`, and how a browser front end
+keeps its sessions: `central_login_enabled`, `central_session_cookie` and
+`refresh_cookie`.
+
+### Errors
+
+A refused request answers `{detail, code, ...}`. `detail` is the translated
+message; `code` is stable and is what clients branch on, e.g.
+`invalid_credentials`, `passkey_required`, `email_verification_required`,
+`ticket_expired` (the login ticket died: log in again), `invalid_code`,
+`totp_failed`, `passkey_failed`, `password_rejected` (with `field`),
+`forbidden`. A form error may carry `field`. DRF's own errors (validation,
+authentication, throttling) keep the DRF shape: `{field: [messages]}` or
+`{detail}`, and 429 with `Retry-After`.
 
 ### E-mail verification
 
@@ -281,6 +295,9 @@ e-mail and Django admin access.
 - Options: `--email`, `--full-name`, `--role owner|admin|member`, `--no-superuser`.
 - `--password-stdin` reads the password from stdin, for scripts.
 - `--if-none` does nothing when the workspace already has an owner.
+- `--email-proven`: the operator vouches for the e-mail, so the account is
+  listed at the central login at once ([central](central.md#proofs)).
+  `./start` always passes it.
 
 In generated projects, `./start setup` runs it with `--if-none` for the first
 workspace when it runs in a terminal (onboarding). `./start admin` runs it at

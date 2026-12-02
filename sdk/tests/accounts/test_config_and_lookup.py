@@ -34,6 +34,9 @@ def test_public_config_defaults(public_client):
         "workspace_origin_template": "http://{subdomain}.sdk.test:8000",
         "workspace_routing": "subdomain",
         "workspace_url_template": "http://{subdomain}.sdk.test:8000",
+        "central_login_enabled": True,
+        "central_session_cookie": False,
+        "refresh_cookie": False,
     }
 
 

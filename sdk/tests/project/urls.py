@@ -4,6 +4,7 @@ from django.contrib import admin
 from django.urls import include, path
 
 from tests.project.sample.views import whoami
+from tripaulx.core.spa import spa_urlpatterns
 
 urlpatterns = [
     path("admin/", admin.site.urls),
@@ -19,3 +20,6 @@ urlpatterns = [
     path("whoami/", whoami, name="whoami"),
     path("", include("tripaulx.core.urls")),
 ]
+
+# The built front end (404 while TRIPAULX['SPA_INDEX'] is empty).
+urlpatterns += spa_urlpatterns()

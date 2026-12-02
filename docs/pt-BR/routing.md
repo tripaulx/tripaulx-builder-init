@@ -81,3 +81,7 @@ cookies e armazenamento de um workspace do outro. Com um hostname só, há uma
   [accounts](accounts.md#refresh-token-em-cookie));
 - guardar o access token de um workspace por vez, em memória;
 - servir uma Content Security Policy estrita.
+
+O kit web `@tripaulx/sdk-web` faz as duas primeiras, e `tripaulx.core.spa`
+serve o front end compilado na própria origem da API com uma política estrita
+([front end](frontend.md)).
