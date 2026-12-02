@@ -43,14 +43,16 @@ def send_code(user: Any, purpose: str, code: str) -> None:
 def send_invitation(
     email: str, *, url: str, inviter: Any, workspace: str, days: int
 ) -> None:
-    """E-mail an invitation link."""
+    """E-mail an invitation link; ``inviter`` is a user or the text to show."""
     send_templated_mail(
         str(EmailCodePurpose.INVITE),
         subject=_subject(EmailCodePurpose.INVITE),
         to=[email],
         context={
             "url": url,
-            "inviter": getattr(inviter, "email", ""),
+            "inviter": inviter
+            if isinstance(inviter, str)
+            else getattr(inviter, "email", ""),
             "workspace": workspace,
             "days": days,
         },

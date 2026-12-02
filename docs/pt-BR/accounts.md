@@ -208,6 +208,17 @@ Num front end de navegador, isso deixa o token fora do alcance de scripts.
 - O caminho dele é a raiz do workspace: `/` no hostname próprio do workspace,
   `/w/<id>/` quando os workspaces são roteados por caminho. O navegador só o
   envia àquele workspace.
+- O schema público (equipe da plataforma) o chama de
+  `<REFRESH_COOKIE_NAME>_public` (`tpsdk_refresh_public` por padrão). No modo
+  por caminho o cookie dele (caminho `/`) também vai para todo `/w/<id>/`; com
+  um nome só para os dois, o servidor ficaria com um único valor e quem da
+  equipe entrou no schema público perderia a sessão do workspace. Um cookie
+  público gravado antes desse nome ainda é lido no schema público e trocado
+  pelo novo no próximo refresh; e quando um nome chega duas vezes, vale o
+  primeiro valor (o caminho mais específico).
+- O system check `tripaulx.E001` recusa configurações em que dois cookies do
+  SDK tenham o mesmo nome (`REFRESH_COOKIE_NAME`, a forma pública dele,
+  `CENTRAL_SESSION_COOKIE_NAME`, `CENTRAL_DEVICE_COOKIE_NAME`).
 - Uma requisição com `Origin` precisa vir da mesma origem, ou de uma listada em
   `CORS_ALLOWED_ORIGINS` ou `CSRF_TRUSTED_ORIGINS`. Outras origens são tratadas
   como se não tivessem cookie.
@@ -325,6 +336,17 @@ Regras: só um owner altera outro owner ou concede o papel de owner; o
 workspace sempre mantém um owner ativo. O link do convite é
 `INVITATION_ACCEPT_URL` formatado com a origem da requisição e o token.
 
+A própria plataforma também pode convidar, sem nenhum membro do workspace por
+trás: `invitations.create_for_platform(email, role, inviter=..., origin=...,
+workspace=..., full_name=...)`. É o caminho de sistema usado quando a equipe
+da plataforma [cria um parceiro](partners.md#criando-parceiros-equipe-da-plataforma)
+e convida o primeiro dono. `invited_by` fica vazio, `inviter` é o texto que o
+e-mail mostra, e o e-mail sai depois do commit da transação. É só uma chamada
+de serviço, nunca alcançável por uma view do workspace, então a regra dos
+membros ("só um owner concede owner") não muda. Um convite pode levar o
+`full_name` dado por quem convidou; ele nomeia a conta, a menos que a pessoa
+convidada digite um nome ao aceitar.
+
 ## Resumo dos endpoints
 
 | Método | Caminho (`/api/auth/` salvo indicação) | Autenticação |
@@ -366,7 +388,7 @@ workspace sempre mantém um owner ativo. O link do convite é
 | `LOGIN_TICKET_TTL_SECONDS` | `600` | Validade do ticket de login |
 | `TRUSTED_DEVICE_MAX_AGE` | 30 dias | Validade de um dispositivo confiável |
 | `REFRESH_COOKIE` | `False` | Refresh token num cookie `HttpOnly` em vez do corpo |
-| `REFRESH_COOKIE_NAME` | `"tpsdk_refresh"` | Nome desse cookie |
+| `REFRESH_COOKIE_NAME` | `"tpsdk_refresh"` | Nome desse cookie; o schema público acrescenta `_public` |
 | `RECOVERY_CODES_QUANTITY` | `9` | Tamanho padrão da lista de recuperação |
 | `TOTP_ISSUER` | `""` | Issuer no aplicativo; vazio usa `APP_NAME` |
 | `WEBAUTHN_RP_ID` | `""` | Vazio usa o host da requisição |

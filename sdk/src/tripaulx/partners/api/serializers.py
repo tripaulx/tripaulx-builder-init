@@ -21,3 +21,20 @@ class SeatSerializer(serializers.Serializer):
 
     member = serializers.CharField(max_length=64)
     role = serializers.ChoiceField(choices=Role.choices, default=Role.ADMIN)
+
+
+class PartnerCreateSerializer(serializers.Serializer):
+    """A new partner workspace and its owner (invited by e-mail)."""
+
+    name = serializers.CharField(max_length=100)
+    slug = serializers.CharField(
+        max_length=30, required=False, allow_blank=True, default=""
+    )
+    owner_email = serializers.EmailField()
+    owner_name = serializers.CharField(max_length=301)
+
+
+class PartnerUpdateSerializer(serializers.Serializer):
+    """Switch a partner on or off."""
+
+    active = serializers.BooleanField()

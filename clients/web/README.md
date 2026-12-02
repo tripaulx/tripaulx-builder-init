@@ -66,8 +66,9 @@ email ──start──▶ code ──code──▶ workspaces ──choose─�
   (only `redeem`, `verifyMfa` or `restore` bring it back), so a late 401
   cannot revive it and log out the workspace the user switched to.
 - **Tokens stay home.** A session only sends its token to an address inside
-  its own base URL (`../` and `%2e%2e` are resolved before the check), and an
-  entry pass only goes to its workspace's `enter_url`.
+  its own base URL (`../` and `%2e%2e` are resolved before the check, and a
+  path with an encoded `/` or `\` (`%2f`, `%5c`) is refused), and an entry
+  pass only goes to its workspace's `enter_url`.
 - **Sign-out** logs out every workspace this browser may hold a refresh
   cookie for (the active one and those unlocked in the central list, also
   after a reload), then ends the central session (`forget`).
@@ -91,6 +92,7 @@ createTripaulxClient({ baseUrl?, pathPrefix? = "w", workspaceUrl?, deviceTokens?
   .active(): WorkspaceSession | null
   .config(): Promise<AuthConfig>
   .deviceTokens: DeviceTokenStore
+  .platform: PlatformApi                      // platform staff, public schema
 
 CentralApi
   start(email, { deviceToken? }) -> { kind: "code", ticket, expiresIn, resendIn } | { kind: "session", expiresIn, workspaces }
@@ -103,12 +105,20 @@ CentralApi
   forget(); forgetDevice(token); hasSession()
 
 WorkspaceSession
+  login(email, password, { deviceToken? }) -> same answer as redeem   // a password login on this schema
   redeem(enterUrl, entryPass) -> { status: "ok", user, staffActor? } | { status: "mfa_required", ticket, mfaMethod, maskedEmail? }
   verifyMfa(ticket, code, { trustDevice?, deviceLabel? }) -> { status: "ok", user, recoveryCodeUsed?, deviceToken? }
   refresh() -> boolean; restore() -> boolean; logout(); drop(); me() -> WorkspaceUser
   fetch(path, init) -> Response; json<T>(path, init) -> T
   onChange(listener) -> unsubscribe            // "signed-in" | "signed-out" | "refreshed" | "user"
   getSnapshot() -> { status: "checking" | "signed-in" | "signed-out", user }
+
+PlatformApi                     // createPlatformApi(publicSession(baseUrl, prefix, { fetch }))
+  .session: WorkspaceSession   // the public schema: login -> verifyMfa, restore, logout
+  .partners.list() -> PlatformPartner[]       // { id, name, url, active, createdAt, clients, owners: [{ email, accepted }] }
+  .partners.create({ name, ownerEmail, ownerName, slug? }) -> PlatformPartner & { ownerInvited: true }
+  .partners.setActive(id, active) -> PlatformPartner
+  .partners.resendInvitation(id) -> { email, expiresAt, ownerInvited: true }
 
 TripaulxApiError { status, code?, detail?, retryAfter?, fields?, body?, isLockout }
 
@@ -122,6 +132,30 @@ before returning, inside the click), `webauthnErrorKind(error)` →
 `"cancelled" | "not_allowed" | "unsupported" | "security" | "timeout" | "unknown"`,
 `createPasskeyPrefetch(load)` (fetch the options before the click, for
 Safari), `bytesToBase64Url`, `base64UrlToBytes`.
+
+### Platform staff
+
+Staff (active `is_staff` users of the public schema) sign in on the public
+schema with the regular login, not through the central login, and then call
+the [partner API](../../docs/partners.md#creating-partners-platform-staff):
+
+```ts
+const { session, partners } = client.platform;
+const answer = await session.login(email, password);          // usually { status: "mfa_required", ticket, ... }
+if (answer.status === "mfa_required") await session.verifyMfa(answer.ticket, code);
+await partners.create({ name: "Acme Accounting", ownerEmail: "ana@example.com", ownerName: "Ana Souza" });
+```
+
+- Same rules as a workspace session: the access token in memory, the refresh
+  token in the public schema's HttpOnly cookie (`tpsdk_refresh_public`, its
+  own name, so it never shadows a workspace's cookie in path mode; the kit
+  never reads it), single-flight refresh.
+- It is not a workspace: signing in here does not sign the active workspace
+  out, and its token is never sent under `/<prefix>/` (the path-routed
+  workspaces), even on the same host (`foreign_url`).
+- Branch on the codes: `slug_taken`, `invalid_slug`, `reserved_slug`,
+  `invalid_email`, `owner_joined`, `invitation_not_found`, `not_found`.
+  Creating takes a few seconds: the schema is built in the request.
 
 ### React (`@tripaulx/sdk-web`)
 

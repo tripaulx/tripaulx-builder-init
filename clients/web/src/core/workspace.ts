@@ -12,48 +12,19 @@
  *   again until an explicit `redeem`, `verifyMfa` or `restore`.
  * - The token only goes to an address inside `baseUrl` (after `..` and
  *   `%2e%2e` are resolved), never to another workspace.
+ * - It also holds the public schema's session (platform staff: `platform.ts`).
  */
 
 import { TripaulxApiError } from "./errors";
-import { type FetchLike, joinUrl, readJson, requestJson, send, unwrap } from "./http";
+import { joinUrl, readJson, requestJson, send, unwrap } from "./http";
+import type { SessionEvent, SessionHost, SessionListener, SessionSnapshot } from "./session-types";
 import { applyTokens, type TokenBody } from "./tokens";
 import type { RedeemResult, VerifyMfaResult, WorkspaceUser } from "./types";
+import { isInside } from "./urls";
 
-export type SessionStatus = "checking" | "signed-in" | "signed-out";
-
-export interface SessionSnapshot {
-  status: SessionStatus;
-  user: WorkspaceUser | null;
-}
-
-export interface SessionEvent {
-  type: "signed-in" | "signed-out" | "refreshed" | "user";
-  session: WorkspaceSession;
-}
-
-export type SessionListener = (event: SessionEvent) => void;
-
-/** What the client hands each session: transport and the one-at-a-time rule. */
-export interface SessionHost {
-  fetch: FetchLike;
-  /** Called when this session gets a token; the client drops the others. */
-  activate(session: WorkspaceSession): void;
-}
+export type { SessionEvent, SessionHost, SessionListener, SessionSnapshot, SessionStatus } from "./session-types";
 
 const AUTH = "/api/auth/";
-/** Origin to resolve against when the base is relative (no `location`). */
-const RELATIVE = "http://relative.invalid/";
-
-/** Whether `url`, once normalised, is `base` or below it. */
-export function isInside(url: string, base: string): boolean {
-  try {
-    const root = new URL(`${base.replace(/\/+$/, "")}/`, RELATIVE);
-    const target = new URL(url, RELATIVE);
-    return target.origin === root.origin && target.pathname.startsWith(root.pathname);
-  } catch {
-    return false;
-  }
-}
 
 export class WorkspaceSession {
   readonly id: string;
@@ -106,16 +77,16 @@ export class WorkspaceSession {
       method: "POST",
       body: { entry_pass: entryPass },
     });
-    if (body.mfa_required === true) {
-      return {
-        status: "mfa_required",
-        ticket: String(body.ticket),
-        mfaMethod: String(body.mfa_method ?? "totp"),
-        ...(typeof body.masked_email === "string" ? { maskedEmail: body.masked_email } : {}),
-      };
-    }
-    const user = this.#signIn(body);
-    return { status: "ok", user, ...(this.#staffActor ? { staffActor: this.#staffActor } : {}) };
+    return this.#answer(body);
+  }
+
+  /** Sign in with the password of this schema (e.g. platform staff on the public one). */
+  async login(email: string, password: string, opts: { deviceToken?: string | null } = {}): Promise<RedeemResult> {
+    const body = await requestJson<TokenBody>(this.#host.fetch, this.#url("login/"), {
+      method: "POST",
+      body: { email, password, device_token: opts.deviceToken ?? "" },
+    });
+    return this.#answer(body);
   }
 
   /** Finish a login that asked for the second factor. */
@@ -244,7 +215,9 @@ export class WorkspaceSession {
     const absolute = /^[a-z][a-z0-9+.-]*:/i.test(path) || path.startsWith("//");
     const url = absolute ? path : joinUrl(this.baseUrl, path);
     // Never send this workspace's token to another address (`../<other>/`).
-    if (!isInside(url, this.baseUrl)) throw new TripaulxApiError({ status: 0, code: "foreign_url" });
+    if (!isInside(url, this.baseUrl) || this.#host.refuses?.(url)) {
+      throw new TripaulxApiError({ status: 0, code: "foreign_url" });
+    }
     return url;
   }
 
@@ -261,6 +234,20 @@ export class WorkspaceSession {
     } catch {
       return null;
     }
+  }
+
+  /** A token answer: the second-factor challenge, or the signed-in user. */
+  #answer(body: TokenBody): RedeemResult {
+    if (body.mfa_required === true) {
+      return {
+        status: "mfa_required",
+        ticket: String(body.ticket),
+        mfaMethod: String(body.mfa_method ?? "totp"),
+        ...(typeof body.masked_email === "string" ? { maskedEmail: body.masked_email } : {}),
+      };
+    }
+    const user = this.#signIn(body);
+    return { status: "ok", user, ...(this.#staffActor ? { staffActor: this.#staffActor } : {}) };
   }
 
   #signIn(body: TokenBody): WorkspaceUser {

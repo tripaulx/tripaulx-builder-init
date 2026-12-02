@@ -17,6 +17,80 @@ uv run python manage.py make_partner --schema acme --off
 The admin of the public schema does the same. Switching a partner off hides
 its endpoints; its clients and seats stay as they are.
 
+## Creating partners (platform staff)
+
+Platform staff create a partner in one step: the workspace, its partner row
+and an invitation to its owner, with the role owner.
+
+```bash
+uv run python manage.py create_partner --name "Acme Accounting" \
+  --owner-email ana@example.com --owner-name "Ana Souza" [--slug acme] [--actor ops@example.com]
+```
+
+The same service answers on the public schema, for a screen of the product:
+`tripaulx.partners.services.platform` (`create_partner`, `list_partners`,
+`find_partner`, `set_partner_active`, `resend_owner_invitation`).
+
+| Request (public schema, staff JWT) | Answer |
+|---|---|
+| `GET /api/platform/partners/` | `{partners: [partner]}` |
+| `POST /api/platform/partners/` `{name, slug?, owner_email, owner_name}` | 201 `{...partner, owner_invited: true}` |
+| `PATCH /api/platform/partners/<id>/` `{active}` | `partner` |
+| `POST /api/platform/partners/<id>/resend-invitation/` | `{email, expires_at, owner_invited: true}` |
+
+`partner` is `{id, name, url, active, created_at, clients, owners: [{email,
+accepted}]}`: `id` is the public id of the workspace, `url` its address in the
+active routing mode, `clients` how many client workspaces it operates, and
+`owners` the owners who joined (`accepted: true`) followed by the owner
+invitations still waiting.
+
+Mount it in the URLconf of the public schema (the template does):
+
+```python
+path("api/platform/partners/", include("tripaulx.partners.api.urls_platform"))
+```
+
+- **Who.** An active `is_staff` user of the public schema, with the JWT of the
+  public schema (the regular `/api/auth/login/` + second factor there), the
+  same gate as [staff entry](central.md#platform-staff-entering-a-workspace).
+  Anonymous gets 401, a workspace token 401 (it belongs to another schema),
+  anyone else 403. On a workspace schema every route is a 404. Throttle scope
+  `platform_staff`.
+- **One transaction.** The schema, the partner row and the invitation are
+  created together; if a step fails after the schema exists, PostgreSQL rolls
+  the schema back with the rows (DDL is transactional). Nothing is dropped by
+  hand, so a schema that existed before is never touched. The e-mail leaves
+  only after the commit.
+- **The slug** follows the workspace rules and is derived from the name when
+  blank (`acme_accounting`, then `acme_accounting_2`...). A slug whose schema
+  already exists in the database, workspace or not, is `slug_taken`.
+- **The owner** is invited through the system path of the invitations
+  (`invitations.create_for_platform`): staff are not users of the new
+  workspace, so `invited_by` stays empty and the e-mail names the staff
+  member (the CLI names the platform). Accepting the link sets the password
+  and records the e-mail proof (`via = invitation`), so the owner is listed at
+  the [central login](central.md). The name typed by staff is used unless the
+  owner types their own.
+- **Resending** issues a new link and a new deadline; the old link stops
+  working. Only the invitation the platform issued is resent. Once any owner
+  joined it answers `owner_joined`, even if the owners invited someone else
+  as owner (those invitations are theirs); with no invitation at all, 404
+  `invitation_not_found`.
+- **The link of the command.** Without a request there is no port, and the
+  scheme is `https` unless the project runs with `DEBUG` on and
+  `SECURE_SSL_REDIRECT` off (then `http`), the rule of the `Secure` flag of
+  the SDK cookies (`tenants.services.domains.default_scheme`). A local
+  `runserver` on another port gets a link without it.
+- **Switching off** (`active: false`) hides the partner endpoints in its
+  workspace, like `make_partner --off`; clients and seats stay as they are.
+- **Audit**: `partner.created`, `partner.activated`, `partner.deactivated` and
+  `partner.invitation_resent` go to the partner's trail with the staff e-mail
+  (or the `--actor` of the command, `cli` by default).
+
+Error codes (`{detail, code, field?}`): `slug_taken`, `invalid_slug`,
+`reserved_slug`, `invalid_email`, `owner_joined`, `invitation_not_found`,
+`not_found`.
+
 ## The API (inside the partner workspace)
 
 Owners and admins of the partner only. In any workspace that is not an active

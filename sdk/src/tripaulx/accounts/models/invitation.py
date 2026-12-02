@@ -11,6 +11,9 @@ from tripaulx.core.models import BaseModel
 
 from .roles import Role
 
+#: Longest name an invitation keeps (first + space + last).
+FULL_NAME_MAX = 301
+
 
 class Invitation(BaseModel):
     """An e-mail invitation; only the sha256 of its token is stored.
@@ -19,6 +22,13 @@ class Invitation(BaseModel):
     """
 
     email = models.EmailField(_("e-mail address"))
+    full_name = models.CharField(
+        _("full name"),
+        max_length=FULL_NAME_MAX,
+        blank=True,
+        default="",
+        help_text=_("Name given by whoever invited; the invitee's own name wins."),
+    )
     role = models.CharField(
         _("role"), max_length=16, choices=Role.choices, default=Role.MEMBER
     )

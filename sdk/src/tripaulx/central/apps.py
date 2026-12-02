@@ -13,8 +13,14 @@ class CentralConfig(AppConfig):
     default_auto_field = "django.db.models.BigAutoField"
 
     def ready(self) -> None:
-        """Record a proof whenever an account proves its e-mail."""
+        """Record e-mail proofs and register the cookie-name check."""
+        from django.core import checks
+
         from tripaulx.accounts.signals import email_proven
+
+        from .checks import cookie_names_distinct
+
+        checks.register(cookie_names_distinct)
 
         from .services import proofs
 

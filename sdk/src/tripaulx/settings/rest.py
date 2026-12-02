@@ -50,6 +50,9 @@ THROTTLE_RATES: dict[str, str] = {
     "central_passkey": "20/min",
     "central_enter": "30/min",
     "central_read": "60/min",
+    # Platform staff endpoints (public schema): creating a partner builds a
+    # schema, so even staff get a ceiling.
+    "platform_staff": "60/min",
 }
 
 

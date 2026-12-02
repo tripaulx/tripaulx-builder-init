@@ -10,6 +10,7 @@
 import { type CentralApi, createCentralApi } from "./central";
 import { type DeviceTokenStore, memoryDeviceTokenStore } from "./device-store";
 import { type FetchLike, joinUrl, requestJson } from "./http";
+import { createPlatformApi, type PlatformApi, publicSession } from "./platform";
 import type { AuthConfig } from "./types";
 import { WorkspaceSession } from "./workspace";
 
@@ -30,6 +31,8 @@ export interface TripaulxClient {
   readonly baseUrl: string;
   readonly central: CentralApi;
   readonly deviceTokens: DeviceTokenStore;
+  /** Platform staff on the public schema (created on first use). */
+  readonly platform: PlatformApi;
   /** The session of a workspace; pass `url` (from the central list) outside path mode. */
   workspace(id: string, opts?: { url?: string }): WorkspaceSession;
   /** The session holding the access token now, if any. */
@@ -78,6 +81,7 @@ export function createTripaulxClient(options: TripaulxClientOptions = {}): Tripa
   const fetchImpl: FetchLike = options.fetch ?? ((input, init) => globalThis.fetch(input, init));
   const sessions = new Map<string, WorkspaceSession>();
   let current: WorkspaceSession | null = null;
+  let platform: PlatformApi | null = null;
 
   const host = {
     fetch: fetchImpl,
@@ -97,6 +101,10 @@ export function createTripaulxClient(options: TripaulxClientOptions = {}): Tripa
     baseUrl,
     central: createCentralApi({ baseUrl, fetch: fetchImpl }),
     deviceTokens: options.deviceTokens ?? memoryDeviceTokenStore(),
+    get platform() {
+      platform ??= createPlatformApi(publicSession(baseUrl, prefix, { fetch: fetchImpl }));
+      return platform;
+    },
     workspace(id, opts = {}) {
       const known = sessions.get(id);
       // Without an explicit url, the session already known keeps its address.

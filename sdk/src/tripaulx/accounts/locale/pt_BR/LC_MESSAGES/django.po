@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-02 15:29-0600\n"
+"POT-Creation-Date: 2026-12-02 16:02-0600\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: Portuguese (Brazil)\n"
@@ -141,7 +141,7 @@ msgstr "finalidade"
 msgid "code hash"
 msgstr "hash do código"
 
-#: models/email_code.py:38 models/invitation.py:34 models/trusted_device.py:32
+#: models/email_code.py:38 models/invitation.py:44 models/trusted_device.py:32
 msgid "expires at"
 msgstr "expira em"
 
@@ -161,31 +161,41 @@ msgstr "código por e-mail"
 msgid "e-mail codes"
 msgstr "códigos por e-mail"
 
-#: models/invitation.py:21 models/user.py:21
+#: models/invitation.py:24 models/user.py:21
 msgid "e-mail address"
 msgstr "endereço de e-mail"
 
-#: models/invitation.py:23 models/user.py:36
+#: models/invitation.py:26
+msgid "full name"
+msgstr "nome completo"
+
+#: models/invitation.py:30
+msgid "Name given by whoever invited; the invitee's own name wins."
+msgstr ""
+"Nome informado por quem convidou; o nome digitado pela pessoa convidada "
+"prevalece."
+
+#: models/invitation.py:33 models/user.py:36
 msgid "role"
 msgstr "papel"
 
-#: models/invitation.py:25 models/trusted_device.py:28
+#: models/invitation.py:35 models/trusted_device.py:28
 msgid "token hash"
 msgstr "hash do token"
 
-#: models/invitation.py:32
+#: models/invitation.py:42
 msgid "invited by"
 msgstr "convidado por"
 
-#: models/invitation.py:35
+#: models/invitation.py:45
 msgid "accepted at"
 msgstr "aceito em"
 
-#: models/invitation.py:38
+#: models/invitation.py:48
 msgid "invitation"
 msgstr "convite"
 
-#: models/invitation.py:39
+#: models/invitation.py:49
 msgid "invitations"
 msgstr "convites"
 
@@ -371,23 +381,23 @@ msgstr "Código inválido."
 msgid "The two passwords do not match."
 msgstr "As duas senhas não conferem."
 
-#: services/invitations.py:52 services/members.py:68
+#: services/invitations.py:66 services/members.py:68
 msgid "Unknown role."
 msgstr "Papel desconhecido."
 
-#: services/invitations.py:54 services/members.py:48
-msgid "Only an owner can grant the owner role."
-msgstr "Só um proprietário pode conceder o papel de proprietário."
-
-#: services/invitations.py:56 services/invitations.py:103
+#: services/invitations.py:68 services/invitations.py:193
 msgid "This person is already a member."
 msgstr "Esta pessoa já é membro."
 
-#: services/invitations.py:79
+#: services/invitations.py:119 services/members.py:48
+msgid "Only an owner can grant the owner role."
+msgstr "Só um proprietário pode conceder o papel de proprietário."
+
+#: services/invitations.py:164
 msgid "Invitation not found."
 msgstr "Convite não encontrado."
 
-#: services/invitations.py:101 services/invitations.py:115
+#: services/invitations.py:191 services/invitations.py:205
 msgid "This invitation is invalid or has expired."
 msgstr "Este convite é inválido ou expirou."
 

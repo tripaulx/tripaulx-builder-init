@@ -2,6 +2,9 @@
 
 Public schema only, for an active ``is_staff`` user authenticated there. The
 pass is redeemed in the workspace like any other (``api/auth/enter/``).
+
+:class:`PlatformStaffAPIView` is the gate itself, shared with the other
+platform staff endpoints (e.g. ``tripaulx.partners`` creating partners).
 """
 
 from __future__ import annotations
@@ -26,20 +29,37 @@ from ..serializers import WorkspaceSerializer
 from .base import on_public_schema
 
 
-class StaffAPIView(AccountsAPIView):
-    """Only on the public schema, only for active platform staff."""
+class PlatformStaffAPIView(AccountsAPIView):
+    """Only on the public schema, only for active platform staff.
+
+    404 on any other schema; 401 without the JWT of the public schema (a
+    workspace token is refused by the schema check); 403 for anyone who is not
+    an active ``is_staff`` user there.
+    """
 
     permission_classes = [IsAuthenticated]
     throttle_classes = [ScopedRateThrottle]
     throttle_scope = "central_enter"
 
+    def available(self) -> bool:
+        """Whether the endpoint exists in this project and on this schema."""
+        return on_public_schema()
+
     def initial(self, request: Request, *args: object, **kwargs: object) -> None:
-        """404 where staff entry does not exist; 403 for anyone but staff."""
-        if not support.enabled() or not on_public_schema():
+        """404 where the endpoint does not exist; 403 for anyone but staff."""
+        if not self.available():
             raise Http404
         super().initial(request, *args, **kwargs)
         if not support.is_staff(request.user):
             raise PermissionDenied(_("Platform staff only."))
+
+
+class StaffAPIView(PlatformStaffAPIView):
+    """Staff entry: also off (404) without ``CENTRAL_SUPPORT_EMAIL``."""
+
+    def available(self) -> bool:
+        """Staff entry exists only with a support e-mail configured."""
+        return support.enabled() and super().available()
 
 
 class StaffWorkspacesView(StaffAPIView):

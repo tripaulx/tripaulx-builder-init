@@ -5,6 +5,15 @@ export type { TripaulxClient, TripaulxClientOptions } from "./client";
 export { CENTRAL_SESSION_HEADER, createCentralApi } from "./central";
 export type { CentralApi } from "./central";
 export { WorkspaceSession } from "./workspace";
+export { createPlatformApi, publicSession } from "./platform";
+export type {
+  NewPartner,
+  PartnerOwner,
+  PlatformApi,
+  PlatformPartner,
+  PlatformPartnersApi,
+  ResentInvitation,
+} from "./platform";
 export type { SessionEvent, SessionHost, SessionListener, SessionSnapshot, SessionStatus } from "./workspace";
 export { TripaulxApiError, networkError, parseApiError, parseRetryAfter } from "./errors";
 export type { TripaulxApiErrorInit } from "./errors";

@@ -20,7 +20,7 @@ from typing import Any
 from django.core.exceptions import ValidationError
 from django.db import IntegrityError, transaction
 from django.utils.translation import gettext as _
-from django_tenants.utils import schema_context
+from django_tenants.utils import schema_context, schema_exists
 
 from ..models import Domain, Workspace
 from ..signals import workspace_created
@@ -54,6 +54,10 @@ def provision_workspace(
     try:
         with transaction.atomic():
             workspace = Workspace(schema_name=slug, name=name)
+            # django-tenants silently reuses a schema that already exists; a
+            # new workspace must never adopt (or later drop) someone else's.
+            if schema_exists(slug):
+                raise _taken()
             workspace.save(verbosity=0)
             domain = None
             if routing.uses_subdomain():

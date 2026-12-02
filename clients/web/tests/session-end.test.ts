@@ -84,7 +84,7 @@ describe("the token stays inside the workspace address", () => {
       code: "enter_url_mismatch",
     });
     await session.redeem(enterUrl(WS_A), "pass");
-    for (const path of [`../${WS_B}/api/auth/me/`, `/api/../../${WS_B}/api/x`, `%2e%2e/${WS_B}/api/x`, `${ORIGIN}/w/${WS_A}/../${WS_B}/x`]) {
+    for (const path of [`../${WS_B}/api/auth/me/`, `/api/../../${WS_B}/api/x`, `%2e%2e/${WS_B}/api/x`, `${ORIGIN}/w/${WS_A}/../${WS_B}/x`, `..%2F${WS_B}/api/x`]) {
       await expect(session.fetch(path)).rejects.toMatchObject({ code: "foreign_url" });
     }
     expect(server.calls.some((call) => call.path.includes(WS_B))).toBe(false);

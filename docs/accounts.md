@@ -209,6 +209,17 @@ of reach of scripts.
 - Its path is the root of the workspace: `/` on the workspace's own hostname,
   `/w/<id>/` when workspaces are routed by path. The browser only sends it to
   that workspace.
+- The public schema (platform staff) names it `<REFRESH_COOKIE_NAME>_public`
+  (`tpsdk_refresh_public` by default). In path mode its cookie (path `/`) is
+  also sent to every `/w/<id>/`; with one name for both, the server would
+  keep a single value and a staff member signed in on the public schema would
+  lose their workspace session. A public cookie set before this name existed
+  is still read on the public schema and replaced by the new one on the next
+  refresh; and when a name arrives twice, the first value (the most specific
+  path) counts.
+- The system check `tripaulx.E001` refuses settings where two SDK cookies
+  share a name (`REFRESH_COOKIE_NAME`, its public form,
+  `CENTRAL_SESSION_COOKIE_NAME`, `CENTRAL_DEVICE_COOKIE_NAME`).
 - A request with an `Origin` must come from the same origin, or from one in
   `CORS_ALLOWED_ORIGINS` or `CSRF_TRUSTED_ORIGINS`. Other origins are treated
   as having no cookie.
@@ -321,6 +332,17 @@ Rules: only an owner changes an owner or grants the owner role; the
 workspace always keeps one active owner. The invitation link is
 `INVITATION_ACCEPT_URL` formatted with the request origin and the token.
 
+The platform itself can also invite, with no member of the workspace behind
+it: `invitations.create_for_platform(email, role, inviter=..., origin=...,
+workspace=..., full_name=...)`. It is the system path used when platform staff
+[create a partner](partners.md#creating-partners-platform-staff) and invite
+its first owner. `invited_by` stays empty, `inviter` is the text the e-mail
+shows, and the e-mail leaves after the transaction commits. It is a service
+call only, never reachable from a workspace view, so the "only an owner grants
+owner" rule of the members is unchanged. An invitation may carry the
+`full_name` given by whoever invited; it names the account unless the invitee
+types a name when accepting.
+
 ## Endpoint summary
 
 | Method | Path (`/api/auth/` unless noted) | Auth |
@@ -362,7 +384,7 @@ workspace always keeps one active owner. The invitation link is
 | `LOGIN_TICKET_TTL_SECONDS` | `600` | Lifetime of the login ticket |
 | `TRUSTED_DEVICE_MAX_AGE` | 30 days | Lifetime of a trusted device |
 | `REFRESH_COOKIE` | `False` | Refresh token in an `HttpOnly` cookie instead of the body |
-| `REFRESH_COOKIE_NAME` | `"tpsdk_refresh"` | Name of that cookie |
+| `REFRESH_COOKIE_NAME` | `"tpsdk_refresh"` | Name of that cookie; the public schema adds `_public` |
 | `RECOVERY_CODES_QUANTITY` | `9` | Default size of a recovery-code list |
 | `TOTP_ISSUER` | `""` | Issuer in the app; empty uses `APP_NAME` |
 | `WEBAUTHN_RP_ID` | `""` | Empty uses the request host |

@@ -9,6 +9,7 @@ from __future__ import annotations
 
 from typing import Any
 
+from django.conf import settings
 from django.http import HttpRequest
 from django.http.request import split_domain_port
 
@@ -38,14 +39,31 @@ def app_host() -> str:
     return str(app_settings.APP_HOST or app_settings.BASE_DOMAIN)
 
 
-def request_origin(request: HttpRequest, host: str) -> str:
-    """Return ``scheme://host[:port]`` using the request's scheme and port."""
+def default_scheme() -> str:
+    """Return the scheme of addresses built without a request.
+
+    ``https`` unless the project runs with ``DEBUG`` on and without
+    ``SECURE_SSL_REDIRECT``: the same rule as the ``Secure`` flag of the SDK
+    cookies.
+    """
+    secure = getattr(settings, "SECURE_SSL_REDIRECT", False) or not settings.DEBUG
+    return "https" if secure else "http"
+
+
+def request_origin(request: HttpRequest | None, host: str) -> str:
+    """Return ``scheme://host[:port]`` using the request's scheme and port.
+
+    Without a request (a management command) the origin is
+    ``<default_scheme()>://host``, with no port.
+    """
+    if request is None:
+        return f"{default_scheme()}://{host}"
     _host, port = split_domain_port(request.get_host())
     authority = f"{host}:{port}" if port else host
     return f"{request.scheme}://{authority}"
 
 
-def workspace_origin(request: HttpRequest, slug: str) -> str:
+def workspace_origin(request: HttpRequest | None, slug: str) -> str:
     """Return the origin of workspace ``slug`` (e.g. ``https://acme.example.com``)."""
     return request_origin(request, workspace_domain(slug))
 
@@ -62,18 +80,19 @@ def workspace_origin_template(request: HttpRequest) -> str:
 PUBLIC_ID = "{id}"
 
 
-def _path_url(request: HttpRequest, public_id: Any) -> str:
+def _path_url(request: HttpRequest | None, public_id: Any) -> str:
     """Return the path-routed URL of a workspace, without a trailing slash."""
     path = routing.workspace_path(public_id).rstrip("/")
     return f"{request_origin(request, app_host())}{path}"
 
 
-def workspace_url(request: HttpRequest, workspace: Any) -> str:
+def workspace_url(request: HttpRequest | None, workspace: Any) -> str:
     """Return the base URL of ``workspace`` in the active routing mode.
 
     No trailing slash; append ``/api/...`` to reach its endpoints. In ``both``
     mode a workspace with a domain is addressed by that domain, the others by
-    path.
+    path. Without a request the scheme is :func:`default_scheme` and there is
+    no port.
     """
     mode = routing.mode()
     if mode == routing.SUBDOMAIN:

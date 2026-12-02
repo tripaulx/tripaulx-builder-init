@@ -6,10 +6,22 @@ project follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
-Additive: existing clients keep working. Error bodies gain a `code` and the
+## [0.9.0] - 2026-12-02
+
+Additive: existing clients keep working. Run `migrate_schemas`
+(`tpsdk_accounts.0002` adds `Invitation.full_name`). Error bodies gain a `code` and the
 central list gains `role`; the boolean flags of the errors are still sent.
 
 ### Added
+- **Partners created by platform staff** (`tripaulx.partners`): one step instead of `bootstrap_workspace` + `create_workspace_admin` + `make_partner`.
+  - Service `tripaulx.partners.services.platform`: `create_partner(name, owner_email, owner_name, slug?, actor, request?)` provisions the workspace, marks it partner and invites the owner (role owner) in one transaction; a failure after the schema exists leaves no workspace nor schema behind, and the e-mail leaves after the commit. Also `list_partners`, `find_partner`, `set_partner_active`, `resend_owner_invitation`.
+  - API on the public schema, platform staff only (active `is_staff`, public JWT): `GET|POST /api/platform/partners/`, `PATCH /api/platform/partners/<id>/` `{active}`, `POST /api/platform/partners/<id>/resend-invitation/`. Mount `tripaulx.partners.api.urls_platform`; throttle scope `platform_staff`. Error codes `slug_taken`, `invalid_slug`, `reserved_slug`, `invalid_email`, `owner_joined`, `invitation_not_found`, `not_found`.
+  - `manage.py create_partner --name --owner-email --owner-name [--slug] [--actor]` (audit actor `cli` by default). `make_partner` is unchanged.
+  - Audit events `partner.created`, `partner.activated`, `partner.deactivated`, `partner.invitation_resent`.
+- Invitations: `invitations.create_for_platform(...)`, the system path for an invitation with no member behind it (`invited_by` empty, the e-mail sent on commit). `Invitation.full_name` (migration `tpsdk_accounts.0002`, additive): the name given by whoever invited, used when the invitee types none.
+- `tripaulx.central.api.views.staff.PlatformStaffAPIView`: the platform-staff gate (public schema, active `is_staff`) shared by staff entry and the partner endpoints.
+- `workspace_url(None, workspace)` and `request_origin(None, host)` build an address without a request (management commands): no port, and the scheme of `default_scheme()`, `https` unless `DEBUG` is on and `SECURE_SSL_REDIRECT` off (the rule of the cookies' `Secure` flag).
+- Web kit: `client.platform` (`createPlatformApi`, `publicSession`) with `partners.list/create/setActive/resendInvitation`, over a session of the public schema (`WorkspaceSession.login(email, password)` + `verifyMfa`; access token in memory, refresh in its cookie; never sent under `/<prefix>/`, and not part of the one-workspace rule). `SessionHost.refuses(url)`.
 - `create_workspace_admin --email-proven`: the operator of the server vouches for the e-mail, so the first owner is listed at the central login without typing an e-mailed code first (proof `via="operator"`). The template's `./start` passes it.
 - **Web kit** `@tripaulx/sdk-web` in `clients/web`: the headless TypeScript client of the central login and of the workspace sessions, with React 19 hooks. Projects vendor the folder and import it through an alias.
   - Core (no React): `createTripaulxClient`, the central API (`start`, `code`, `workspaces`, `password`, `passkeyOptions`, `passkeyVerify`, `enter`, `forget`, `forgetDevice`), `WorkspaceSession` (`redeem`, `verifyMfa`, `refresh`, `restore`, `logout`, `me`, `fetch`, `json`, `onChange`), the `CentralLoginController` state machine, `TripaulxApiError` and the WebAuthn helpers (base64url, `toRequestOptions`, `credentialToJSON`, `getAssertion`, `webauthnErrorKind`, options prefetched before the click).
@@ -24,10 +36,17 @@ central list gains `role`; the boolean flags of the errors are still sent.
 - Docs: `docs/frontend.md` (+ pt-BR); error codes in `central.md` and `accounts.md`.
 
 ### Changed
+- **Refresh cookie of the public schema renamed** to `<REFRESH_COOKIE_NAME>_public` (default `tpsdk_refresh_public`). In path mode the public cookie (path `/`) was also sent to every `/w/<id>/` under the same name, Django kept one value, and a staff member signed in on the public schema lost their workspace session. Workspace cookies keep `REFRESH_COOKIE_NAME`. Migration is automatic: a public cookie under the old name is still read on the public schema and replaced on the next refresh (or cleared on logout); a name that arrives twice counts its first value (the most specific path). Nothing to do in the web kit, which never reads the cookie.
+- Workspace slugs: a slug whose schema already exists in the database (a leftover, or a schema that is not a workspace) is `slug_taken` (`is_slug_available`, `provision_workspace`); django-tenants would otherwise adopt that schema silently.
+- Template: `config/urls_public.py` mounts `api/platform/partners/`.
 - Template: both URLconfs end with `spa_urlpatterns()`; `APP_SPA_INDEX` (empty: off) in the settings and the `.env` examples, which also say that a front end on the web kit needs `APP_REFRESH_COOKIE=1` and `APP_CENTRAL_SESSION_COOKIE=1`; the generated `CLAUDE.md` and `docs/frontend.md` explain how a front end consumes the kit.
 - Template: `STATICFILES_DIRS` registers only `frontend/dist/assets` (as `app/assets`), never the whole build, so `index.html` is not also published as `/static/app/index.html` without its Content-Security-Policy.
 
 ### Security
+- Partner creation never drops a schema by hand: a failure is undone by the transaction alone (PostgreSQL DDL is transactional), so a schema that existed before, or one a concurrent request just created, is never touched.
+- `resend-invitation/` is refused (`owner_joined`) as soon as any owner joined, and only ever resends the invitation the platform issued (no `invited_by`): an owner invitation made by the workspace's own owners is theirs.
+- System check `tripaulx.E001`: two SDK cookies with the same name (`REFRESH_COOKIE_NAME`, its public form, `CENTRAL_SESSION_COOKIE_NAME`, `CENTRAL_DEVICE_COOKIE_NAME`).
+- Web kit: a URL whose path holds an encoded `/` or `\` (`%2f`, `%5c`) is refused (`foreign_url`) by every session, the public one included, since a server may decode it into another workspace's path.
 - System check `tripaulx.W001`: warns when `SPA_INDEX` sits inside a `STATICFILES_DIRS` folder (WhiteNoise would serve the page before any view, with no CSP and no framing protection).
 - Central login in cookie mode (`CENTRAL_SESSION_COOKIE`): the trusted-browser token goes in its own `HttpOnly`, `SameSite=Strict` cookie (`CENTRAL_DEVICE_COOKIE_NAME`, default `tpsdk_central_device`) and never in a body; `start/` and `devices/forget/` read it from there (trusted origins only). `devices/forget/` accepts an empty body and clears the cookie.
 - Web kit: sign-out also logs out every workspace unlocked in the central list (refresh cookies survive a reload); a logged-out or dropped session never refreshes by itself again; `fetch`/`redeem` check the normalised URL (no `../` or `%2e%2e` escape to another workspace); the login leaves `done` when its session signs out.
