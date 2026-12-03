@@ -6,6 +6,8 @@ project follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.10.0] - 2026-12-02
+
 Personal data encrypted at rest (design: `docs/design/pii-encryption.md`, guide:
 `docs/privacy.md`). E-mails, names, tax ids, birth dates, IPs, user agents and typed
 text are encrypted with the vault (the workspace key, or the `@platform` key in the
