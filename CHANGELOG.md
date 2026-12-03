@@ -6,6 +6,53 @@ project follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+- **Informative invitations** (`INVITATION_MODE = "informative"`; the default
+  `"link"` keeps today's behaviour). The invitation e-mail is never a key to the
+  account: it says who invited, to which workspace, with which role and for how
+  many days, and names the central login page (`INVITATION_ENTRY_URL`, `{origin}` =
+  the public host). No token, no link with a token, no code. The invited person
+  proves the e-mail with the central code, finds the invitation in the workspace
+  list (an entry with `invitation: {expires_at, full_name}`; `role` is the invited
+  one), and accepts it at `POST /api/central/invitations/accept/` (native mirror
+  `/api/native/v1/central/invitations/accept/`) with the full name (required), the
+  new password twice and the fields of `INVITATION_FIELDS`
+  (`{"required": (...), "fields": (...)}`, user-model fields validated by the model,
+  like registration; protected fields never written). The account is created with
+  a verified e-mail and the invited role, the invitation is claimed atomically, the
+  proof is recorded (`email_proven`, `via="central_invitation"`) and the workspace
+  is left unlocked, so `enter/` issues the pass. Same lockout and throttle as the
+  password unlock. Applies to `create` and `create_for_platform`.
+- Accepting needs a central session **opened by a code typed for it**
+  (`CentralSession.opened_by`: `code` or `device`). A session a trusted browser or
+  app installation opened may list invitations but answers 403 `code_required`;
+  `central/start/` takes `require_code: true` to ignore the device token (body or
+  cookie) and e-mail a code anyway. A unique value another account holds (the tax
+  id) counts toward the unlock lockout there; the answer stays the one registration
+  gives.
+- New error codes: `invitation_link_disabled` (403, `POST /api/auth/invitations/accept/`
+  in informative mode), `invitation_invalid` (400, central acceptance of an
+  invitation that is gone or not for this e-mail) and `code_required` (403, central
+  acceptance from a trusted-device session).
+- `GET /api/auth/config/` answers `invitation_mode` and `invitation_fields`
+  (`{required, optional}`).
+- Public table `tpsdk_central.PendingInvitation`: the global blind index of an
+  invited e-mail, the workspace schema, the invitation id and the expiry. Written and
+  removed in the transaction that creates, replaces, revokes or accepts the
+  invitation (new signals `invitation_issued`, `invitation_closed`), only in
+  informative mode; every listing checks the invitation again inside its schema.
+  Purged at expiry (`purge_personal_data`, rule `central.invitations`) and rebuilt by
+  `reindex_personal_data --global`.
+- E-mail template `invite_notice` (`.txt` and `.html`, with a preview sample).
+- System check `tripaulx.E003`: unknown `INVITATION_MODE`, or an `INVITATION_FIELDS`
+  entry that is protected or not a field of the user model.
+- Web kit: `central.acceptInvitation(workspaceId, {fullName, password,
+  passwordConfirm, fields})`, `CentralWorkspace.invitation`, the `invitation` step of
+  the login controller and `acceptInvitation` in `useCentralLogin`;
+  `AuthConfig.invitationMode` and `invitationFields`; `central.start(email,
+  {requireCode})`. On `code_required` the controller goes back to the `code` step
+  without the device token. Existing shapes unchanged.
+
 ### Fixed
 - **Throttles of signed-in users were shared across workspaces**: DRF keys them
   by the bare user id, which repeats in every schema, so "user 1" of every
@@ -15,6 +62,60 @@ project follows [Semantic Versioning](https://semver.org/).
 
 ### Changed
 - CI and release workflows use `actions/checkout@v7`.
+- `tripaulx.accounts.services.invitations` is a package (`issue`, `accept`,
+  `modes`); the module's names are re-exported, imports keep working.
+  `profiles.clean_values(required, optional, data)` is the field validation shared
+  by registration and invitations.
+- An address with an informative invitation counts as known when the central code
+  is sent (`CENTRAL_UNKNOWN_SENDS_PER_HOUR` does not cap it).
+- Revoking an invitation is a conditional update (still pending, not accepted, not
+  revoked): a revoke that loses a race to an acceptance answers 404 and changes
+  nothing; `invitation_closed` is only sent by the update that closed it. (The soft
+  delete no longer goes through `Model.save`, so a project tracking `Invitation`
+  with django-simple-history gets no history row for it.)
+- `profiles` raises `ValueTaken` (a `SignupError`, same answer) for a unique
+  personal value already in use.
+- Web kit: the login controller's store moved to `core/login-store.ts` and entering
+  a workspace to `core/login-enter.ts` (internal; the public API is unchanged).
+
+### Upgrade (projects)
+
+1. **Migrations.** Run `migrate_schemas`: `tpsdk_central 0009_pending_invitation`
+   creates a new table in the public schema and `0010_central_session_opened_by`
+   adds `CentralSession.opened_by` with a database default (`device`), so the
+   previous release keeps inserting sessions during a rolling deploy. Sessions
+   open at the upgrade count as device sessions: they cannot accept an invitation
+   until the person types a new code. Nothing is dropped or renamed.
+2. **Nothing changes by default.** `INVITATION_MODE` defaults to `"link"`: the same
+   e-mail, the same `invitations/accept/` route. The workspace list only gains the
+   optional `invitation` key in informative mode; the config gains two keys.
+3. **Switching a project to informative mode:**
+   - set `APP_INVITATION_MODE=informative` (template) or
+     `TRIPAULX["INVITATION_MODE"] = "informative"`, and `INVITATION_ENTRY_URL` to the
+     page of the front end that runs the central login (default `{origin}/`);
+   - optionally `INVITATION_FIELDS` with the fields asked on first access (e.g.
+     `{"required": ("tax_id",), "fields": ("display_name", "birth_date")}`);
+     `manage.py check` refuses a protected or unknown field;
+   - the front end handles the `invitation` entry of the central list (vendored web
+     kit: copy `clients/web/src`, then render the `invitation` step);
+   - after the deploy, run `reindex_personal_data --global` once: it indexes the
+     invitations still pending, so they show up in the central list.
+4. **Invitations already sent with a link are refused** in informative mode: their
+   link answers 403 `invitation_link_disabled` (the token route is closed for every
+   token). The invitations themselves stay valid until they expire: after step 3's
+   reindex the person enters through the central login and accepts there. A project
+   that never runs the reindex can re-send them (a new invitation replaces the old).
+   Switching back to link mode re-opens the links of invitations that have not
+   expired (their tokens were e-mailed before); invitations created in informative
+   mode never had a token sent, so they can only be accepted in informative mode or
+   re-sent.
+5. **Projects that override the invitation e-mail**: informative mode uses the new
+   template `invite_notice` (context: `url`, `inviter`, `workspace`, `role`,
+   `days`, plus `app_name` and `logo_url`); `invite` stays the link e-mail.
+6. **Pre-session tokens are still accepted** (`SESSION_LEGACY_TOKENS` stays `True`
+   in this release). 0.11.0 announced the switch for the next minor release; it
+   moves to 0.13.0, so a project upgrading from 0.10.x straight to this release
+   signs nobody out. Upgrade through 0.12 before 0.13.
 
 ## [0.11.0] - 2026-12-03
 

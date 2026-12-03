@@ -65,6 +65,13 @@ TRIPAULX = {
     # Kinds of account and their extra fields: REGISTRATION_PROFILES,
     # REGISTRATION_FIELDS and REGISTRATION_PROFILE_FIELD (docs: accounts).
     "REGISTRATION_ENABLED": get_env_bool("APP_REGISTRATION_ENABLED", default=False),
+    # Invitations: "link" (single-use link by e-mail) or "informative" (the
+    # e-mail names the central login page; no token ever leaves the server).
+    # Fields asked on the first access of an informative invitation, e.g.
+    # {"required": ("tax_id",), "fields": ("display_name",)} (docs: accounts).
+    "INVITATION_MODE": get_env("APP_INVITATION_MODE", "link"),
+    "INVITATION_ENTRY_URL": get_env("APP_INVITATION_ENTRY_URL", "{origin}/"),
+    "INVITATION_FIELDS": {},
     "WEBAUTHN_RP_ID": get_env("APP_WEBAUTHN_RP_ID", ""),
     "WEBAUTHN_ORIGINS": tuple(get_env_list("APP_WEBAUTHN_ORIGINS")),
     # tripaulx.storage (APP_S3_* and APP_FILE_ENCRYPTION_KEY).

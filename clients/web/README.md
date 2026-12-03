@@ -163,10 +163,10 @@ await partners.create({ name: "Acme Accounting", ownerEmail: "ana@example.com", 
 <TripaulxProvider client={client} loginOptions={{ autoChooseSingle? }}>
 
 useCentralLogin({ restore? = true }) -> {
-  step: "email" | "code" | "workspaces" | "unlock" | "entering" | "mfa" | "done",
+  step: "email" | "code" | "workspaces" | "unlock" | "invitation" | "entering" | "mfa" | "done",
   email, maskedEmail, workspaces, selected, error, passkeyError, lockedUntil?, resendIn, mfa, session, busy,
   actions: { submitEmail, submitCode, resendCode, chooseWorkspace, unlockWithPassword,
-             unlockWithPasskey, submitMfa, back, reset, signOut },
+             unlockWithPasskey, acceptInvitation, submitMfa, back, reset, signOut },
 }
 useWorkspaceSession(workspaceId, { url? }) -> { status: "checking" | "signed-in" | "signed-out", me, session }
 useSwitchWorkspace() -> { switchTo(workspaceId): Promise<{ needsUnlock }>, switching }
@@ -176,6 +176,21 @@ useCountdown(secondsOrDate) -> seconds left
 `unlockWithPasskey` must be called straight from the click handler: the
 options were prefetched when the unlock step opened, and the ceremony starts
 before the first `await`.
+
+**Informative invitations** (`config().invitationMode === "informative"`): an
+entry of the list with `invitation` (`{ expiresAt, fullName }`; `role` is the
+invited one) has no account yet. Choosing it moves to the `invitation` step:
+ask the full name (prefill `invitation.fullName`), a new password twice and
+the fields of `config().invitationFields`, then call
+`acceptInvitation({ fullName, password, passwordConfirm, fields })`. The
+account is created, the workspace comes back unlocked and the kit enters it.
+Refusals: `invitation_invalid` (revoked, expired or accepted meanwhile: go
+back to the list), `invalid` / `password_rejected` with `field`, `locked`.
+A session a trusted device opened cannot accept (`code_required`): the
+controller goes back to the `code` step by itself, asking `start` with
+`requireCode` (the device token is not sent), and the person accepts again
+after typing the code.
+Without the hook: `client.central.acceptInvitation(workspaceId, input)`.
 
 Errors are data, not text: branch on `error.code` (e.g. `invalid_code`,
 `invalid_password`, `locked`, `session_expired`, `password_required`) and

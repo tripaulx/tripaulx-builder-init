@@ -48,7 +48,8 @@ def _usable(link: directory.Link) -> list[Any]:
         ]
 
 
-def _remember(session: CentralSession, schema: str, user: Any) -> None:
+def remember(session: CentralSession, schema: str, user: Any) -> None:
+    """Unlock ``schema`` for the password ``user`` holds now."""
     record = {"uid": str(user.pk), "fp": fingerprint(user.password)}
     sessions.remember(session, schema, record)
 
@@ -60,7 +61,7 @@ def _spread(session: CentralSession, password_hash: str, skip: str) -> None:
             continue
         for user in _usable(link):
             if constant_time_compare(user.password, password_hash):
-                _remember(session, link.schema, user)
+                remember(session, link.schema, user)
                 break
 
 
@@ -72,7 +73,7 @@ def verify_password(
         with schema_context(link.schema):
             matched = user.check_password(password)
         if matched:
-            _remember(session, link.schema, user)
+            remember(session, link.schema, user)
             _spread(session, user.password, skip=link.schema)
             return True
     return False
@@ -89,7 +90,7 @@ def _adopt(session: CentralSession, link: directory.Link) -> Any:
     known = {str(item["fp"]) for item in records if item.get("fp")}
     for user in _usable(link):
         if fingerprint(user.password) in known:
-            _remember(session, link.schema, user)
+            remember(session, link.schema, user)
             return user
     return None
 

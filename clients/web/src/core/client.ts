@@ -48,6 +48,16 @@ function defaultBaseUrl(): string {
   return typeof location !== "undefined" && location.origin && location.origin !== "null" ? location.origin : "";
 }
 
+function invitationConfig(raw: RawConfig): Pick<AuthConfig, "invitationMode" | "invitationFields"> {
+  const fields = raw.invitation_fields as Record<string, unknown> | undefined;
+  if (typeof raw.invitation_mode !== "string") return {};
+  const names = (key: string) => (Array.isArray(fields?.[key]) ? (fields[key] as unknown[]).map(String) : []);
+  return {
+    invitationMode: raw.invitation_mode,
+    invitationFields: { required: names("required"), optional: names("optional") },
+  };
+}
+
 function toConfig(raw: RawConfig): AuthConfig {
   const bool = (key: string) => raw[key] === true;
   const text = (key: string) => (typeof raw[key] === "string" ? (raw[key] as string) : "");
@@ -72,6 +82,7 @@ function toConfig(raw: RawConfig): AuthConfig {
     centralLoginEnabled: optional("central_login_enabled"),
     centralSessionCookie: optional("central_session_cookie"),
     refreshCookie: optional("refresh_cookie"),
+    ...invitationConfig(raw),
   };
 }
 

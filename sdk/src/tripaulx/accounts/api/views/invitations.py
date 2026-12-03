@@ -49,7 +49,7 @@ class InvitationListView(AccountsListAPIView):
         return invitations.pending().select_related("invited_by")
 
     def post(self, request: Request) -> Response:
-        """Create the invitation and e-mail a link to this workspace."""
+        """Create the invitation and e-mail it (a link, or a notice: see the mode)."""
         data = self.validated(InvitationCreateSerializer)
         tenant = getattr(request, "tenant", None)
         invitation = invitations.create(

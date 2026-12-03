@@ -1,0 +1,11 @@
+{% load i18n %}{% autoescape off %}{% if workspace %}{% blocktranslate %}{{ inviter }} invited you to join the {{ workspace }} workspace on {{ app_name }}.{% endblocktranslate %}{% else %}{% blocktranslate %}{{ inviter }} invited you to join a workspace on {{ app_name }}.{% endblocktranslate %}{% endif %}
+{% blocktranslate %}Role: {{ role }}.{% endblocktranslate %}
+
+{% blocktranslate count days=days %}The invitation is valid for {{ days }} day.{% plural %}The invitation is valid for {{ days }} days.{% endblocktranslate %}
+{% translate "To accept it, sign in with this e-mail address on the sign-in page. We will send you a code there, and on your first access you create your password." %}
+{{ url }}
+
+{% translate "This e-mail does not sign you in and holds no code: never share a code you receive." %}
+{% translate "If you were not expecting this invitation, you can ignore this e-mail." %}
+
+{{ app_name }}{% endautoescape %}

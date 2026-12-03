@@ -8,6 +8,7 @@ from tripaulx.accounts.api.openapi import errors
 
 from .serializers import (
     CentralCodeSerializer,
+    CentralInvitationAcceptSerializer,
     CentralOpenedResponse,
     CentralPasskeyOptionsResponse,
     CentralStartResponse,
@@ -103,4 +104,22 @@ STAFF_ENTER = _schema(
     WorkspaceSerializer,
     EntryPassResponse,
     {400: ("invalid", "no_support_account"), **STAFF},
+)
+INVITATION_ACCEPT = _schema(
+    CentralInvitationAcceptSerializer,
+    CentralWorkspacesResponse,
+    {
+        400: ("invalid", "password_rejected", "invitation_invalid"),
+        401: ("session_expired",),
+        403: ("code_required",),
+        404: ("not_found",),
+        429: ("locked", "throttled"),
+    },
+    parameters=[SESSION_HEADER],
+    description=(
+        "Informative invitations only (`INVITATION_MODE`; 404 otherwise). "
+        "Creates the account of an invitation entry of the list and leaves the "
+        "workspace unlocked: call `enter/` next. Send the fields of "
+        "`invitation_fields` (auth config) in the same body."
+    ),
 )

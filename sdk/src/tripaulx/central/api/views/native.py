@@ -21,6 +21,7 @@ from ..serializers.native import (
     NativeDeviceSerializer,
 )
 from .enter import EnterView
+from .invitations import InvitationAcceptView
 from .login import CodeView, ForgetDeviceView, StartView
 from .workspaces import EntryPassView, ForgetView, PasswordView, WorkspacesView
 
@@ -49,6 +50,7 @@ NativeCodeView = _central(
 NativeWorkspacesView = _central(WorkspacesView)
 NativePasswordView = _central(PasswordView)
 NativeEntryPassView = _central(EntryPassView)
+NativeInvitationAcceptView = _central(InvitationAcceptView)
 NativeForgetView = _central(ForgetView)
 NativeForgetDeviceView = _central(
     ForgetDeviceView, session=False, native_request=NativeDeviceSerializer

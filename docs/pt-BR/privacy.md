@@ -191,6 +191,7 @@ de deploy do template tem a linha de cron); a task
 | Dispositivos confiáveis expirados, desligados ou removidos | `TRUSTED_DEVICE_RETENTION_DAYS` | 30 | apagados |
 | Sessões revogadas, além da idade máxima ou expiradas por falta de uso | `SESSION_RETENTION_DAYS` | 30 | apagadas (`accounts.auth_sessions`) |
 | Convites aceitos, revogados ou expirados | `INVITATION_RETENTION_DAYS` | 90 | apagados |
+| Pistas de convite pendente do login central (só o índice global do e-mail) | — | na expiração (somem na hora ao aceitar, revogar ou substituir) | apagadas (`central.invitations`) |
 | Endereços externos de aviso nunca confirmados | `BACKLOG_PENDING_NOTICE_RETENTION_DAYS` | 30 | apagados |
 | IP de um evento de auditoria | `AUDIT_IP_RETENTION_DAYS` | 180 | esvaziado; o evento fica |
 | E-mail do autor e detalhe de um evento de auditoria | `AUDIT_ACTOR_RETENTION_DAYS` | 0 (mantém) | esvaziados; o índice do autor fica, então a trilha continua atribuível a um endereço exato sem mostrá-lo |

@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-02 21:03-0600\n"
+"POT-Creation-Date: 2026-12-03 10:03-0600\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: Portuguese (Brazil)\n"
@@ -31,20 +31,20 @@ msgid "Central login"
 msgstr "Login central"
 
 #: models/central_code.py:26 models/central_device.py:31
-#: models/central_session.py:34 models/email_proof.py:31
+#: models/central_session.py:42 models/email_proof.py:31
 #: models/entry_pass.py:72
 msgid "e-mail"
 msgstr "e-mail"
 
 #: models/central_code.py:30 models/central_device.py:35
-#: models/central_session.py:38 models/email_proof.py:35
+#: models/central_session.py:46 models/email_proof.py:35
 #: models/entry_pass.py:76
 msgid "No longer written: only the index is kept."
 msgstr "Não é mais gravado: só o índice é mantido."
 
 #: models/central_code.py:33 models/central_device.py:38
-#: models/central_session.py:41 models/email_proof.py:38
-#: models/entry_pass.py:79
+#: models/central_session.py:49 models/email_proof.py:38
+#: models/entry_pass.py:79 models/pending_invitation.py:32
 msgid "e-mail index"
 msgstr "índice do e-mail"
 
@@ -57,12 +57,14 @@ msgid "wrong attempts"
 msgstr "tentativas erradas"
 
 #: models/central_code.py:44 models/central_device.py:49
-#: models/central_session.py:53 models/entry_pass.py:108
+#: models/central_session.py:71 models/entry_pass.py:108
+#: models/pending_invitation.py:38
 msgid "created at"
 msgstr "criado em"
 
 #: models/central_code.py:46 models/central_device.py:50
-#: models/central_session.py:54 models/entry_pass.py:109
+#: models/central_session.py:72 models/entry_pass.py:109
+#: models/pending_invitation.py:37
 msgid "expires at"
 msgstr "expira em"
 
@@ -78,12 +80,12 @@ msgstr "código do login central"
 msgid "central login codes"
 msgstr "códigos do login central"
 
-#: models/central_device.py:45 models/central_session.py:49
+#: models/central_device.py:45 models/central_session.py:67
 #: models/entry_pass.py:107
 msgid "issued from"
 msgstr "emitido de"
 
-#: models/central_device.py:47 models/central_session.py:51
+#: models/central_device.py:47 models/central_session.py:69
 msgid "user agent"
 msgstr "navegador"
 
@@ -99,15 +101,31 @@ msgstr "navegador confiável"
 msgid "trusted browsers"
 msgstr "navegadores confiáveis"
 
-#: models/central_session.py:48
+#: models/central_session.py:37
+msgid "e-mail code"
+msgstr "código por e-mail"
+
+#: models/central_session.py:38
+msgid "trusted device"
+msgstr "dispositivo confiável"
+
+#: models/central_session.py:56
 msgid "unlocked workspaces"
 msgstr "workspaces destravados"
 
-#: models/central_session.py:57
+#: models/central_session.py:60
+msgid "opened by"
+msgstr "aberta por"
+
+#: models/central_session.py:65
+msgid "A code typed in this session, or a trusted device."
+msgstr "Um código digitado nesta sessão, ou um dispositivo confiável."
+
+#: models/central_session.py:75
 msgid "central session"
 msgstr "sessão central"
 
-#: models/central_session.py:58
+#: models/central_session.py:76
 msgid "central sessions"
 msgstr "sessões centrais"
 
@@ -119,7 +137,7 @@ msgstr "tipo de cliente"
 msgid "installation"
 msgstr "instalação"
 
-#: models/email_proof.py:24
+#: models/email_proof.py:24 models/pending_invitation.py:25
 msgid "workspace schema"
 msgstr "schema do workspace"
 
@@ -211,7 +229,27 @@ msgstr "passe de entrada"
 msgid "entry passes"
 msgstr "passes de entrada"
 
-#: services/challenge.py:85 services/flow.py:52
+#: models/pending_invitation.py:27
+msgid "invitation id"
+msgstr "id do convite"
+
+#: models/pending_invitation.py:29
+msgid "Primary key of the invitation inside that workspace schema."
+msgstr "Chave primária do convite dentro do schema daquele workspace."
+
+#: models/pending_invitation.py:35
+msgid "Global blind index of the invited address."
+msgstr "Índice cego global do endereço convidado."
+
+#: models/pending_invitation.py:41
+msgid "pending invitation"
+msgstr "convite pendente"
+
+#: models/pending_invitation.py:42
+msgid "pending invitations"
+msgstr "convites pendentes"
+
+#: services/challenge.py:85 services/flow.py:55
 msgid "Too many codes requested. Try again later."
 msgstr "Muitos códigos pedidos. Tente de novo mais tarde."
 
@@ -223,25 +261,33 @@ msgstr "Código inválido ou expirado."
 msgid "Too many attempts. Request a new code."
 msgstr "Muitas tentativas. Peça um código novo."
 
-#: services/errors.py:54
+#: services/errors.py:64
 msgid "Could not complete the sign-in. Sign in again."
 msgstr "Não foi possível concluir a entrada. Entre de novo."
 
-#: services/flow.py:89
+#: services/flow.py:102
 msgid "Too many attempts. Wait a few minutes and try again."
 msgstr "Muitas tentativas. Aguarde alguns minutos e tente de novo."
 
-#: services/flow.py:103
+#: services/flow.py:116
 msgid "Incorrect password."
 msgstr "Senha incorreta."
 
-#: services/flow.py:128
+#: services/flow.py:141
 msgid "The passkey could not be verified."
 msgstr "Não foi possível confirmar a passkey."
 
-#: services/flow.py:141
+#: services/flow.py:154
 msgid "Type the password of this workspace."
 msgstr "Digite a senha deste workspace."
+
+#: services/invitation_accept.py:40
+msgid "This invitation is no longer valid."
+msgstr "Este convite não é mais válido."
+
+#: services/invitation_accept.py:62
+msgid "Confirm your e-mail with a new code to accept this invitation."
+msgstr "Confirme o seu e-mail com um novo código para aceitar este convite."
 
 #: services/mailer.py:26 templates/tripaulx/mail/central_code.html:2
 #: templates/tripaulx/mail/central_code.html:3
@@ -252,7 +298,7 @@ msgstr "Seu código de acesso"
 msgid "This workspace cannot be unlocked with a passkey here."
 msgstr "Este workspace não pode ser destravado com passkey aqui."
 
-#: services/sessions.py:98
+#: services/sessions.py:102
 msgid "Your session expired. Sign in again."
 msgstr "Sua sessão expirou. Entre de novo."
 

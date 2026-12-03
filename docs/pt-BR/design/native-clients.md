@@ -888,4 +888,6 @@ nativos aos URLconfs; `CORS_URLS_REGEX` exclui `/api/native/`; ligar
 - `core/throttling.py`: throttles autenticados usam `request.user.pk` como chave, que se
   repete em todo schema, então o "usuário 1" de todo workspace divide um balde.
   Proposta: identidade `<schema>:<pk>`. Mudança pequena e separada.
+  **Corrigido** depois da 0.11.0: clientes autenticados usam a chave
+  `<schema>:<id do usuário>` (`core.throttling.user_ident`).
 - A colisão da chave do desafio de registro é corrigida junto com a 5a (§6.1).

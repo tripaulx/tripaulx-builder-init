@@ -10,11 +10,13 @@ import type { WorkspaceSession } from "./workspace";
  * - `code`: ask for the code that was e-mailed.
  * - `workspaces`: pick a workspace.
  * - `unlock`: type the password of the selected workspace (or use a passkey).
+ * - `invitation`: the selected entry is an invitation: full name, a new
+ *   password (twice) and the configured fields, then `acceptInvitation`.
  * - `entering`: trading the entry pass for the workspace's tokens.
  * - `mfa`: the workspace still asks for its authenticator code.
  * - `done`: signed in; `session` holds the workspace session.
  */
-export type LoginStep = "email" | "code" | "workspaces" | "unlock" | "entering" | "mfa" | "done";
+export type LoginStep = "email" | "code" | "workspaces" | "unlock" | "invitation" | "entering" | "mfa" | "done";
 
 export interface LoginState {
   step: LoginStep;
@@ -75,7 +77,7 @@ export function failurePatch(error: unknown, now: number, defaultLockSeconds = 6
 export function backPatch(step: LoginStep): Partial<LoginState> | null {
   const base = { error: null, passkeyError: null, lockedUntil: undefined };
   if (step === "code") return { ...base, step: "email", resendAt: null };
-  if (step === "unlock" || step === "mfa") {
+  if (step === "unlock" || step === "invitation" || step === "mfa") {
     return { ...base, step: "workspaces", selected: null, mfa: null, session: null };
   }
   if (step === "workspaces") return { ...base, step: "email" };

@@ -48,7 +48,9 @@ class StartView(CentralAPIView):
     def post(self, request: Request) -> Response:
         """Open the challenge, or the session of a trusted browser."""
         data = self.validated(StartSerializer)
-        device_token = devices.from_request(request, data["device_token"])
+        device_token = ""
+        if not data["require_code"]:
+            device_token = devices.from_request(request, data["device_token"])
         started = flow.start(request, data["email"], device_token)
         if not isinstance(started, challenge.Started):
             body = {**opened(request, *started), "trusted_device": True}

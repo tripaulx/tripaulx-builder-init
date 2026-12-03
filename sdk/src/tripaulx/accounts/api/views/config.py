@@ -18,7 +18,7 @@ from tripaulx.tenants.services.domains import (
 )
 
 from ...conf import app_settings
-from ...services import profiles, registration, verification
+from ...services import invitations, profiles, registration, verification
 from .. import openapi
 from .base import AccountsAPIView
 
@@ -48,6 +48,16 @@ class AuthConfigView(AccountsAPIView):
                 "registration_enabled": registration.enabled(),
                 "registration_profiles": _profiles(),
                 "registration_fields": profiles.accepted_fields()[1],
+                # Informative invitations are accepted in the central login,
+                # which asks the name, the password and these fields.
+                "invitation_mode": invitations.mode(),
+                "invitation_fields": dict(
+                    zip(
+                        ("required", "optional"),
+                        invitations.field_names(),
+                        strict=True,
+                    )
+                ),
                 "email_verification_required": verification.required(),
                 "email_available": email_available(),
                 "mfa_policy": app_settings.MFA_POLICY,

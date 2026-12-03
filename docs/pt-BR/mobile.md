@@ -113,10 +113,11 @@ rotas `auth/` no host do app. As rotas centrais ficam no host do app:
 | DELETE | `auth/sessions/{id}/` | bearer | 204 ("sair deste dispositivo") |
 | POST | `auth/sessions/revoke-others/` | bearer | `{revoked, legacy_remaining}` |
 | POST | `auth/enter/` | `{entry_pass}` | `NativeSession`, ou `MfaChallenge` (aplicativo autenticador) |
-| POST | `central/start/` | `{email, device_token?}` | `{ticket, expires_in, resend_in}`, ou a sessão aberta (como em `central/code/`) |
+| POST | `central/start/` | `{email, device_token?, require_code?}` | `{ticket, expires_in, resend_in}`, ou a sessão aberta (como em `central/code/`) |
 | POST | `central/code/` | `{ticket, code, trust_device?}` | `{session, expires_in, workspaces}` (+ `device_token`) |
 | GET | `central/workspaces/` | `X-Central-Session` | `{workspaces}` |
 | POST | `central/password/` | `X-Central-Session`, `{workspace, password}` | `{workspaces}` |
+| POST | `central/invitations/accept/` | `X-Central-Session`, `{workspace, full_name, password, password_confirm, ...campos}` | `{workspaces}` (convites informativos; 404 no modo link) |
 | POST | `central/enter/` | `X-Central-Session`, `{workspace}` | `{entry_pass, enter_url, expires_in}` |
 | POST | `central/forget/` | `X-Central-Session` | 204 |
 | POST | `central/devices/forget/` | `{device_token}` | 204 |
@@ -125,8 +126,19 @@ Todo o resto (`/api/auth/me/`, `/api/v1/...`, a API do próprio projeto) é rota
 de bearer: o app a chama com o access token, igual à web.
 
 Ainda não nativos (etapa 2): login e cadastro de passkey, desbloquear um
-workspace com passkey, aceitar um convite e o cadastro de workspace. Eles
-precisam de domínios associados e universal links.
+workspace com passkey, aceitar um convite **pelo link do e-mail** e o cadastro
+de workspace. Eles precisam de domínios associados e universal links. Um app
+aceita convites pelo login central quando o projeto usa convites
+informativos (`INVITATION_MODE = "informative"`, veja
+[central](central.md#convites-informativos)): uma entrada de
+`central/workspaces/` com `invitation` é aceita em
+`central/invitations/accept/` com o nome, a nova senha duas vezes e os campos
+de `invitation_fields` (`GET /api/auth/config/`), e depois entra por
+`central/enter/` como sempre. Nenhum link é aberto, então nenhum universal
+link é necessário. Uma sessão central que o app abriu com o token de
+dispositivo confiável responde 403 `code_required` ali: chame
+`central/start/` com `require_code: true` (o token do dispositivo é ignorado
+e um código é enviado por e-mail), depois `central/code/`, e aceite de novo.
 
 ### Respostas
 

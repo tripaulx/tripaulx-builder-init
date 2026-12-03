@@ -5,7 +5,7 @@ from __future__ import annotations
 from typing import Any
 
 from django.conf import settings
-from django.core.checks import CheckMessage, Info, Warning
+from django.core.checks import CheckMessage, Error, Info, Warning
 
 #: Cache backends that live inside one process. (``DummyCache`` caches
 #: nothing, so every request asks the database: slower, never stale.)
@@ -35,3 +35,17 @@ def shared_cache(app_configs: Any = None, **kwargs: Any) -> list[CheckMessage]:
     if app_settings.NATIVE_API_ENABLED:
         return [Warning(MESSAGE, hint=HINT, obj=backend, id="tripaulx.W002")]
     return [Info(MESSAGE, hint=HINT, obj=backend, id="tripaulx.I002")]
+
+
+def invitation_settings(app_configs: Any = None, **kwargs: Any) -> list[CheckMessage]:
+    """Refuse an unknown ``INVITATION_MODE`` or a bad ``INVITATION_FIELDS``.
+
+    A field that grants access (the role, staff flags, the e-mail...) or that
+    the user model does not have is an error: the first access would fail.
+    """
+    from .services.invitations import modes
+
+    return [
+        Error(problem, obj="TRIPAULX", id="tripaulx.E003")
+        for problem in modes.settings_problems()
+    ]

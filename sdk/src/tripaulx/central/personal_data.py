@@ -18,7 +18,14 @@ from tripaulx.vault.services.personal_data.specs import (
 )
 
 from .conf import app_settings
-from .models import CentralCode, CentralDevice, CentralSession, EntryPass
+from .models import (
+    CentralCode,
+    CentralDevice,
+    CentralSession,
+    EntryPass,
+    PendingInvitation,
+)
+from .services.invitation_index import reindex_invitations
 from .services.proof_index import reindex_proofs
 
 INDEX_ONLY = (
@@ -56,11 +63,20 @@ def purge_passes(now: datetime, dry_run: bool) -> int:
     return delete_rows(_expired(EntryPass, now, 1), dry_run)
 
 
+def purge_invitations(now: datetime, dry_run: bool) -> int:
+    """Invitation hints whose invitation expired (the hint has no other use)."""
+    return delete_rows(_expired(PendingInvitation, now, 0), dry_run)
+
+
 PURGES = (
     Purge("central.codes", PUBLIC, purge_codes),
     Purge("central.sessions", PUBLIC, purge_sessions),
     Purge("central.devices", PUBLIC, purge_devices),
     Purge("central.passes", PUBLIC, purge_passes),
+    Purge("central.invitations", PUBLIC, purge_invitations),
 )
 
-REINDEX = (Reindex("tpsdk_central.EmailProof", PUBLIC, reindex_proofs),)
+REINDEX = (
+    Reindex("tpsdk_central.EmailProof", PUBLIC, reindex_proofs),
+    Reindex("tpsdk_central.PendingInvitation", PUBLIC, reindex_invitations),
+)

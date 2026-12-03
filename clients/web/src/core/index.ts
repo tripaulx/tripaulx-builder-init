@@ -40,9 +40,11 @@ export type { PasskeyPrefetch, WebAuthnErrorKind } from "./webauthn";
 export type { FetchLike } from "./http";
 export type {
   AuthConfig,
+  CentralInvitation,
   CentralWorkspace,
   CodeResult,
   EntryPass,
+  InvitationAcceptInput,
   MfaChallenge,
   PasskeyOptionsResult,
   RedeemResult,

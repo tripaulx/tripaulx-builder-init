@@ -96,8 +96,23 @@ app_settings = AppSettings(
         "REGISTRATION_PROFILE_FIELD": "",
         # --- Invitations ---
         "INVITATION_TTL_SECONDS": 7 * DAY,
-        # Link sent by e-mail. ``{origin}`` is the scheme and host of the
-        # request that created the invitation; ``{token}`` the raw token.
+        # How an invitation reaches the person:
+        # - "link": the e-mail carries a single-use link that creates the
+        #   account (``invitations/accept/``);
+        # - "informative": the e-mail only says who invited, where, with which
+        #   role and until when, and names the central login page. No token
+        #   leaves the server: the person proves the e-mail with a code there
+        #   and creates the password (docs: accounts, central).
+        "INVITATION_MODE": "link",
+        # Link mode: link sent by e-mail. ``{origin}`` is the scheme and host
+        # of the request that created the invitation; ``{token}`` the token.
         "INVITATION_ACCEPT_URL": "{origin}/accept-invitation?token={token}",
+        # Informative mode: the central login page named in the e-mail.
+        # ``{origin}`` is the public host (APP_HOST, else BASE_DOMAIN).
+        "INVITATION_ENTRY_URL": "{origin}/",
+        # Informative mode: user-model fields the person fills on first
+        # access besides the name and the password, validated by the model
+        # like REGISTRATION_FIELDS: {"required": (...), "fields": (...)}.
+        "INVITATION_FIELDS": {},
     }
 )

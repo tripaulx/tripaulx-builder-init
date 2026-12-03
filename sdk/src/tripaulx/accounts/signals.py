@@ -12,10 +12,17 @@
   due).
 - ``email_proven``: the person behind ``user`` showed, in the current schema,
   that they read the mailbox of the account's e-mail (``user``, ``via``: the
-  purpose of the code typed, ``invitation``, or ``operator`` when the operator
+  purpose of the code typed, ``invitation`` (a link accepted),
+  ``central_invitation`` (an invitation accepted in the central login, after
+  its e-mail code), or ``operator`` when the operator
   of the server vouched for it with ``create_workspace_admin --email-proven``).
   Otherwise sent only for something that travelled by e-mail; a flag set by an
   administrator of the workspace never sends it.
+- ``invitation_issued``: an invitation was stored in the current schema
+  (``invitation``), inside the transaction that stores it.
+- ``invitation_closed``: a pending invitation of the current schema stopped
+  being pending (``invitation``, ``reason``: ``accepted``, ``revoked`` or
+  ``replaced``), inside the transaction that closes it.
 - ``password_changed``: ``user`` got a new password by reset or by change, in
   the current schema (``user``). Their sessions were already ended.
 - ``member_deactivated`` / ``member_reactivated``: an owner or admin turned a
@@ -34,6 +41,8 @@ user_signed_up = Signal()
 user_registered = Signal()
 user_logged_in_2fa = Signal()
 email_proven = Signal()
+invitation_issued = Signal()
+invitation_closed = Signal()
 password_changed = Signal()
 member_deactivated = Signal()
 member_reactivated = Signal()

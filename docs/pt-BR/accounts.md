@@ -337,7 +337,7 @@ acaba com ele. Não gere tokens direto pelo SimpleJWT: eles não têm sessão e
 passam a ser recusados quando os tokens antigos forem desligados.
 
 **Upgrade sem logout em massa.** Enquanto `SESSION_LEGACY_TOKENS` estiver
-ligado (o padrão nesta versão; desliga na próxima minor), um access token
+ligado (o padrão até a 0.13.0, quando desliga), um access token
 emitido antes das sessões (sem `sid`) vale até expirar, e um refresh token sem
 `sid` é adotado no primeiro refresh: uma sessão nova (método `legacy`) guarda o
 `jti` dele, o token velho entra na blacklist, e uma segunda requisição com ele
@@ -516,6 +516,63 @@ membros ("só um owner concede owner") não muda. Um convite pode levar o
 `full_name` dado por quem convidou; ele nomeia a conta, a menos que a pessoa
 convidada digite um nome ao aceitar.
 
+### Convites informativos
+
+Com o padrão `INVITATION_MODE = "link"`, quem lê a caixa de e-mail convidada
+pode abrir o link e criar a conta: o e-mail é uma chave. Com
+`INVITATION_MODE = "informative"` ele nunca é:
+
+- o e-mail (template `invite_notice`) diz quem convidou, para qual workspace,
+  com qual papel e por quantos dias vale, e indica a página do login central,
+  `INVITATION_ENTRY_URL` (`{origin}` é o host público, `APP_HOST` ou então
+  `BASE_DOMAIN`, com o esquema e a porta da requisição). Sem token, sem link
+  com token, sem código. A linha do convite ainda guarda o sha256 de um token
+  aleatório (a coluna é única e obrigatória), mas esse token nunca é enviado
+  a lugar nenhum, então nada pode ser resgatado com ele;
+- `POST /api/auth/invitations/accept/` responde 403 `invitation_link_disabled`
+  para qualquer token, inclusive links enviados antes da troca de modo;
+- a pessoa vai ao login central, comprova o e-mail com um código lá e vê o
+  convite na lista de workspaces (uma entrada com `invitation`);
+  `POST /api/central/invitations/accept/` recebe o nome completo (obrigatório;
+  o nome digitado por quem convidou é oferecido como preenchimento), a nova
+  senha duas vezes e os campos de `INVITATION_FIELDS`. A conta é criada com o
+  e-mail verificado e o papel do convite, e o login central entra nela. Veja
+  o [login central](central.md#convites-informativos).
+
+Vale para `create` e para `create_for_platform` (o primeiro dono de um
+workspace parceiro).
+
+`INVITATION_FIELDS` lista os campos do model de usuário pedidos nesse primeiro
+acesso, com as mesmas regras do
+[cadastro de conta](#cadastro-de-conta-dentro-de-um-workspace): cada valor é
+validado pelo campo do model, campos que dão acesso (`PROTECTED_FIELDS`: o
+papel, as flags de staff, o e-mail...) nunca são gravados, o que não está na
+lista é ignorado, e um documento (tax id) que outra conta do workspace já tem
+responde `field: "tax_id"`, "Este valor já está em uso.", exatamente como o
+cadastro (então revela o mesmo que o cadastro já revela), e no login central
+cada resposta dessas conta para o bloqueio de desbloqueio, o que limita
+sondagens. Aceitar exige uma sessão central aberta por um código digitado
+para ela, não por um dispositivo confiável (`code_required`). Os campos cifrados
+do usuário base são os esperados:
+
+```python
+TRIPAULX = {
+    "INVITATION_MODE": "informative",
+    "INVITATION_ENTRY_URL": "{origin}/sign-in",
+    "INVITATION_FIELDS": {
+        "required": ("tax_id",),
+        "fields": ("display_name", "birth_date"),
+    },
+}
+```
+
+`GET /api/auth/config/` informa aos front ends `invitation_mode` e
+`invitation_fields` (`{required, optional}`). Um system check
+(`tripaulx.E003`) recusa um modo desconhecido e um campo protegido ou
+inexistente. Os sinais `invitation_issued` e `invitation_closed` (`reason`:
+`accepted`, `revoked`, `replaced`) são enviados dentro da transação que grava
+ou encerra um convite; o login central mantém o seu índice com eles.
+
 ## Resumo dos endpoints
 
 | Método | Caminho (`/api/auth/` salvo indicação) | Autenticação |
@@ -543,7 +600,7 @@ convidada digite um nome ao aceitar.
 | GET / PATCH, DELETE | `passkey/credentials/`, `passkey/credentials/<id>/` | JWT |
 | POST | `passkey/password-login/` | JWT |
 | POST | `passkey/login/begin/`, `passkey/login/complete/` | anônimo |
-| POST | `invitations/accept/` | anônimo |
+| POST | `invitations/accept/` (modo link; 403 `invitation_link_disabled` no modo informativo) | anônimo |
 | GET / GET, PATCH, DELETE / POST | `/api/workspace/members/`, `.../<id>/`, `.../<id>/reactivate/` | owner/admin |
 | GET, POST / DELETE | `/api/workspace/invitations/`, `.../<id>/` | owner/admin |
 
@@ -567,7 +624,7 @@ convidada digite um nome ao aceitar.
 | `SESSION_REUSE_GRACE_SECONDS` | `{"web": 30, "native": 60}` | Janela em que o refresh token anterior ainda recebe o par atual |
 | `SESSION_STATE_CACHE_SECONDS` | `60` | Quanto tempo uma requisição confia no estado em cache da sessão |
 | `SESSION_RETENTION_DAYS` | `30` | Dias que uma sessão encerrada fica guardada até o `purge_personal_data` apagá-la |
-| `SESSION_LEGACY_TOKENS` | `True` | Aceita tokens emitidos antes das sessões (sem `sid`); desliga na próxima minor |
+| `SESSION_LEGACY_TOKENS` | `True` | Aceita tokens emitidos antes das sessões (sem `sid`); desliga na 0.13.0 |
 | `NATIVE_API_ENABLED` | `False` | As rotas nativas (`/api/native/v1/`) respondem; desligado: 404 |
 | `SESSION_NATIVE_ACCESS_SECONDS` | `900` | Vida de um access token nativo |
 | `SESSION_NATIVE_IDLE_SECONDS` | 30 dias | Uma sessão nativa sem uso por esse tempo acaba |
@@ -586,7 +643,10 @@ convidada digite um nome ao aceitar.
 | `REGISTRATION_FIELDS` | `()` | Campos do model de usuário aceitos em todo perfil |
 | `REGISTRATION_PROFILE_FIELD` | `""` | Campo do model de usuário que guarda a chave do perfil |
 | `INVITATION_TTL_SECONDS` | 7 dias | Validade de um convite |
-| `INVITATION_ACCEPT_URL` | `"{origin}/accept-invitation?token={token}"` | Link no e-mail de convite |
+| `INVITATION_MODE` | `"link"` | `link`: o e-mail leva um link de uso único; `informative`: só indica a página do login central (sem token) |
+| `INVITATION_ACCEPT_URL` | `"{origin}/accept-invitation?token={token}"` | Link no e-mail de convite (modo link) |
+| `INVITATION_ENTRY_URL` | `"{origin}/"` | Página do login central indicada no e-mail (modo informativo); `{origin}` é o host público |
+| `INVITATION_FIELDS` | `{}` | Modo informativo: campos do model de usuário pedidos no primeiro acesso, `{"required": (...), "fields": (...)}` |
 | `INVITATION_RETENTION_DAYS` | `90` | Dias que um convite aceito, revogado ou expirado fica guardado até o `purge_personal_data` apagá-lo |
 
 Escopos de throttle (`rest_framework()`): `anon` 100/hora, `user` 1000/hora,
@@ -600,8 +660,8 @@ trocar um:
 ## E-mail
 
 Os templates ficam em `templates/tripaulx/mail/`: `base.html`, `code_base.*`,
-`email_verify.*`, `login_2fa.*`, `password_reset.*` e `invite.*` (`.html` e
-`.txt`). O projeto sobrescreve qualquer um criando o mesmo caminho na própria
+`email_verify.*`, `login_2fa.*`, `password_reset.*`, `invite.*` e
+`invite_notice.*` (o convite informativo) (`.html` e `.txt`). O projeto sobrescreve qualquer um criando o mesmo caminho na própria
 pasta `templates/`. O contexto traz `app_name` e `logo_url`.
 
 O backend do Mailgun lê a configuração do singleton `MailgunConfig` (admin do

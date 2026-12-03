@@ -19,6 +19,11 @@ urlpatterns = [
     path("code/", views.NativeCodeView.as_view(), name="code"),
     path("workspaces/", views.NativeWorkspacesView.as_view(), name="workspaces"),
     path("password/", views.NativePasswordView.as_view(), name="password"),
+    path(
+        "invitations/accept/",
+        views.NativeInvitationAcceptView.as_view(),
+        name="invitation-accept",
+    ),
     path("enter/", views.NativeEntryPassView.as_view(), name="enter"),
     path("forget/", views.NativeForgetView.as_view(), name="forget"),
     path(

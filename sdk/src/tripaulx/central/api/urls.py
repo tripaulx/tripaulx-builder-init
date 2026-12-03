@@ -26,6 +26,11 @@ urlpatterns = [
         views.PasskeyVerifyView.as_view(),
         name="passkey-verify",
     ),
+    path(
+        "invitations/accept/",
+        views.InvitationAcceptView.as_view(),
+        name="invitation-accept",
+    ),
     path("enter/", views.EntryPassView.as_view(), name="enter"),
     path("forget/", views.ForgetView.as_view(), name="forget"),
     path("devices/forget/", views.ForgetDeviceView.as_view(), name="forget-device"),

@@ -333,7 +333,7 @@ session ends with it. Do not mint tokens with SimpleJWT directly: they carry
 no session and are refused once legacy tokens are off.
 
 **Upgrade without a mass logout.** While `SESSION_LEGACY_TOKENS` is on (the
-default in this release; it turns off in the next minor), an access token
+default until 0.13.0, when it turns off), an access token
 issued before sessions (no `sid`) is accepted until it expires, and a refresh
 token without `sid` is adopted on its first refresh: a new session
 (method `legacy`) remembers its `jti`, the old token is blacklisted, and a
@@ -507,6 +507,62 @@ owner" rule of the members is unchanged. An invitation may carry the
 `full_name` given by whoever invited; it names the account unless the invitee
 types a name when accepting.
 
+### Informative invitations
+
+With the default `INVITATION_MODE = "link"`, whoever reads the invited mailbox
+can open the link and create the account: the e-mail is a key. With
+`INVITATION_MODE = "informative"` it never is:
+
+- the e-mail (template `invite_notice`) says who invited, to which workspace,
+  with which role and for how many days, and names the central login page,
+  `INVITATION_ENTRY_URL` (`{origin}` is the public host, `APP_HOST` or else
+  `BASE_DOMAIN`, with the scheme and port of the request). No token, no link
+  with a token, no code. The invitation row still stores the sha256 of a
+  random token (the column is unique and required), but that token is never
+  sent anywhere, so nothing can be redeemed with it;
+- `POST /api/auth/invitations/accept/` answers 403 `invitation_link_disabled`
+  for any token, including links e-mailed before the switch;
+- the person goes to the central login, proves the e-mail with a code there,
+  and sees the invitation in the workspace list (an entry with `invitation`);
+  `POST /api/central/invitations/accept/` takes the full name (required; the
+  name typed by whoever invited is offered as a prefill), the new password
+  twice and the fields of `INVITATION_FIELDS`. The account is created with a
+  verified e-mail and the invited role, and the central login enters it. See
+  [central login](central.md#informative-invitations).
+
+It applies to both `create` and `create_for_platform` (the first owner of a
+partner workspace).
+
+`INVITATION_FIELDS` names the user-model fields asked on that first access,
+with the same rules as [registration](#registration-inside-a-workspace): each
+value is validated by the model field, fields that grant access
+(`PROTECTED_FIELDS`: the role, staff flags, the e-mail...) are never written,
+anything not listed is ignored, and a tax id another account of the workspace
+holds answers `field: "tax_id"`, "This value is already in use." exactly like
+registration does (so it tells as much as registration already tells), and in
+the central login each such answer counts toward the unlock lockout, which
+bounds probing. Accepting needs a central session opened by a code typed for
+it, not by a trusted device (`code_required`). The
+encrypted fields of the base user are the expected ones:
+
+```python
+TRIPAULX = {
+    "INVITATION_MODE": "informative",
+    "INVITATION_ENTRY_URL": "{origin}/sign-in",
+    "INVITATION_FIELDS": {
+        "required": ("tax_id",),
+        "fields": ("display_name", "birth_date"),
+    },
+}
+```
+
+`GET /api/auth/config/` tells front ends `invitation_mode` and
+`invitation_fields` (`{required, optional}`). A system check
+(`tripaulx.E003`) refuses an unknown mode and a protected or unknown field.
+The signals `invitation_issued` and `invitation_closed` (`reason`:
+`accepted`, `revoked`, `replaced`) are sent inside the transaction that
+stores or closes an invitation; the central login keeps its index with them.
+
 ## Endpoint summary
 
 | Method | Path (`/api/auth/` unless noted) | Auth |
@@ -534,7 +590,7 @@ types a name when accepting.
 | GET / PATCH, DELETE | `passkey/credentials/`, `passkey/credentials/<id>/` | JWT |
 | POST | `passkey/password-login/` | JWT |
 | POST | `passkey/login/begin/`, `passkey/login/complete/` | anonymous |
-| POST | `invitations/accept/` | anonymous |
+| POST | `invitations/accept/` (link mode; 403 `invitation_link_disabled` when informative) | anonymous |
 | GET / GET, PATCH, DELETE / POST | `/api/workspace/members/`, `.../<id>/`, `.../<id>/reactivate/` | owner/admin |
 | GET, POST / DELETE | `/api/workspace/invitations/`, `.../<id>/` | owner/admin |
 
@@ -558,7 +614,7 @@ types a name when accepting.
 | `SESSION_REUSE_GRACE_SECONDS` | `{"web": 30, "native": 60}` | Window in which the previous refresh token still gets the current pair |
 | `SESSION_STATE_CACHE_SECONDS` | `60` | How long a request trusts the cached state of its session |
 | `SESSION_RETENTION_DAYS` | `30` | Days an ended session is kept before `purge_personal_data` deletes it |
-| `SESSION_LEGACY_TOKENS` | `True` | Accept tokens issued before sessions (no `sid`); turns off in the next minor |
+| `SESSION_LEGACY_TOKENS` | `True` | Accept tokens issued before sessions (no `sid`); turns off in 0.13.0 |
 | `NATIVE_API_ENABLED` | `False` | Native routes (`/api/native/v1/`) answer; off: 404 |
 | `SESSION_NATIVE_ACCESS_SECONDS` | `900` | Lifetime of a native access token |
 | `SESSION_NATIVE_IDLE_SECONDS` | 30 days | A native session unused this long ends |
@@ -577,7 +633,10 @@ types a name when accepting.
 | `REGISTRATION_FIELDS` | `()` | User-model fields accepted for every profile |
 | `REGISTRATION_PROFILE_FIELD` | `""` | User-model field that stores the profile key |
 | `INVITATION_TTL_SECONDS` | 7 days | Lifetime of an invitation |
-| `INVITATION_ACCEPT_URL` | `"{origin}/accept-invitation?token={token}"` | Link in the invitation e-mail |
+| `INVITATION_MODE` | `"link"` | `link`: the e-mail carries a single-use link; `informative`: it only names the central login page (no token) |
+| `INVITATION_ACCEPT_URL` | `"{origin}/accept-invitation?token={token}"` | Link in the invitation e-mail (link mode) |
+| `INVITATION_ENTRY_URL` | `"{origin}/"` | Central login page named in the e-mail (informative mode); `{origin}` is the public host |
+| `INVITATION_FIELDS` | `{}` | Informative mode: user-model fields asked on first access, `{"required": (...), "fields": (...)}` |
 | `INVITATION_RETENTION_DAYS` | `90` | Days an accepted, revoked or expired invitation is kept before `purge_personal_data` deletes it |
 
 Throttle scopes (`rest_framework()`): `anon` 100/hour, `user` 1000/hour,
@@ -590,8 +649,8 @@ installation, on every native route). Override one with
 ## E-mail
 
 Templates live in `templates/tripaulx/mail/`: `base.html`, `code_base.*`,
-`email_verify.*`, `login_2fa.*`, `password_reset.*` and `invite.*` (`.html`
-and `.txt`). A project overrides any of them by creating the same path in its
+`email_verify.*`, `login_2fa.*`, `password_reset.*`, `invite.*` and
+`invite_notice.*` (the informative invitation) (`.html` and `.txt`). A project overrides any of them by creating the same path in its
 own `templates/` folder. The context has `app_name` and `logo_url`.
 
 The Mailgun backend reads its configuration from the `MailgunConfig`

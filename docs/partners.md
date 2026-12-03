@@ -70,7 +70,10 @@ path("api/platform/partners/", include("tripaulx.partners.api.urls_platform"))
   member (the CLI names the platform). Accepting the link sets the password
   and records the e-mail proof (`via = invitation`), so the owner is listed at
   the [central login](central.md). The name typed by staff is used unless the
-  owner types their own.
+  owner types their own. With
+  [informative invitations](accounts.md#informative-invitations) the e-mail
+  carries no link: the owner signs in at the central login with the e-mail
+  code and accepts there (`via = central_invitation`).
 - **Resending** issues a new link and a new deadline; the old link stops
   working. Only the invitation the platform issued is resent. Once any owner
   joined it answers `owner_joined`, even if the owners invited someone else

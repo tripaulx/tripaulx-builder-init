@@ -52,6 +52,7 @@ O `tripaulx.settings.apps` instala o app no schema público; rode
 | 3. Lista | `GET /api/central/workspaces/` | `{workspaces}` |
 | 4. Senha | `POST /api/central/password/` `{workspace, password}` | `{workspaces}` |
 | 4. ou passkey | `POST /api/central/passkey/options/` `{workspace}`, depois `POST /api/central/passkey/verify/` `{workspace, credential}` | `{options, expires_in}`, depois `{workspaces}` |
+| 4. ou convite | `POST /api/central/invitations/accept/` `{workspace, full_name, password, password_confirm, ...}` ([convites informativos](#convites-informativos)) | `{workspaces}` |
 | 5. Passe | `POST /api/central/enter/` `{workspace}` | `{entry_pass, enter_url, expires_in}` |
 | 6. Entrada | `POST <enter_url>` `{entry_pass}` | os tokens daquele workspace |
 | Sair | `POST /api/central/forget/` | 204 |
@@ -180,11 +181,86 @@ As regras:
   ninguém descobre se uma conta tem passkey antes de comprovar o e-mail. Um
   workspace fora da lista responde como um sem passkeys.
 
+## Convites informativos
+
+Com `INVITATION_MODE = "informative"` ([accounts](accounts.md#convites-informativos))
+o e-mail do convite não abre nada: ele indica esta página de login. A pessoa
+convidada digita o endereço, comprova-o com o código e encontra o convite na
+lista:
+
+```json
+{"id": "<uuid>", "name": "Acme", "url": "...", "unlocked": false,
+ "passkey": false, "role": "admin",
+ "invitation": {"expires_at": "2027-01-08T12:00:00Z", "full_name": "Ana Souza"}}
+```
+
+`role` é o papel do convite e `invitation.full_name` o nome digitado por quem
+convidou (um preenchimento). Escolher a entrada pede o nome completo
+(obrigatório), uma nova senha duas vezes e os campos de `invitation_fields`
+(de `GET /api/auth/config/`), enviados no nível de cima do corpo:
+
+```
+POST /api/central/invitations/accept/
+X-Central-Session: <session>
+{"workspace": "<uuid>", "full_name": "Ana Souza", "password": "...",
+ "password_confirm": "...", "tax_id": "...", "display_name": "Ana"}
+```
+
+A conta é criada dentro do workspace com o e-mail verificado (o código
+comprovou a caixa) e o papel do convite, o convite é reivindicado na mesma
+transação, a prova é gravada (`email_proven`, `via="central_invitation"`), e a
+resposta é a lista de novo, com o workspace agora uma entrada normal,
+`unlocked`: a etapa 5 (`enter/`) emite o passe.
+
+Como a lista encontra convites: eles vivem no schema de cada workspace,
+cifrados e indexados com a chave e a pimenta do workspace, enquanto a sessão
+central só conhece o índice cego **global** do e-mail. Uma tabela pública,
+`PendingInvitation`, guarda esse índice global com o schema do workspace, o id
+do convite e a validade. Ela é gravada e apagada na mesma transação que cria,
+substitui, revoga ou aceita o convite (sinais `invitation_issued` e
+`invitation_closed`), e só no modo informativo. É uma pista: toda listagem
+confere de novo, dentro do schema, que o convite segue pendente, que o e-mail
+dele ainda é o da sessão, que o e-mail ainda não tem conta ali (um membro
+mantém a entrada normal) e que o workspace está ativo e o schema existe.
+Qualquer outra coisa não lista nada. Linhas expiradas, workspaces inativos e
+workspaces já listados ficam fora da própria consulta,
+`CENTRAL_MAX_WORKSPACES` limita as entradas que passaram nas checagens, e as
+linhas lidas são limitadas (quatro vezes esse limite), então linhas velhas ou
+em excesso não empurram um convite real para fora da lista. Um endereço
+convidado também conta como
+conhecido na etapa 1, então recebe o código mesmo com
+`CENTRAL_UNKNOWN_SENDS_PER_HOUR = 0`.
+
+Regras da etapa:
+
+- Exige a sessão central (cabeçalho ou cookie, como as etapas 3 a 5) e
+  responde 404 no modo link.
+- A sessão precisa ter sido aberta por um **código digitado para ela**. Uma
+  sessão aberta por um [navegador confiável](#navegador-confiável) (sem
+  código) pode listar convites, mas aqui responde 403 `code_required`: a
+  caixa de e-mail é comprovada por um código, nunca só pelo dispositivo. O
+  cliente recomeça com `start/` `{email, require_code: true}`, que ignora o
+  token do dispositivo (corpo ou cookie) e sempre envia um código. Sessões
+  abertas antes desta coluna existir contam como sessões de dispositivo.
+- Divide o bloqueio da senha: recusada com `locked` enquanto bloqueada, e um
+  workspace sem convite para o e-mail conta como uma tentativa errada, assim
+  como um valor único (o documento) que outra conta já tem (a resposta segue
+  a do cadastro). Uma senha fraca ou um campo faltando não contam.
+- Escopo de throttle `central_password`.
+- Um segundo aceite, ou um convite revogado, substituído ou expirado depois
+  de a lista ser lida, responde 400 `invitation_invalid`. Dois aceites no
+  mesmo instante criam uma conta só.
+- As regras de senha são as do workspace (`password_rejected`, `field`); os
+  campos são validados pelo model de usuário (`invalid`, `field`); o que não
+  está em `INVITATION_FIELDS` é ignorado, então papel ou flags de staff não
+  podem ser enviados.
+
 ## Provas
 
 O `tripaulx.accounts` envia o sinal `email_proven` quando um código enviado
 por e-mail é digitado (verificação, código de login, redefinição de senha) e
-quando um convite é aceito. O `tripaulx.central` grava isso numa linha de
+quando um convite é aceito (pelo link, ou no login central depois do código:
+`via="central_invitation"`). O `tripaulx.central` grava isso numa linha de
 `EmailProof`. Uma conta criada por um administrador não tem prova até o dono
 dela digitar um código. A exceção é
 `create_workspace_admin --email-proven` (que o `./start` passa): o operador
@@ -214,7 +290,8 @@ cache compartilhado por todos os processos.
 O `code/` aceita `trust_device: true` e então responde também com
 `device_token` e `device_token_max_age` (30 dias). Mandar esse token no
 `start/` (`{email, device_token}`) pula o código: a resposta já é a sessão
-central, com `trusted_device: true`. Ele substitui **só o código**: uma sessão
+central, com `trusted_device: true` (`require_code: true` ignora o token e
+envia um código mesmo assim). Ele substitui **só o código**: uma sessão
 nova começa com todos os workspaces travados, então a senha (ou uma passkey)
 continua sendo pedida. O token é preso a um e-mail e só o hash é gravado.
 `POST /api/central/devices/forget/` `{device_token}` deixa de confiar no
@@ -244,6 +321,9 @@ para pessoas, `code` é estável e é nele que o cliente decide o que fazer.
 | `passkey_unavailable` | 400 | o workspace não pode ser destravado com passkey aqui |
 | `locked` | 429 | cinco destravamentos falhos: aguarde |
 | `password_required` | 403 | o workspace não está destravado (etapa 5) |
+| `code_required` | 403 | aceitar um convite numa sessão aberta por navegador confiável: recomece com `require_code` |
+| `invitation_invalid` | 400 | o convite acabou (aceito, revogado, substituído, expirado) ou não é deste e-mail |
+| `password_rejected` | 400 | a nova senha de um convite quebra uma regra (`field`) |
 | `pass_refused` | 401 | o passe não pode ser resgatado (etapa 6) |
 
 `locked` e `too_many_codes` trazem também `retry_after` (segundos), repetido
@@ -297,7 +377,7 @@ segura o cookie.
 ## Apps nativos
 
 `/api/native/v1/central/` serve `start/`, `code/`, `workspaces/`, `password/`,
-`enter/`, `forget/` e `devices/forget/` aos apps nativos, nos hosts públicos,
+`invitations/accept/`, `enter/`, `forget/` e `devices/forget/` aos apps nativos, nos hosts públicos,
 com as regras de toda rota nativa ([mobile](mobile.md)): nenhum cookie entra
 ou sai, navegadores são recusados (403 `browser_not_allowed`), o
 `X-Installation-Id` é obrigatório e tudo responde 404 enquanto
@@ -344,9 +424,14 @@ nunca o id. O admin encontra uma linha pelo endereço exato.
 
 - Depois de trocar a pimenta global, rode `reindex_personal_data --global`
   logo após o deploy: as comprovações são encontradas só pelo índice atual, e
-  o comando as refaz a partir da conta a que apontam.
+  o comando as refaz a partir da conta a que apontam. Os convites pendentes
+  são refeitos do mesmo jeito, a partir dos convites pendentes de cada
+  workspace; um schema que não existe no banco é pulado, e um que falha é
+  registrado no log (só o nome do schema e a classe do erro) e pulado sem
+  parar os demais.
 - O `purge_personal_data` apaga códigos, passes, sessões e navegadores
-  confiáveis expirados (`CENTRAL_RETENTION_DAYS`).
+  confiáveis expirados (`CENTRAL_RETENTION_DAYS`), e as pistas de convite cujo
+  convite expirou.
 - As funções de serviço recebem o índice, não o endereço:
   `directory.proven_workspaces(index)`, `sessions.open_session(request, index)`,
   `devices.trust(request, index)` (`central.services.emails.email_index`).

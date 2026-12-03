@@ -74,3 +74,15 @@ def test_central_steps_document_their_session_header(schemas):
     assert any(p["name"] == "X-Central-Session" for p in params)
     names = set(public["components"]["schemas"])
     assert {"CentralCodeRequest", "CodeRequest"} <= names
+
+
+def test_invitation_routes_document_their_codes(schemas):
+    public = schemas["tests.project.urls_public"]
+    accept = _post(public, "/api/central/invitations/accept/")["responses"]
+    assert "`invitation_invalid`" in accept["400"]["description"]
+    assert "`locked`" in accept["429"]["description"] and "404" in accept
+    entry = public["components"]["schemas"]["CentralWorkspace"]["properties"]
+    assert "invitation" in entry
+    workspace = schemas["tests.project.urls"]
+    link = _post(workspace, "/api/auth/invitations/accept/")["responses"]
+    assert "`invitation_link_disabled`" in link["403"]["description"]

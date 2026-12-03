@@ -35,15 +35,19 @@ from .errors import CentralUnauthorized
 HEADER = "X-Central-Session"
 
 
-def open_session(request: HttpRequest, index: str) -> tuple[CentralSession, str]:
+def open_session(
+    request: HttpRequest, index: str, opened_by: str = CentralSession.OpenedBy.DEVICE
+) -> tuple[CentralSession, str]:
     """Start a session for a just-proven e-mail; return it and its token.
 
-    ``index`` is the global blind index of the address (see :mod:`.emails`).
+    ``index`` is the global blind index of the address (see :mod:`.emails`);
+    ``opened_by`` is ``code`` only when a code was typed for this session.
     """
     CentralSession.purge_expired()
     return CentralSession.open(
         ttl=app_settings.CENTRAL_SESSION_SECONDS,
         email_index=index,
+        opened_by=opened_by,
         issued_ip=client_ip(request),
         user_agent=request.META.get("HTTP_USER_AGENT", "")[:255],
         **installations.fields(request),

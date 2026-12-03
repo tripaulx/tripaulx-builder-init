@@ -1,0 +1,17 @@
+{% extends "tripaulx/mail/base.html" %}{% load i18n %}
+{% block title %}{% translate "You have been invited" %}{% endblock %}
+{% block heading %}{% translate "You have been invited" %}{% endblock %}
+{% block intro %}{% if workspace %}{% blocktranslate %}{{ inviter }} invited you to join the {{ workspace }} workspace on {{ app_name }}.{% endblocktranslate %}{% else %}{% blocktranslate %}{{ inviter }} invited you to join a workspace on {{ app_name }}.{% endblocktranslate %}{% endif %} {% blocktranslate %}Role: {{ role }}.{% endblocktranslate %}{% endblock %}
+{% block content %}
+        <tr><td style="padding:24px 40px 0;">
+          <p style="margin:0;font-size:15px;line-height:22px;color:#0f172a;">{% translate "To accept it, sign in with this e-mail address on the sign-in page. We will send you a code there, and on your first access you create your password." %}</p>
+        </td></tr>
+        <tr><td style="padding:14px 40px 0;">
+          <p style="margin:0;font-size:15px;line-height:22px;color:#0f172a;word-break:break-all;"><a href="{{ url }}" style="color:#0f172a;">{{ url }}</a></p>
+        </td></tr>
+        <tr><td style="padding:14px 40px 0;">
+          <p style="margin:0;font-size:13px;color:#64748b;">{% blocktranslate count days=days %}The invitation is valid for {{ days }} day.{% plural %}The invitation is valid for {{ days }} days.{% endblocktranslate %}</p>
+          <p style="margin:8px 0 0;font-size:13px;color:#64748b;">{% translate "This e-mail does not sign you in and holds no code: never share a code you receive." %}</p>
+        </td></tr>
+{% endblock %}
+{% block note %}{% translate "If you were not expecting this invitation, you can ignore this e-mail." %}{% endblock %}

@@ -182,6 +182,7 @@ deployment guide has a cron line); the task
 | Expired, switched off or removed trusted devices | `TRUSTED_DEVICE_RETENTION_DAYS` | 30 | deleted |
 | Sessions revoked, past their maximum age or idle-expired | `SESSION_RETENTION_DAYS` | 30 | deleted (`accounts.auth_sessions`) |
 | Accepted, revoked or expired invitations | `INVITATION_RETENTION_DAYS` | 90 | deleted |
+| Pending-invitation hints of the central login (global e-mail index only) | — | at expiry (removed at once on accept, revoke or replace) | deleted (`central.invitations`) |
 | Outside notice addresses never confirmed | `BACKLOG_PENDING_NOTICE_RETENTION_DAYS` | 30 | deleted |
 | IP of an audit event | `AUDIT_IP_RETENTION_DAYS` | 180 | emptied; the event stays |
 | Actor e-mail and detail of an audit event | `AUDIT_ACTOR_RETENTION_DAYS` | 0 (keep) | emptied; the actor's index stays, so the trail is still attributable to an exact address without showing it |

@@ -1,8 +1,4 @@
-"""Invitations: create, list, revoke and accept (single-use token).
-
-The raw token only travels in the e-mailed link; the database keeps its
-sha256. Accepting creates the user with a verified e-mail (the link proved
-access to the inbox) and the invited role.
+"""Create, list and revoke invitations; e-mail them.
 
 Two ways to invite:
 
@@ -12,6 +8,11 @@ Two ways to invite:
   platform staff or the server operator, who are not users of the workspace
   (e.g. the first owner of a partner workspace). No member is involved, so no
   member rule applies; it is never reachable from a workspace view.
+
+The database keeps the sha256 of a random token. In link mode the raw token
+travels in the e-mailed link; in informative mode it is never sent anywhere
+(the column stays unique and filled, so nothing changes in the schema) and
+the e-mail names the central login page instead (see :mod:`.modes`).
 """
 
 from __future__ import annotations
@@ -27,12 +28,13 @@ from django.db.models import QuerySet
 from django.utils import timezone
 from django.utils.translation import gettext as _
 
-from ..conf import app_settings
-from ..models import Invitation, Role
-from ..models.invitation import FULL_NAME_MAX
-from ..signals import email_proven
-from . import identity, notifications
-from .errors import MembershipError, MembershipForbidden, NotFound
+from ...conf import app_settings
+from ...models import Invitation, Role
+from ...models.invitation import FULL_NAME_MAX
+from ...signals import invitation_closed, invitation_issued
+from .. import notifications
+from ..errors import MembershipError, MembershipForbidden, NotFound
+from . import modes
 
 
 def hash_token(token: str) -> str:
@@ -40,7 +42,7 @@ def hash_token(token: str) -> str:
     return hashlib.sha256((token or "").encode()).hexdigest()
 
 
-def _is_member(email: str) -> bool:
+def is_member(email: str) -> bool:
     """Whether a user with ``email`` already exists in this workspace."""
     return get_user_model().objects.by_email(email).exists()
 
@@ -48,6 +50,38 @@ def _is_member(email: str) -> bool:
 def pending() -> QuerySet[Invitation]:
     """Invitations not accepted nor revoked (expired ones included)."""
     return Invitation.objects.filter(accepted_at__isnull=True)
+
+
+def close(invitation: Invitation, reason: str) -> bool:
+    """Revoke ``invitation`` if still pending (soft delete); say whether it was.
+
+    A conditional update, so an acceptance or a revocation that won a race is
+    never undone or announced twice: ``invitation_closed`` only follows the
+    update that closed it.
+    """
+    now = timezone.now()
+    closed = Invitation.objects.filter(
+        pk=invitation.pk, accepted_at__isnull=True, deleted_at__isnull=True
+    ).update(deleted_at=now, updated_at=now)
+    if closed:
+        invitation.deleted_at = now
+        invitation_closed.send(sender=Invitation, invitation=invitation, reason=reason)
+    return bool(closed)
+
+
+def _mail(invitation: Invitation, token: str, **context: Any) -> None:
+    """E-mail the link (link mode) or the notice (informative mode)."""
+    origin = context.pop("origin")
+    if modes.informative():
+        notifications.send_invitation_notice(
+            invitation.email,
+            url=modes.entry_url(origin),
+            role=invitation.role,
+            **context,
+        )
+        return
+    url = app_settings.INVITATION_ACCEPT_URL.format(origin=origin, token=token)
+    notifications.send_invitation(invitation.email, url=url, **context)
 
 
 def _issue(
@@ -61,33 +95,34 @@ def _issue(
     full_name: str = "",
     on_commit: bool = False,
 ) -> Invitation:
-    """Store the invitation and e-mail its link (``on_commit``: after commit)."""
+    """Store the invitation and e-mail it (``on_commit``: after commit)."""
     if role not in Role.values:
         raise MembershipError(_("Unknown role."))
-    if _is_member(email):
+    if is_member(email):
         raise MembershipError(_("This person is already a member."))
-    for previous in pending().filter(email__iexact=email):
-        previous.delete()
     token = secrets.token_urlsafe(32)
     ttl = int(app_settings.INVITATION_TTL_SECONDS)
-    invitation = Invitation.objects.create(
-        email=email,
-        role=role,
-        full_name=" ".join((full_name or "").split())[:FULL_NAME_MAX],
-        token_hash=hash_token(token),
-        invited_by=invited_by,
-        expires_at=timezone.now() + timedelta(seconds=ttl),
-    )
-    url = app_settings.INVITATION_ACCEPT_URL.format(origin=origin, token=token)
+    with transaction.atomic():
+        for previous in pending().filter(email__iexact=email):
+            close(previous, "replaced")
+        invitation = Invitation.objects.create(
+            email=email,
+            role=role,
+            full_name=" ".join((full_name or "").split())[:FULL_NAME_MAX],
+            token_hash=hash_token(token),
+            invited_by=invited_by,
+            expires_at=timezone.now() + timedelta(seconds=ttl),
+        )
+        invitation_issued.send(sender=Invitation, invitation=invitation)
+    context = {
+        "origin": origin,
+        "inviter": inviter,
+        "workspace": workspace,
+        "days": max(1, ttl // 86400),
+    }
 
     def send() -> None:
-        notifications.send_invitation(
-            email,
-            url=url,
-            inviter=inviter,
-            workspace=workspace,
-            days=max(1, ttl // 86400),
-        )
+        _mail(invitation, token, **context)
 
     if on_commit:
         transaction.on_commit(send, robust=True)
@@ -110,7 +145,7 @@ def create(
     workspace: str,
     full_name: str = "",
 ) -> Invitation:
-    """Invite ``email`` with ``role`` and e-mail the acceptance link.
+    """Invite ``email`` with ``role`` and e-mail the invitation.
 
     ``actor`` is the member who invites. A new invitation replaces the pending
     ones of the same address.
@@ -160,57 +195,5 @@ def create_for_platform(
 def revoke(pk: Any) -> None:
     """Revoke a pending invitation (soft delete)."""
     invitation = pending().filter(pk=pk).first()
-    if invitation is None:
+    if invitation is None or not close(invitation, "revoked"):
         raise NotFound(_("Invitation not found."))
-    invitation.delete()
-
-
-def _names(profile: dict[str, str], fallback: str = "") -> tuple[str, str]:
-    """First and last name from ``full_name``, the separate fields or ``fallback``.
-
-    ``fallback`` is the name given by whoever invited; the invitee's own wins.
-    """
-    if profile.get("full_name"):
-        return identity.split_full_name(profile["full_name"])
-    first = (profile.get("first_name") or "").strip()
-    if not first and fallback:
-        return identity.split_full_name(fallback)
-    return first[:150], (profile.get("last_name") or "").strip()[:150]
-
-
-def accept(
-    token: str, password: str, confirmation: str | None = None, **profile: str
-) -> Any:
-    """Create the invited user.
-
-    ``profile`` may hold ``full_name`` or ``first_name``/``last_name``;
-    ``confirmation`` (the retyped password) is checked when given.
-    """
-    invitation = Invitation.objects.filter(token_hash=hash_token(token)).first()
-    if invitation is None or not invitation.is_pending:
-        raise MembershipError(_("This invitation is invalid or has expired."))
-    if _is_member(invitation.email):
-        raise MembershipError(_("This person is already a member."))
-    first, last = _names(profile, invitation.full_name)
-    identity.check_new_password(
-        password,
-        password if confirmation is None else confirmation,
-        identity.candidate_user(invitation.email, first, last),
-    )
-    with transaction.atomic():
-        claimed = Invitation.objects.filter(
-            pk=invitation.pk, accepted_at__isnull=True
-        ).update(accepted_at=timezone.now())
-        if not claimed:
-            raise MembershipError(_("This invitation is invalid or has expired."))
-        user = get_user_model().objects.create_user(
-            email=invitation.email,
-            password=password,
-            role=invitation.role,
-            email_verified=True,
-            first_name=first,
-            last_name=last,
-        )
-        # The token only exists in the e-mail sent to that address.
-        email_proven.send(sender=type(user), user=user, via="invitation")
-        return user

@@ -102,8 +102,24 @@ class MembershipForbidden(MembershipError):
     code = "forbidden"
 
 
+class InvitationLinkDisabled(MembershipError):
+    """Invitations are informative: no link or token creates an account."""
+
+    status_code = 403
+    code = "invitation_link_disabled"
+
+
 class SignupError(AccountsError):
     """Workspace signup failed validation."""
+
+
+class ValueTaken(SignupError):
+    """A unique personal value (the tax id) belongs to another account.
+
+    Same answer as any :class:`SignupError`; the class lets a caller count
+    it (the central login counts it toward its lockout, so the answer cannot
+    be used to probe who holds a value).
+    """
 
 
 class SessionRevoked(AccountsError):

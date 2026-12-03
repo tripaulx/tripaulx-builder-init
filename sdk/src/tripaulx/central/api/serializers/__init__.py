@@ -2,6 +2,7 @@
 
 from .input import (
     CentralCodeSerializer,
+    CentralInvitationAcceptSerializer,
     CodeSerializer,
     DeviceSerializer,
     EnterSerializer,
@@ -22,6 +23,7 @@ from .output import (
 
 __all__ = [
     "CentralCodeSerializer",
+    "CentralInvitationAcceptSerializer",
     "CentralOpenedResponse",
     "CentralPasskeyOptionsResponse",
     "CentralStartResponse",

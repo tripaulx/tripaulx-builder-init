@@ -69,7 +69,10 @@ path("api/platform/partners/", include("tripaulx.partners.api.urls_platform"))
   comando cita a plataforma). Aceitar o link define a senha e registra a prova
   do e-mail (`via = invitation`), então o dono aparece no
   [login central](central.md). O nome digitado pela equipe vale, a menos que o
-  dono digite o próprio.
+  dono digite o próprio. Com
+  [convites informativos](accounts.md#convites-informativos) o e-mail não
+  leva link: o dono entra no login central com o código do e-mail e aceita
+  lá (`via = central_invitation`).
 - **Reenviar** gera um link e um prazo novos; o link antigo para de
   funcionar. Só o convite emitido pela plataforma é reenviado. Depois que
   qualquer dono entrou a resposta é `owner_joined`, mesmo que os donos tenham

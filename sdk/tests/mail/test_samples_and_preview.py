@@ -17,7 +17,13 @@ from tripaulx.mail.services import (
 )
 from tripaulx.mail.views import preview
 
-SDK_MAILS = ("email_verify", "invite", "login_2fa", "password_reset")
+SDK_MAILS = (
+    "email_verify",
+    "invite",
+    "invite_notice",
+    "login_2fa",
+    "password_reset",
+)
 
 
 def test_every_sdk_mail_has_a_sample_that_renders():

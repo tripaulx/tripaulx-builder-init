@@ -878,5 +878,7 @@ with a shared cache; new env keys.
 
 - `core/throttling.py`: authenticated throttles key by `request.user.pk`, which
   repeats in every schema, so "user 1" of every workspace shares one bucket.
-  Proposed: ident `<schema>:<pk>`. Small, separate change.
+  Proposed: ident `<schema>:<pk>`. Small, separate change. **Fixed** after
+  0.11.0: signed-in clients are keyed by `<schema>:<user id>`
+  (`core.throttling.user_ident`).
 - The registration challenge key collision is fixed with 5a (§6.1).

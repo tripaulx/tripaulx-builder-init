@@ -4,7 +4,7 @@ import { useEffect, useMemo, useSyncExternalStore } from "react";
 
 import type { TripaulxApiError } from "../core/errors";
 import type { LoginStep } from "../core/login-state";
-import type { CentralWorkspace, MfaChallenge } from "../core/types";
+import type { CentralWorkspace, InvitationAcceptInput, MfaChallenge } from "../core/types";
 import type { WebAuthnErrorKind } from "../core/webauthn";
 import type { WorkspaceSession } from "../core/workspace";
 import { useCentralLoginController } from "./provider";
@@ -16,6 +16,8 @@ export interface CentralLoginActions {
   resendCode(): Promise<void>;
   chooseWorkspace(workspaceId: string): Promise<void>;
   unlockWithPassword(password: string): Promise<void>;
+  /** At the `invitation` step: create the account, then enter. */
+  acceptInvitation(input: InvitationAcceptInput): Promise<void>;
   /** Call it directly from the click handler (Safari user gesture). */
   unlockWithPasskey(signal?: AbortSignal): Promise<void>;
   submitMfa(code: string, opts?: { trustDevice?: boolean; deviceLabel?: string }): Promise<void>;
@@ -67,6 +69,7 @@ export function useCentralLogin(options: { restore?: boolean } = {}): CentralLog
       resendCode: controller.resendCode,
       chooseWorkspace: controller.chooseWorkspace,
       unlockWithPassword: controller.unlockWithPassword,
+      acceptInvitation: controller.acceptInvitation,
       unlockWithPasskey: controller.unlockWithPasskey,
       submitMfa: controller.submitMfa,
       back: controller.back,

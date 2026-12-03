@@ -10,7 +10,10 @@ from tripaulx.core.conf import app_settings as core_settings
 from tripaulx.mail.services import send_templated_mail
 
 from ..conf import app_settings
-from ..models import EmailCodePurpose
+from ..models import EmailCodePurpose, Role
+
+#: Template of the informative invitation (no link, no token, no code).
+NOTICE_TEMPLATE = "invite_notice"
 
 
 def _subject(purpose: str) -> str:
@@ -40,6 +43,11 @@ def send_code(user: Any, purpose: str, code: str) -> None:
     )
 
 
+def _inviter(inviter: Any) -> str:
+    """Return the text naming who invites: as given, or a user's e-mail."""
+    return inviter if isinstance(inviter, str) else getattr(inviter, "email", "")
+
+
 def send_invitation(
     email: str, *, url: str, inviter: Any, workspace: str, days: int
 ) -> None:
@@ -50,10 +58,29 @@ def send_invitation(
         to=[email],
         context={
             "url": url,
-            "inviter": inviter
-            if isinstance(inviter, str)
-            else getattr(inviter, "email", ""),
+            "inviter": _inviter(inviter),
             "workspace": workspace,
+            "days": days,
+        },
+    )
+
+
+def send_invitation_notice(
+    email: str, *, url: str, role: str, inviter: Any, workspace: str, days: int
+) -> None:
+    """E-mail an informative invitation: who, where, which role, until when.
+
+    ``url`` is the central login page; nothing in the e-mail opens an account.
+    """
+    send_templated_mail(
+        NOTICE_TEMPLATE,
+        subject=_subject(EmailCodePurpose.INVITE),
+        to=[email],
+        context={
+            "url": url,
+            "inviter": _inviter(inviter),
+            "workspace": workspace,
+            "role": str(Role(role).label) if role in Role.values else role,
             "days": days,
         },
     )

@@ -20,7 +20,7 @@ from django.core.exceptions import (
 from django.utils.translation import gettext as _
 
 from ..conf import app_settings
-from .errors import SignupError
+from .errors import SignupError, ValueTaken
 
 #: Fields registration never writes, whatever the settings say: they grant
 #: access or belong to the login flows.
@@ -60,17 +60,19 @@ def profiles() -> dict[str, dict[str, tuple[str, ...]]]:
     return found
 
 
-def _model_field(name: str) -> Any:
-    """Return the user-model field ``name``; refuse protected or unknown ones."""
+def model_field(name: str) -> Any:
+    """Return the user-model field ``name``; refuse protected or unknown ones.
+
+    Raises:
+        ImproperlyConfigured: the settings name a protected or unknown field.
+    """
     if name in PROTECTED_FIELDS:
-        raise ImproperlyConfigured(
-            f"Registration cannot write the user field {name!r}."
-        )
+        raise ImproperlyConfigured(f"Accounts cannot write the user field {name!r}.")
     try:
         return get_user_model()._meta.get_field(name)
     except FieldDoesNotExist as exc:
         raise ImproperlyConfigured(
-            f"Registration field {name!r} is not a field of the user model."
+            f"Field {name!r} is not a field of the user model."
         ) from exc
 
 
@@ -110,14 +112,14 @@ def _clean_value(name: str, raw: Any) -> Any:
     A personal field with a blind index (e.g. ``tax_id``) is unique per
     schema: a value another account already holds is refused here.
     """
-    field = _model_field(name)
+    field = model_field(name)
     try:
         value = field.clean(raw, None)
     except ValidationError as exc:
         raise SignupError(" ".join(exc.messages), field=name) from exc
     if getattr(field, "index_field_name", None) and value:
         if get_user_model()._default_manager.value_taken(name, value):
-            raise SignupError(_("This value is already in use."), field=name)
+            raise ValueTaken(_("This value is already in use."), field=name)
     return value
 
 
@@ -130,7 +132,23 @@ def clean_extra(profile: str, data: Mapping[str, Any]) -> dict[str, Any]:
     Raises:
         SignupError: a required field is missing or a value is invalid.
     """
-    required, optional = accepted_fields(profile)
+    cleaned = clean_values(*accepted_fields(profile), data)
+    target = app_settings.REGISTRATION_PROFILE_FIELD
+    if target and profile:
+        cleaned[target] = _clean_value(target, profile)
+    return cleaned
+
+
+def clean_values(
+    required: tuple[str, ...], optional: tuple[str, ...], data: Mapping[str, Any]
+) -> dict[str, Any]:
+    """Validate the ``required`` and ``optional`` fields found in ``data``.
+
+    Anything else in ``data`` is ignored. Also used by invitations.
+
+    Raises:
+        SignupError: a required field is missing or a value is invalid.
+    """
     cleaned: dict[str, Any] = {}
     for name in required:
         raw = data.get(name)
@@ -142,7 +160,4 @@ def clean_extra(profile: str, data: Mapping[str, Any]) -> dict[str, Any]:
         if raw is None or (isinstance(raw, str) and not raw.strip()):
             continue
         cleaned[name] = _clean_value(name, raw)
-    target = app_settings.REGISTRATION_PROFILE_FIELD
-    if target and profile:
-        cleaned[target] = _clean_value(target, profile)
     return cleaned

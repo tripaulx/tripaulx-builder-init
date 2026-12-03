@@ -12,6 +12,12 @@ class StartSerializer(serializers.Serializer):
     device_token = serializers.CharField(
         max_length=128, required=False, allow_blank=True, default=""
     )
+    require_code = serializers.BooleanField(
+        required=False,
+        default=False,
+        help_text="Ignore any trusted device: always e-mail a code (after "
+        "`code_required`).",
+    )
 
 
 class CentralCodeSerializer(serializers.Serializer):
@@ -60,3 +66,17 @@ class EnterSerializer(serializers.Serializer):
     """The entry pass minted by the central login."""
 
     entry_pass = serializers.CharField(max_length=128)
+
+
+class CentralInvitationAcceptSerializer(WorkspaceSerializer):
+    """An informative invitation accepted: the name and the new password.
+
+    The fields of ``INVITATION_FIELDS`` (``GET /api/auth/config/``,
+    ``invitation_fields``) travel in the same body; the service validates them
+    with the user model's own fields and ignores anything else.
+    """
+
+    # Blank passes here so the service answers with ``field: "full_name"``.
+    full_name = serializers.CharField(max_length=301, allow_blank=True)
+    password = serializers.CharField(max_length=256, trim_whitespace=False)
+    password_confirm = serializers.CharField(max_length=256, trim_whitespace=False)

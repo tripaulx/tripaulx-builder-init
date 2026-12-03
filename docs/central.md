@@ -52,6 +52,7 @@ Native apps get the same steps under `/api/native/v1/` (see
 | 3. List | `GET /api/central/workspaces/` | `{workspaces}` |
 | 4. Password | `POST /api/central/password/` `{workspace, password}` | `{workspaces}` |
 | 4. or passkey | `POST /api/central/passkey/options/` `{workspace}`, then `POST /api/central/passkey/verify/` `{workspace, credential}` | `{options, expires_in}`, then `{workspaces}` |
+| 4. or invitation | `POST /api/central/invitations/accept/` `{workspace, full_name, password, password_confirm, ...}` ([informative invitations](#informative-invitations)) | `{workspaces}` |
 | 5. Pass | `POST /api/central/enter/` `{workspace}` | `{entry_pass, enter_url, expires_in}` |
 | 6. Entry | `POST <enter_url>` `{entry_pass}` | the tokens of that workspace |
 | Sign out | `POST /api/central/forget/` | 204 |
@@ -180,11 +181,85 @@ The rules:
   nobody learns whether an account has a passkey before proving the e-mail. A
   workspace that is not listed answers like one without passkeys.
 
+## Informative invitations
+
+With `INVITATION_MODE = "informative"` ([accounts](accounts.md#informative-invitations))
+the invitation e-mail opens nothing: it names this login page. The invited
+person types the address, proves it with the code, and finds the invitation
+in the list:
+
+```json
+{"id": "<uuid>", "name": "Acme", "url": "...", "unlocked": false,
+ "passkey": false, "role": "admin",
+ "invitation": {"expires_at": "2027-01-08T12:00:00Z", "full_name": "Ana Souza"}}
+```
+
+`role` is the invited role and `invitation.full_name` the name typed by
+whoever invited (a prefill). Choosing it asks for the full name (required),
+a new password twice and the fields of `invitation_fields` (from
+`GET /api/auth/config/`), sent at the top level of the body:
+
+```
+POST /api/central/invitations/accept/
+X-Central-Session: <session>
+{"workspace": "<uuid>", "full_name": "Ana Souza", "password": "...",
+ "password_confirm": "...", "tax_id": "...", "display_name": "Ana"}
+```
+
+The account is created inside the workspace with a verified e-mail (the code
+proved the mailbox) and the invited role, the invitation is claimed in the
+same transaction, the proof is recorded (`email_proven`,
+`via="central_invitation"`), and the answer is the list again, with the
+workspace now a normal, `unlocked` entry: step 5 (`enter/`) issues its pass.
+
+How the list finds invitations: they live in each workspace schema, encrypted
+and indexed with the workspace's key and pepper, while the central session
+only knows the **global** blind index of the e-mail. A public table,
+`PendingInvitation`, keeps that global index with the workspace schema, the
+invitation id and the expiry. It is written and removed in the same
+transaction that creates, replaces, revokes or accepts the invitation
+(signals `invitation_issued` and `invitation_closed`), and only in
+informative mode. It is a hint: every listing checks again inside the schema
+that the invitation is still pending, that its e-mail still is the session's,
+that the e-mail has no account there yet (a member keeps the normal entry)
+and that the workspace is active and its schema exists. Anything else lists
+nothing. Expired rows, inactive workspaces and workspaces already listed are
+left out by the query, `CENTRAL_MAX_WORKSPACES` caps the entries that passed
+the checks, and the rows read are bounded (four times that cap), so stale or
+flooded rows cannot push a real invitation off the list. An invited address
+also counts as known in step 1, so it gets its
+code even with `CENTRAL_UNKNOWN_SENDS_PER_HOUR = 0`.
+
+Rules of the step:
+
+- It needs the central session (header or cookie, like steps 3 to 5) and
+  answers 404 in link mode.
+- The session must have been opened by a **code typed for it**. A session a
+  [trusted browser](#trusted-browser) opened (no code) may list invitations
+  but answers 403 `code_required` here: the inbox is proven by a code, never
+  by the device alone. The client starts again with
+  `start/` `{email, require_code: true}`, which ignores the device token (body
+  or cookie) and always sends a code. Sessions opened before this column
+  existed count as device sessions.
+- It shares the lockout of the password: refused with `locked` while locked,
+  and a workspace with no invitation for the e-mail counts as a failed
+  unlock, and so does a unique value (the tax id) another account holds (the
+  answer stays the one registration gives). A weak password or a missing
+  field does not count.
+- Throttle scope `central_password`.
+- A second acceptance, or an invitation revoked, replaced or expired after
+  the list was read, answers 400 `invitation_invalid`. Two acceptances at the
+  same moment create one account.
+- Password rules are the workspace's (`password_rejected`, `field`); fields
+  are validated by the user model (`invalid`, `field`); anything not in
+  `INVITATION_FIELDS` is ignored, so the role or staff flags cannot be sent.
+
 ## Proofs
 
 `tripaulx.accounts` sends the `email_proven` signal when an e-mailed code is
 typed (verification, login code, password reset) and when an invitation is
-accepted. `tripaulx.central` stores it as an `EmailProof` row. An account
+accepted (by its link, or in the central login after the code:
+`via="central_invitation"`). `tripaulx.central` stores it as an `EmailProof` row. An account
 created by an administrator has no proof until its owner types a code. The one
 exception is `create_workspace_admin --email-proven` (which `./start` passes):
 the operator of the server vouches for the e-mail and the proof is recorded
@@ -214,7 +289,8 @@ shared by every process.
 `code/` accepts `trust_device: true` and then also answers with
 `device_token` and `device_token_max_age` (30 days). Sending that token in
 `start/` (`{email, device_token}`) skips the code: the answer already is the
-central session, with `trusted_device: true`. It replaces the **code only**: a
+central session, with `trusted_device: true` (`require_code: true` ignores
+the token and sends a code anyway). It replaces the **code only**: a
 new session starts with every workspace locked, so the password (or a
 passkey) is still asked. The token is tied to one e-mail and only its hash is stored.
 `POST /api/central/devices/forget/` `{device_token}` stops trusting the
@@ -244,6 +320,9 @@ message for people, `code` is stable and is what clients branch on.
 | `passkey_unavailable` | 400 | the workspace cannot be unlocked with a passkey here |
 | `locked` | 429 | five failed unlocks: wait |
 | `password_required` | 403 | the workspace is not unlocked (step 5) |
+| `code_required` | 403 | accepting an invitation in a session a trusted browser opened: start again with `require_code` |
+| `invitation_invalid` | 400 | the invitation is gone (accepted, revoked, replaced, expired) or not for this e-mail |
+| `password_rejected` | 400 | the new password of an invitation breaks a rule (`field`) |
 | `pass_refused` | 401 | the pass cannot be redeemed (step 6) |
 
 `locked` and `too_many_codes` also carry `retry_after` (seconds), sent again
@@ -295,7 +374,7 @@ subdomain and by path), or `SameSite=Strict` keeps the cookie away.
 ## Native apps
 
 `/api/native/v1/central/` serves `start/`, `code/`, `workspaces/`, `password/`,
-`enter/`, `forget/` and `devices/forget/` to native apps, on the public hosts,
+`invitations/accept/`, `enter/`, `forget/` and `devices/forget/` to native apps, on the public hosts,
 with the rules of every native route ([mobile](mobile.md)): no cookie in or
 out, browsers refused (403 `browser_not_allowed`), `X-Installation-Id`
 required, 404 while `NATIVE_API_ENABLED` is off.
@@ -340,9 +419,13 @@ kept, never the id. The admin finds a row by the exact address.
 
 - After the global pepper changes, run `reindex_personal_data --global` right
   after the deploy: proofs are matched by the current index only, and the
-  command rebuilds them from the account they point at.
+  command rebuilds them from the account they point at. Pending invitations
+  are rebuilt the same way, from the pending invitations of every workspace;
+  a schema missing from the database is skipped, and one that fails is logged
+  (schema name and error class only) and skipped without stopping the rest.
 - `purge_personal_data` deletes expired codes, passes, sessions and trusted
-  browsers (`CENTRAL_RETENTION_DAYS`).
+  browsers (`CENTRAL_RETENTION_DAYS`), and the invitation hints whose
+  invitation expired.
 - The service functions take the index, not the address:
   `directory.proven_workspaces(index)`, `sessions.open_session(request, index)`,
   `devices.trust(request, index)` (`central.services.emails.email_index`).

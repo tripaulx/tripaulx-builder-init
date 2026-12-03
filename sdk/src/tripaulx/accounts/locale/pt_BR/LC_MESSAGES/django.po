@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-02 21:56-0600\n"
+"POT-Creation-Date: 2026-12-03 10:03-0600\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: Portuguese (Brazil)\n"
@@ -474,7 +474,8 @@ msgstr ""
 msgid "users"
 msgstr "usuários"
 
-#: models/user.py:127 services/profiles.py:120
+#: models/user.py:127 services/invitations/accept.py:69
+#: services/profiles.py:122
 msgid "This value is already in use."
 msgstr "Este valor já está em uso."
 
@@ -488,6 +489,7 @@ msgid "Enter a valid e-mail address."
 msgstr "Informe um endereço de e-mail válido."
 
 #: services/admins.py:47 services/identity.py:84
+#: services/invitations/accept.py:163
 msgid "Enter your full name."
 msgstr "Informe seu nome completo."
 
@@ -512,11 +514,11 @@ msgstr "Muitas tentativas. Solicite um novo código."
 msgid "Invalid code."
 msgstr "Código inválido."
 
-#: services/errors.py:137
+#: services/errors.py:153
 msgid "This route is for native apps; browsers use the web API."
 msgstr "Esta rota é para apps nativos; navegadores usam a API web."
 
-#: services/errors.py:144
+#: services/errors.py:160
 msgid "Send the installation id of the app (X-Installation-Id)."
 msgstr "Envie o id de instalação do app (X-Installation-Id)."
 
@@ -524,25 +526,30 @@ msgstr "Envie o id de instalação do app (X-Installation-Id)."
 msgid "The two passwords do not match."
 msgstr "As duas senhas não conferem."
 
-#: services/invitations.py:66 services/members.py:72
-msgid "Unknown role."
-msgstr "Papel desconhecido."
+#: services/invitations/accept.py:40
+msgid "This invitation is invalid or has expired."
+msgstr "Este convite é inválido ou expirou."
 
-#: services/invitations.py:68 services/invitations.py:193
+#: services/invitations/accept.py:120
+msgid "Invitations are accepted from the sign-in page."
+msgstr "Convites são aceitos pela página de acesso."
+
+#: services/invitations/accept.py:126 services/invitations/accept.py:160
+#: services/invitations/issue.py:102
 msgid "This person is already a member."
 msgstr "Esta pessoa já é membro."
 
-#: services/invitations.py:119 services/members.py:52
+#: services/invitations/issue.py:100 services/members.py:72
+msgid "Unknown role."
+msgstr "Papel desconhecido."
+
+#: services/invitations/issue.py:154 services/members.py:52
 msgid "Only an owner can grant the owner role."
 msgstr "Só um proprietário pode conceder o papel de proprietário."
 
-#: services/invitations.py:164
+#: services/invitations/issue.py:199
 msgid "Invitation not found."
 msgstr "Convite não encontrado."
-
-#: services/invitations.py:191 services/invitations.py:205
-msgid "This invitation is invalid or has expired."
-msgstr "Este convite é inválido ou expirou."
 
 #: services/login/flow.py:62
 msgid "Confirm your e-mail address with the code we sent you."
@@ -576,22 +583,24 @@ msgstr "Só um proprietário pode alterar outro proprietário."
 msgid "The workspace needs at least one owner."
 msgstr "O workspace precisa de pelo menos um proprietário."
 
-#: services/notifications.py:19 templates/tripaulx/mail/email_verify.html:2
+#: services/notifications.py:22 templates/tripaulx/mail/email_verify.html:2
 #: templates/tripaulx/mail/email_verify.html:3
 msgid "Confirm your e-mail"
 msgstr "Confirme seu e-mail"
 
-#: services/notifications.py:20
+#: services/notifications.py:23
 msgid "Your access code"
 msgstr "Seu código de acesso"
 
-#: services/notifications.py:21 templates/tripaulx/mail/password_reset.html:2
+#: services/notifications.py:24 templates/tripaulx/mail/password_reset.html:2
 #: templates/tripaulx/mail/password_reset.html:3
 msgid "Reset your password"
 msgstr "Redefina sua senha"
 
-#: services/notifications.py:22 templates/tripaulx/mail/invite.html:2
+#: services/notifications.py:25 templates/tripaulx/mail/invite.html:2
 #: templates/tripaulx/mail/invite.html:3
+#: templates/tripaulx/mail/invite_notice.html:2
+#: templates/tripaulx/mail/invite_notice.html:3
 msgid "You have been invited"
 msgstr "Você foi convidado"
 
@@ -643,11 +652,11 @@ msgstr "Código inválido ou expirado. Solicite um novo."
 msgid "The current password is incorrect."
 msgstr "A senha atual está incorreta."
 
-#: services/profiles.py:87
+#: services/profiles.py:89
 msgid "Choose the kind of account."
 msgstr "Escolha o tipo de conta."
 
-#: services/profiles.py:138
+#: services/profiles.py:156
 msgid "This field is required."
 msgstr "Este campo é obrigatório."
 
@@ -740,6 +749,8 @@ msgid "Hello,"
 msgstr "Olá,"
 
 #: templates/tripaulx/mail/invite.html:4 templates/tripaulx/mail/invite.txt:1
+#: templates/tripaulx/mail/invite_notice.html:4
+#: templates/tripaulx/mail/invite_notice.txt:1
 #, python-format
 msgid ""
 "%(inviter)s invited you to join the %(workspace)s workspace on %(app_name)s."
@@ -747,6 +758,8 @@ msgstr ""
 "%(inviter)s convidou você para o workspace %(workspace)s em %(app_name)s."
 
 #: templates/tripaulx/mail/invite.html:4 templates/tripaulx/mail/invite.txt:1
+#: templates/tripaulx/mail/invite_notice.html:4
+#: templates/tripaulx/mail/invite_notice.txt:1
 #, python-format
 msgid "%(inviter)s invited you to join a workspace on %(app_name)s."
 msgstr "%(inviter)s convidou você para um workspace em %(app_name)s."
@@ -763,12 +776,46 @@ msgstr[0] "O link expira em %(days)s dia."
 msgstr[1] "O link expira em %(days)s dias."
 
 #: templates/tripaulx/mail/invite.html:13 templates/tripaulx/mail/invite.txt:6
+#: templates/tripaulx/mail/invite_notice.html:17
+#: templates/tripaulx/mail/invite_notice.txt:9
 msgid "If you were not expecting this invitation, you can ignore this e-mail."
 msgstr "Se você não esperava este convite, pode ignorar este e-mail."
 
 #: templates/tripaulx/mail/invite.txt:3
 msgid "Accept the invitation:"
 msgstr "Aceite o convite:"
+
+#: templates/tripaulx/mail/invite_notice.html:4
+#: templates/tripaulx/mail/invite_notice.txt:2
+#, python-format
+msgid "Role: %(role)s."
+msgstr "Papel: %(role)s."
+
+#: templates/tripaulx/mail/invite_notice.html:7
+#: templates/tripaulx/mail/invite_notice.txt:5
+msgid ""
+"To accept it, sign in with this e-mail address on the sign-in page. We will "
+"send you a code there, and on your first access you create your password."
+msgstr ""
+"Para aceitar, entre com este endereço de e-mail na página de acesso. Lá "
+"enviaremos um código e, no primeiro acesso, você cria a sua senha."
+
+#: templates/tripaulx/mail/invite_notice.html:13
+#: templates/tripaulx/mail/invite_notice.txt:4
+#, python-format
+msgid "The invitation is valid for %(days)s day."
+msgid_plural "The invitation is valid for %(days)s days."
+msgstr[0] "O convite vale por %(days)s dia."
+msgstr[1] "O convite vale por %(days)s dias."
+
+#: templates/tripaulx/mail/invite_notice.html:14
+#: templates/tripaulx/mail/invite_notice.txt:8
+msgid ""
+"This e-mail does not sign you in and holds no code: never share a code you "
+"receive."
+msgstr ""
+"Este e-mail não dá acesso e não contém código: nunca compartilhe um código "
+"que receber."
 
 #: templates/tripaulx/mail/login_2fa.html:2
 #: templates/tripaulx/mail/login_2fa.html:3

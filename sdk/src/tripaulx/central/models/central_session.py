@@ -7,7 +7,9 @@ person unlocked with the password or a passkey. ``unlocked`` maps a workspace
 schema to the account that was unlocked (``uid``) and either a fingerprint of
 its password hash (``fp``), so a changed password locks it again, or the
 passkey that unlocked it (``via: "passkey"`` and ``cred``), so removing that
-passkey locks it again.
+passkey locks it again. ``opened_by`` says whether a code was typed to open it
+or a trusted device skipped the code: creating an account (an invitation)
+needs the code.
 """
 
 from __future__ import annotations
@@ -29,6 +31,12 @@ from .entry_pass import hash_token
 class CentralSession(ClientFields):
     """A proven e-mail, valid for a few hours in the client that proved it."""
 
+    class OpenedBy(models.TextChoices):
+        """How the e-mail was proven when the session opened."""
+
+        CODE = "code", _("e-mail code")
+        DEVICE = "device", _("trusted device")
+
     token_hash = models.CharField(max_length=64, unique=True)
     email = models.CharField(
         _("e-mail"),
@@ -46,6 +54,16 @@ class CentralSession(ClientFields):
         db_index=True,
     )
     unlocked = models.JSONField(_("unlocked workspaces"), default=dict, blank=True)
+    # Rows from before this column count as "device" (not a fresh code): the
+    # steps that need a code just typed fail closed for them.
+    opened_by = models.CharField(
+        _("opened by"),
+        max_length=8,
+        choices=OpenedBy.choices,
+        default=OpenedBy.DEVICE,
+        db_default=OpenedBy.DEVICE,
+        help_text=_("A code typed in this session, or a trusted device."),
+    )
     issued_ip = PersonalIPField(_("issued from"), scope="platform")
     user_agent = PersonalTextField(
         _("user agent"), max_length=255, blank=True, scope="platform"

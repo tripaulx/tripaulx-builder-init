@@ -13,6 +13,13 @@ class RegistrationProfileSerializer(serializers.Serializer):
     optional = serializers.ListField(child=serializers.CharField())
 
 
+class InvitationFieldsSerializer(serializers.Serializer):
+    """User-model fields asked when an informative invitation is accepted."""
+
+    required = serializers.ListField(child=serializers.CharField())
+    optional = serializers.ListField(child=serializers.CharField())
+
+
 class AuthConfigResponse(serializers.Serializer):
     """Feature flags of the account flows and how to reach a workspace."""
 
@@ -20,6 +27,8 @@ class AuthConfigResponse(serializers.Serializer):
     registration_enabled = serializers.BooleanField()
     registration_profiles = RegistrationProfileSerializer(many=True)
     registration_fields = serializers.ListField(child=serializers.CharField())
+    invitation_mode = serializers.ChoiceField(choices=["link", "informative"])
+    invitation_fields = InvitationFieldsSerializer()
     email_verification_required = serializers.BooleanField()
     email_available = serializers.BooleanField()
     mfa_policy = serializers.CharField()

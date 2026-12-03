@@ -17,6 +17,7 @@ class AccountsConfig(AppConfig):
         from django.core import checks
 
         from .api import schema  # noqa: F401
-        from .checks import shared_cache
+        from .checks import invitation_settings, shared_cache
 
         checks.register(shared_cache, checks.Tags.caches, deploy=True)
+        checks.register(invitation_settings)

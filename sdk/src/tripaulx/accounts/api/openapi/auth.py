@@ -95,7 +95,11 @@ SIGNUP = _post(
 INVITATION_ACCEPT = _post(
     InvitationAcceptSerializer,
     SessionResponse,
-    {400: ("invalid", "membership_rejected", "password_rejected"), **THROTTLED},
+    {
+        400: ("invalid", "membership_rejected", "password_rejected"),
+        403: ("invitation_link_disabled",),
+        **THROTTLED,
+    },
     status=201,
 )
 PASSWORD_RESET = _post(EmailSerializer, DetailResponse, THROTTLED)

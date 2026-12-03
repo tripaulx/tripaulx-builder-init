@@ -37,11 +37,23 @@ def _invite() -> dict[str, Any]:
     }
 
 
+def _invite_notice() -> dict[str, Any]:
+    """Context of the informative invitation e-mail (no link with a token)."""
+    return {
+        "url": "https://example.com/",
+        "inviter": "ana@example.com",
+        "workspace": "Acme Ltda",
+        "role": "Member",
+        "days": 7,
+    }
+
+
 _samples: dict[str, SampleFactory] = {
     "email_verify": _code,
     "login_2fa": _code,
     "password_reset": _code,
     "invite": _invite,
+    "invite_notice": _invite_notice,
 }
 
 

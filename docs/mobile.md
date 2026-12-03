@@ -111,10 +111,11 @@ routes on the app host. Central routes live on the app host:
 | DELETE | `auth/sessions/{id}/` | bearer | 204 ("sign out this device") |
 | POST | `auth/sessions/revoke-others/` | bearer | `{revoked, legacy_remaining}` |
 | POST | `auth/enter/` | `{entry_pass}` | `NativeSession`, or `MfaChallenge` (authenticator app) |
-| POST | `central/start/` | `{email, device_token?}` | `{ticket, expires_in, resend_in}`, or the open session (as `central/code/`) |
+| POST | `central/start/` | `{email, device_token?, require_code?}` | `{ticket, expires_in, resend_in}`, or the open session (as `central/code/`) |
 | POST | `central/code/` | `{ticket, code, trust_device?}` | `{session, expires_in, workspaces}` (+ `device_token`) |
 | GET | `central/workspaces/` | `X-Central-Session` | `{workspaces}` |
 | POST | `central/password/` | `X-Central-Session`, `{workspace, password}` | `{workspaces}` |
+| POST | `central/invitations/accept/` | `X-Central-Session`, `{workspace, full_name, password, password_confirm, ...fields}` | `{workspaces}` (informative invitations; 404 in link mode) |
 | POST | `central/enter/` | `X-Central-Session`, `{workspace}` | `{entry_pass, enter_url, expires_in}` |
 | POST | `central/forget/` | `X-Central-Session` | 204 |
 | POST | `central/devices/forget/` | `{device_token}` | 204 |
@@ -123,8 +124,19 @@ Everything else (`/api/auth/me/`, `/api/v1/...`, the project's own API) is a
 bearer route: the app calls it with its access token, exactly like the web.
 
 Not native yet (stage 2): passkey login and registration, unlocking a
-workspace with a passkey, accepting an invitation and workspace signup. Those
-need associated domains and universal links.
+workspace with a passkey, accepting an invitation **by its e-mailed link** and
+workspace signup. Those need associated domains and universal links. An app
+accepts invitations through the central login when the project uses
+informative invitations (`INVITATION_MODE = "informative"`, see
+[central](central.md#informative-invitations)): an entry of
+`central/workspaces/` with `invitation` is accepted at
+`central/invitations/accept/` with the name, the new password twice and the
+fields of `invitation_fields` (`GET /api/auth/config/`), then entered with
+`central/enter/` as usual. No link is opened, so no universal link is needed.
+A central session the app opened with its trusted-device token answers 403
+`code_required` there: call `central/start/` with `require_code: true` (the
+device token is ignored, a code is e-mailed), then `central/code/`, and
+accept again.
 
 ### Answers
 

@@ -11,6 +11,7 @@ from tripaulx.central.api.serializers import (
 )
 
 from .helpers import CODE, START, WORKSPACES, CentralTestCase
+from .invitation_helpers import GUEST, InvitationTestCase
 
 
 class CentralContractTests(CentralTestCase):
@@ -29,3 +30,13 @@ class CentralContractTests(CentralTestCase):
         entered = self.redeem(issued.data["entry_pass"])
         assert entered.status_code == 200, entered.data
         assert_documented(EnterResponse, entered.data)
+
+
+class InvitationContractTests(InvitationTestCase):
+    def test_invitation_entry_and_acceptance(self):
+        self.invite()
+        opened = self.prove(GUEST)
+        assert_documented(CentralOpenedResponse, opened)
+        accepted = self.accept(opened["session"])
+        assert accepted.status_code == 200, accepted.data
+        assert_documented(CentralWorkspacesResponse, accepted.data)

@@ -13,6 +13,7 @@ import { type FetchLike, joinUrl, requestJson } from "./http";
 import type {
   CentralWorkspace,
   CodeResult,
+  InvitationAcceptInput,
   EntryPass,
   PasskeyOptionsResult,
   RequestOptionsJSON,
@@ -22,12 +23,15 @@ import type {
 export const CENTRAL_SESSION_HEADER = "X-Central-Session";
 
 export interface CentralApi {
-  start(email: string, opts?: { deviceToken?: string | null }): Promise<StartResult>;
+  /** `requireCode` ignores any trusted device: a code is always sent (after `code_required`). */
+  start(email: string, opts?: { deviceToken?: string | null; requireCode?: boolean }): Promise<StartResult>;
   code(ticket: string, code: string, opts?: { trustDevice?: boolean }): Promise<CodeResult>;
   workspaces(): Promise<CentralWorkspace[]>;
   password(workspaceId: string, password: string): Promise<CentralWorkspace[]>;
   passkeyOptions(workspaceId: string): Promise<PasskeyOptionsResult>;
   passkeyVerify(workspaceId: string, credentialJSON: Record<string, unknown>): Promise<CentralWorkspace[]>;
+  /** Create the account of an invitation entry; it comes back unlocked (then `enter`). */
+  acceptInvitation(workspaceId: string, input: InvitationAcceptInput): Promise<CentralWorkspace[]>;
   enter(workspaceId: string): Promise<EntryPass>;
   forget(): Promise<void>;
   forgetDevice(token: string): Promise<void>;
@@ -42,6 +46,7 @@ interface RawWorkspace {
   unlocked: boolean;
   passkey?: boolean;
   role?: string;
+  invitation?: { expires_at?: string; full_name?: string } | null;
 }
 
 interface RawOpened {
@@ -61,6 +66,9 @@ function toWorkspace(raw: RawWorkspace): CentralWorkspace {
     passkey: raw.passkey === true,
   };
   if (typeof raw.role === "string" && raw.role) found.role = raw.role;
+  if (raw.invitation && typeof raw.invitation === "object") {
+    found.invitation = { expiresAt: String(raw.invitation.expires_at ?? ""), fullName: String(raw.invitation.full_name ?? "") };
+  }
   return found;
 }
 
@@ -99,7 +107,8 @@ export function createCentralApi(config: { baseUrl: string; fetch: FetchLike }):
   return {
     async start(email, opts = {}) {
       const body: Record<string, unknown> = { email };
-      if (opts.deviceToken) body.device_token = opts.deviceToken;
+      if (opts.requireCode) body.require_code = true;
+      else if (opts.deviceToken) body.device_token = opts.deviceToken;
       const answer = await requestJson<RawOpened & { ticket?: string; resend_in?: number }>(
         config.fetch,
         url("start/"),
@@ -153,6 +162,17 @@ export function createCentralApi(config: { baseUrl: string; fetch: FetchLike }):
       return toWorkspaces(
         await withSession("passkey/verify/", { workspace: workspaceId, credential: credentialJSON }),
       );
+    },
+
+    async acceptInvitation(workspaceId, input) {
+      const body = {
+        ...input.fields,
+        workspace: workspaceId,
+        full_name: input.fullName,
+        password: input.password,
+        password_confirm: input.passwordConfirm,
+      };
+      return toWorkspaces(await withSession("invitations/accept/", body));
     },
 
     async enter(workspaceId) {

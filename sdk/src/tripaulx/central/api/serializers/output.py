@@ -18,8 +18,21 @@ from tripaulx.accounts.api.serializers.responses import (
 from tripaulx.accounts.models import Role
 
 
+class CentralInvitationSerializer(serializers.Serializer):
+    """An informative invitation waiting for the e-mail in that workspace."""
+
+    expires_at = serializers.DateTimeField()
+    full_name = serializers.CharField(
+        allow_blank=True, help_text="Name typed by whoever invited (a prefill)."
+    )
+
+
 class CentralWorkspaceSerializer(serializers.Serializer):
-    """A workspace where the e-mail is proven."""
+    """A workspace where the e-mail is proven, or where it is invited.
+
+    An invitation entry carries ``invitation`` (``role`` is the invited one):
+    accept it on ``invitations/accept/``, then enter as usual.
+    """
 
     id = serializers.UUIDField()
     name = serializers.CharField()
@@ -27,6 +40,9 @@ class CentralWorkspaceSerializer(serializers.Serializer):
     unlocked = serializers.BooleanField()
     passkey = serializers.BooleanField(help_text="Can be unlocked with a passkey.")
     role = serializers.ChoiceField(choices=Role.choices)
+    invitation = CentralInvitationSerializer(
+        required=False, help_text="Only on an invitation entry."
+    )
 
 
 class CentralWorkspacesResponse(serializers.Serializer):

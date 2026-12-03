@@ -13,6 +13,29 @@ export interface CentralWorkspace {
   passkey: boolean;
   /** Role of the account there (`owner`, `admin`, `member`), when the server says. */
   role?: string;
+  /**
+   * Set on an informative invitation (no account there yet; `role` is the
+   * invited one). Accept it with `acceptInvitation`, then enter as usual.
+   */
+  invitation?: CentralInvitation;
+}
+
+/** An informative invitation waiting for the e-mail of the central session. */
+export interface CentralInvitation {
+  /** ISO 8601 date-time; the entry leaves the list after it. */
+  expiresAt: string;
+  /** Name typed by whoever invited: a prefill, the person may change it. */
+  fullName: string;
+}
+
+/** What the person types to accept an informative invitation. */
+export interface InvitationAcceptInput {
+  /** Required. Prefill it with `invitation.fullName`. */
+  fullName: string;
+  password: string;
+  passwordConfirm: string;
+  /** Values of `AuthConfig.invitationFields` (user-model field names as keys). */
+  fields?: Record<string, unknown>;
 }
 
 /** Answer of `start` when a code was e-mailed. */
@@ -109,4 +132,8 @@ export interface AuthConfig {
   centralLoginEnabled?: boolean;
   centralSessionCookie?: boolean;
   refreshCookie?: boolean;
+  /** `informative`: invitations are accepted in the central login. Absent on older servers. */
+  invitationMode?: "link" | "informative" | string;
+  /** Fields asked when an informative invitation is accepted, besides name and password. */
+  invitationFields?: { required: string[]; optional: string[] };
 }

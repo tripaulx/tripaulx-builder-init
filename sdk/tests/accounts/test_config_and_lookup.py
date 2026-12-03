@@ -27,6 +27,8 @@ def test_public_config_defaults(public_client):
         "registration_enabled": False,
         "registration_profiles": [],
         "registration_fields": (),
+        "invitation_mode": "link",
+        "invitation_fields": {"required": (), "optional": ()},
         "email_verification_required": True,
         "email_available": True,
         "mfa_policy": "always",

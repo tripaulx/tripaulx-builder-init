@@ -6,7 +6,9 @@ so the views stay thin:
 1. :func:`start` e-mails a code (same answer for any address), or opens
    the session at once for a trusted browser of that address;
 2. :func:`prove` checks the code and opens the central session;
-3. :func:`workspaces` lists where that e-mail is proven;
+3. :func:`workspaces` lists where that e-mail is proven, then the
+   workspaces with an informative invitation for it, which
+   :func:`.invitation_accept.accept` turns into an account (unlocked);
 4. :func:`unlock_workspace` checks the password of one workspace, or
    :func:`passkey_options` and :func:`unlock_with_passkey` check a passkey of
    the account in it (both count toward the same lockout);
@@ -29,6 +31,7 @@ from . import (
     challenge,
     devices,
     directory,
+    invitation_directory,
     limits,
     mailer,
     pass_binding,
@@ -64,11 +67,21 @@ def prove(request: HttpRequest, ticket: str, code: str) -> Opened:
 
     The session keeps the global blind index of the address, never the address.
     """
-    return sessions.open_session(request, challenge.verify(ticket, code))
+    index = challenge.verify(ticket, code)
+    return sessions.open_session(request, index, CentralSession.OpenedBy.CODE)
 
 
 def workspaces(request: HttpRequest, session: CentralSession) -> list[dict[str, Any]]:
-    """Describe the workspaces of the session's e-mail."""
+    """Describe the workspaces of the session's e-mail, then its invitations.
+
+    An invitation (informative mode) is listed only where the e-mail has no
+    account yet; its entry carries ``invitation`` (see
+    :mod:`.invitation_directory`).
+    """
+    links = directory.proven_workspaces(session.email_index)
+    invited = invitation_directory.invited_workspaces(
+        session.email_index, skip={link.schema for link in links}
+    )
     return [
         {
             "id": str(link.workspace.public_id),
@@ -78,12 +91,12 @@ def workspaces(request: HttpRequest, session: CentralSession) -> list[dict[str, 
             "passkey": passkey_unlock.available(request, link),
             "role": directory.role_of(link),
         }
-        for link in directory.proven_workspaces(session.email_index)
-    ]
+        for link in links
+    ] + [invitation_directory.entry(request, item) for item in invited]
 
 
-def _not_locked(session: CentralSession) -> None:
-    """Refuse while the e-mail used up its failed unlocks."""
+def ensure_not_locked(session: CentralSession) -> None:
+    """Refuse while the e-mail used up its failed unlocks (or acceptances)."""
     if limits.password_locked(session.email_index):
         raise CentralLocked(
             _("Too many attempts. Wait a few minutes and try again."),
@@ -96,7 +109,7 @@ def unlock_workspace(session: CentralSession, workspace_id: Any, password: str) 
 
     A workspace that is not on the list fails exactly like a wrong password.
     """
-    _not_locked(session)
+    ensure_not_locked(session)
     link = directory.find(session.email_index, workspace_id)
     if link is None or not unlock.verify_password(session, link, password):
         limits.register_password_failure(session.email_index)
@@ -108,7 +121,7 @@ def passkey_options(
     request: HttpRequest, session: CentralSession, workspace_id: Any
 ) -> dict[str, Any]:
     """Start the passkey ceremony of one workspace (see :mod:`.passkey_unlock`)."""
-    _not_locked(session)
+    ensure_not_locked(session)
     link = directory.find(session.email_index, workspace_id)
     return passkey_unlock.options(request, session, link)
 
@@ -120,7 +133,7 @@ def unlock_with_passkey(
 
     A workspace that is not on the list fails exactly like a bad assertion.
     """
-    _not_locked(session)
+    ensure_not_locked(session)
     link = directory.find(session.email_index, workspace_id)
     if link is None or not passkey_unlock.verify(request, session, link, credential):
         limits.register_password_failure(session.email_index)

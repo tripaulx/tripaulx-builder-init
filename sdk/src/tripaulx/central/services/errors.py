@@ -30,6 +30,16 @@ class PasswordRequired(CentralError):
     code = "password_required"
 
 
+class CodeRequired(CentralError):
+    """The step needs a session opened by a code typed now, not a trusted device.
+
+    The client starts again without the device token (``require_code``).
+    """
+
+    status_code = 403
+    code = "code_required"
+
+
 class CentralLocked(CentralError):
     """Too many attempts; the caller must wait.
 
