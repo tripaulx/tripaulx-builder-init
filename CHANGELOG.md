@@ -6,6 +6,8 @@ project follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.11.0] - 2026-12-03
+
 The native clients design (`docs/design/native-clients.md`), in three stages.
 Stage A: four fixes of the web flows and a stable `code` on every error answer.
 Stage B: one session per signed-in device (`AuthSession`), refresh-token families
