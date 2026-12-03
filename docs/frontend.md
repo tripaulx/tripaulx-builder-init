@@ -103,6 +103,13 @@ kit's [README](../clients/web/README.md) lists the whole API.
   a late 401 of a request sent before cannot bring it back.
 - In cookie mode the trusted-browser token is in its own HttpOnly cookie, so
   no token at all is readable by the page.
+- In cookie mode the entry pass is bound to the browser that asked for it (an
+  HttpOnly nonce cookie, see [central](central.md#the-pass-is-bound-to-the-browser)):
+  a script that grabs a pass cannot redeem it anywhere else. The kit needs
+  nothing for it.
+- The web kit is for browsers. Native iOS/Android apps use their own routes
+  (`/api/native/v1/`), without cookies: see [mobile](mobile.md). Hybrid apps
+  (WebViews, Capacitor) are browsers and use the web kit.
 - When the open workspace session ends (refresh refused, logged out), the
   central login leaves `done` and goes back to `workspaces`.
 
@@ -112,4 +119,5 @@ The kit throws `TripaulxApiError {status, code, detail, retryAfter, fields}`.
 Screens branch on `code` (see [central](central.md#errors) and
 [accounts](accounts.md#errors)) and show `detail`, already translated by the
 server. Lockouts (`429`/`423`) carry `retryAfter`; the login state turns it
-into `lockedUntil`.
+into `lockedUntil`. `fields` reads the server's `fields` map, so a form field
+named `code` keeps its messages.

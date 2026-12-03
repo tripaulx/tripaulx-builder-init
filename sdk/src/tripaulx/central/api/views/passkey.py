@@ -4,14 +4,13 @@ from __future__ import annotations
 
 import json
 
-from drf_spectacular.types import OpenApiTypes
-from drf_spectacular.utils import extend_schema
 from rest_framework.request import Request
 from rest_framework.response import Response
 
 from tripaulx.accounts.conf import app_settings as accounts_settings
 
 from ...services import flow, sessions
+from .. import openapi
 from ..serializers import PasskeyUnlockSerializer, WorkspaceSerializer
 from .base import CentralAPIView
 
@@ -28,7 +27,7 @@ class PasskeyOptionsView(CentralAPIView):
     throttle_scope = "central_passkey"
     serializer_class = WorkspaceSerializer
 
-    @extend_schema(request=WorkspaceSerializer, responses=OpenApiTypes.OBJECT)
+    @openapi.PASSKEY_OPTIONS
     def post(self, request: Request) -> Response:
         """Return the options; the challenge stays on the server."""
         session = sessions.require(request)
@@ -47,7 +46,7 @@ class PasskeyVerifyView(CentralAPIView):
     throttle_scope = "central_passkey"
     serializer_class = PasskeyUnlockSerializer
 
-    @extend_schema(request=PasskeyUnlockSerializer, responses=OpenApiTypes.OBJECT)
+    @openapi.PASSKEY_VERIFY
     def post(self, request: Request) -> Response:
         """Check the assertion; answer with the updated list."""
         session = sessions.require(request)

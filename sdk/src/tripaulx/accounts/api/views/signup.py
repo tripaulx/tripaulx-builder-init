@@ -17,6 +17,7 @@ from tripaulx.tenants.services.domains import workspace_url
 
 from ...conf import app_settings
 from ...services import login, signup, verification
+from .. import openapi
 from ..serializers import SignupSerializer
 from .base import AccountsAPIView, session_payload
 
@@ -29,6 +30,7 @@ class SignupView(AccountsAPIView):
     tokens (bound to the new workspace) and user.
     """
 
+    authentication_classes: list[type] = []
     permission_classes = [AllowAny]
     throttle_classes = [ScopedRateThrottle]
     throttle_scope = "auth_register"
@@ -42,6 +44,7 @@ class SignupView(AccountsAPIView):
             raise PermissionDenied(_("Signup is disabled."))
         super().initial(request, *args, **kwargs)
 
+    @openapi.SIGNUP
     def post(self, request: Request) -> Response:
         """Sign up."""
         data = self.validated(SignupSerializer)

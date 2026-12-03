@@ -11,7 +11,7 @@ from rest_framework.response import Response
 
 from tripaulx.accounts.api.serializers import UserSerializer
 from tripaulx.accounts.api.views.base import AccountsAPIView, login_response
-from tripaulx.accounts.services import login, tokens, totp
+from tripaulx.accounts.services import login, sessions, totp
 from tripaulx.core.throttling import ScopedRateThrottle
 from tripaulx.tenants.services import audit
 
@@ -19,6 +19,7 @@ from ...conf import app_settings
 from ...models import EntryPass
 from ...services import origins, passes, support
 from ...services.errors import PassRefused
+from .. import openapi
 from ..serializers import EnterSerializer
 from .base import on_public_schema
 
@@ -28,8 +29,13 @@ METHOD_PASSKEY = "central_passkey"
 
 
 def staff_session(request: Request, user: Any, entry: EntryPass) -> Response:
-    """Open the support session: one access token, no refresh, all audited."""
-    access = tokens.access_for(user, **{support.CLAIM_ACTOR: entry.actor_email})
+    """Open the support session: one access token, no refresh, all audited.
+
+    The session ends with the token, and the workspace can revoke it like any
+    other (``sessions/``, or by deactivating the support account).
+    """
+    session = sessions.open_session(user, request, "support", access_only=True)
+    access = sessions.build_access(session, **{support.CLAIM_ACTOR: entry.actor_email})
     audit.record(
         "staff.entry",
         schema=entry.target_schema,
@@ -71,6 +77,7 @@ class EnterView(AccountsAPIView):
             raise Http404
         super().initial(request, *args, **kwargs)
 
+    @openapi.ENTER
     def post(self, request: Request) -> Response:
         """Redeem the pass."""
         raw = self.validated(EnterSerializer)["entry_pass"]

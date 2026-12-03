@@ -16,6 +16,7 @@ from rest_framework.response import Response
 from tripaulx.core.throttling import ScopedRateThrottle
 
 from ...services import recovery_codes, totp
+from .. import openapi
 from ..schema import untyped
 from ..serializers import CodeSerializer, RecoveryCodesSerializer
 from .base import AccountsAPIView
@@ -41,10 +42,12 @@ class RecoveryCodesView(AccountsAPIView):
     permission_classes = [IsAuthenticated]
     serializer_class = RecoveryCodesSerializer
 
+    @openapi.RECOVERY_CODES_LEFT
     def get(self, request: Request) -> Response:
         """Return how many codes are left."""
         return Response({"remaining": recovery_codes.remaining(request.user)})
 
+    @openapi.RECOVERY_CODES_NEW
     def post(self, request: Request) -> Response:
         """Generate a new list."""
         quantity = self.validated(RecoveryCodesSerializer)["quantity"]
@@ -97,6 +100,7 @@ class TotpConfirmView(AccountsAPIView):
     throttle_scope = "auth_otp"
     serializer_class = CodeSerializer
 
+    @openapi.TOTP_CONFIRM
     def post(self, request: Request) -> Response:
         """Activate the app; the new recovery codes are shown once."""
         totp.confirm_setup(request.user, self.validated(CodeSerializer)["code"])
@@ -115,6 +119,7 @@ class TotpDisableView(AccountsAPIView):
     throttle_scope = "auth_otp"
     serializer_class = CodeSerializer
 
+    @openapi.TOTP_DISABLE
     def post(self, request: Request) -> Response:
         """Disable the app; the login falls back to e-mail codes."""
         totp.disable(request.user, self.validated(CodeSerializer)["code"])

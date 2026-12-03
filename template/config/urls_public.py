@@ -14,6 +14,10 @@ urlpatterns = [
     path("api/auth/", include("tripaulx.accounts.api.urls")),
     # Central login: one sign-in for people in several workspaces.
     path("api/central/", include("tripaulx.central.api.urls")),
+    # Native iOS/Android apps (404 unless APP_NATIVE_API=1): platform staff
+    # sign in here, and the central login of the apps.
+    path("api/native/v1/auth/", include("tripaulx.accounts.api.urls_native")),
+    path("api/native/v1/central/", include("tripaulx.central.api.urls_native")),
     # Platform staff (is_staff of this schema): create and manage partners.
     path("api/platform/partners/", include("tripaulx.partners.api.urls_platform")),
     # Terms of use and privacy policy, also served on the apex domain.

@@ -5,7 +5,7 @@ from datetime import timedelta
 from django.db import connection
 from django.utils import timezone
 
-from tests.migration_helpers import migrate, update_raw
+from tests.migration_helpers import historical, migrate, update_raw
 from tests.pii_helpers import assert_absent, assert_encrypted, raw_value
 from tripaulx.central.models import CentralCode, CentralSession, EmailProof, EntryPass
 from tripaulx.central.services import directory
@@ -30,12 +30,13 @@ class CentralDataMigrationTests(CentralTestCase):
         code = CentralCode.objects.create(
             email=EMAIL, code_hash="a" * 64, expires_at=LATER
         )
-        session = CentralSession.objects.create(
+        # Later migrations add columns: write rows as 0005 knew them.
+        session = historical(BEFORE, "tpsdk_central.CentralSession").objects.create(
             token_hash="b" * 64, email=EMAIL, expires_at=LATER
         )
         update_raw(CentralSession, session.pk, issued_ip="203.0.113.9")
         update_raw(CentralSession, session.pk, user_agent="Agent/1.0 (laptop)")
-        entry = EntryPass.objects.create(
+        entry = historical(BEFORE, "tpsdk_central.EntryPass").objects.create(
             token_hash="c" * 64,
             target_schema=self.tenant.schema_name,
             user_id=str(self.user.pk),
@@ -60,7 +61,8 @@ class CentralDataMigrationTests(CentralTestCase):
                 assert raw_value(model, pk, "email_index") == email_index(EMAIL)
                 assert_absent(model, "jane", "203.0.113.9", "laptop")
             assert_encrypted(CentralSession, rows[CentralSession], "issued_ip")
-            assert CentralSession.objects.get().issued_ip == "203.0.113.9"
+            sessions = historical(AFTER, "tpsdk_central.CentralSession").objects
+            assert sessions.get().issued_ip == "203.0.113.9"
             links = directory.proven_workspaces(email_index(EMAIL))
             assert [link.schema for link in links] == [self.tenant.schema_name]
         finally:

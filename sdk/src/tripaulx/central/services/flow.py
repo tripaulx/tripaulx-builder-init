@@ -20,6 +20,7 @@ from typing import Any
 from django.http import HttpRequest
 from django.utils.translation import gettext as _
 
+from tripaulx.accounts.services.sessions import is_native
 from tripaulx.tenants.services.domains import workspace_url
 
 from ..conf import app_settings
@@ -30,6 +31,7 @@ from . import (
     directory,
     limits,
     mailer,
+    pass_binding,
     passes,
     passkey_unlock,
     sessions,
@@ -52,7 +54,7 @@ def start(
             retry_after=limits.window_left(),
         )
     target = normalize_email(email)
-    if devices.recognize(target, device_token):
+    if devices.recognize(target, device_token, request):
         return sessions.open_session(request, email_index(target))
     return challenge.start(target, deliver=lambda code: mailer.deliver(target, code))
 
@@ -139,16 +141,20 @@ def enter(
             _("Type the password of this workspace."), password_required=True
         )
     method, credential_id = unlock.method_of(session, link)
+    base = workspace_url(request, link.workspace)
     entry_pass = passes.issue(
         request,
         schema=link.schema,
         user=user,
         method=method,
         credential_id=credential_id,
+        bind_hash=pass_binding.bind(request, base, f"central:{session.pk}"),
     )
-    base = workspace_url(request, link.workspace)
+    path = app_settings.CENTRAL_ENTER_PATH
+    if is_native(request):
+        path = app_settings.CENTRAL_NATIVE_ENTER_PATH
     return {
         "entry_pass": entry_pass,
-        "enter_url": f"{base}{app_settings.CENTRAL_ENTER_PATH}",
+        "enter_url": f"{base}{path}",
         "expires_in": app_settings.CENTRAL_PASS_TTL_SECONDS,
     }

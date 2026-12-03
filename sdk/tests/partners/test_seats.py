@@ -80,9 +80,10 @@ class SeatTests(PartnerTestCase):
             refresh = refresh_for(account)
         assert self._revoke(seat_id).status_code == 204
         with schema_context(schema):
-            from rest_framework_simplejwt.token_blacklist.models import BlacklistedToken
+            from tripaulx.accounts.models import AuthSession
 
-            assert BlacklistedToken.objects.filter(token__jti=refresh["jti"]).exists()
+            session = AuthSession.objects.get(pk=refresh["sid"])
+            assert session.revoked_reason == "deactivated"
         assert not self.account_in(self.client_ws, ANA).is_active
         seat = PartnerSeat.objects.get(pk=seat_id)
         assert seat.revoked_at and seat.revoked_by_email == self.owner.email

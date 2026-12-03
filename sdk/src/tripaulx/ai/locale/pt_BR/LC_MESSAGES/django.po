@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-02 18:52-0600\n"
+"POT-Creation-Date: 2026-12-02 20:10-0600\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: Portuguese (Brazil)\n"
@@ -186,7 +186,7 @@ msgstr "Escreva as instruções da skill."
 msgid "Enter a number of days between 1 and 365."
 msgstr "Informe um número de dias entre 1 e 365."
 
-#: api/views/events.py:48 api/views/events.py:104
+#: api/views/events.py:48 api/views/events.py:103
 #, python-format
 msgid "Use one of: %(choices)s."
 msgstr "Use um de: %(choices)s."
@@ -206,7 +206,7 @@ msgstr ""
 "Nenhuma chave de API para %(provider)s. Cadastre a chave nas configurações "
 "de IA."
 
-#: api/views/settings.py:99
+#: api/views/settings.py:103
 msgid "Choose a model and save before testing."
 msgstr "Escolha um modelo e salve antes de testar."
 

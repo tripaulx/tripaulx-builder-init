@@ -13,7 +13,7 @@ from tripaulx.core.throttling import ScopedRateThrottle
 from tripaulx.tenants.services.domains import workspace_url
 from tripaulx.tenants.services.lookup import slug_status
 
-from ..schema import untyped
+from .. import openapi
 from .base import AccountsAPIView
 
 
@@ -35,7 +35,7 @@ class WorkspaceLookupView(AccountsAPIView):
             raise Http404
         super().initial(request, *args, **kwargs)
 
-    @untyped
+    @openapi.WORKSPACE_LOOKUP
     def get(self, request: Request, slug: str) -> Response:
         """Describe ``slug``."""
         found = slug_status(slug.strip().lower())

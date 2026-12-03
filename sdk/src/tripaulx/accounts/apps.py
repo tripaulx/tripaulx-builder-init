@@ -13,5 +13,10 @@ class AccountsConfig(AppConfig):
     default_auto_field = "django.db.models.BigAutoField"
 
     def ready(self) -> None:
-        """Register the OpenAPI extension of the JWT authentication."""
+        """Register the OpenAPI extension and the system checks."""
+        from django.core import checks
+
         from .api import schema  # noqa: F401
+        from .checks import shared_cache
+
+        checks.register(shared_cache, checks.Tags.caches, deploy=True)

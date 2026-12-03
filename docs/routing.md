@@ -83,3 +83,24 @@ origin for all of them. A front end on path mode should therefore:
 The web kit `@tripaulx/sdk-web` does the first two, and `tripaulx.core.spa`
 serves the built front end on the API's own origin with a strict policy
 ([front end](frontend.md)).
+
+## Native apps
+
+Native iOS/Android apps ([mobile](mobile.md)) use the same addresses with
+`/api/native/v1/` after them. Nothing in the routing changes for them:
+
+| What | Address |
+|---|---|
+| Sign in to a workspace, refresh, sign out, sessions, redeem a central pass | `<workspace>/api/native/v1/auth/...`: `https://acme.example.com/api/native/v1/auth/` by subdomain, `https://app.example.com/w/<id>/api/native/v1/auth/` by path, either one in `both` mode |
+| Central login | `https://<app host>/api/native/v1/central/...` (a hostname of the public schema) |
+| Platform staff | `https://<app host>/api/native/v1/auth/...` |
+| Every other API (`/api/auth/me/`, `/api/v1/...`) | `<workspace>/api/...`, with the access token, as on the web |
+
+The app never builds a workspace address: it takes `url` of a workspace in the
+central login, `enter_url` of a pass, `workspace_url` of a lookup or the
+`workspace_url_template` of `GET /api/auth/config/`, and keeps it with the
+session. Pagination `next` links already carry `/w/<id>/` in path mode.
+
+Native routes use no cookies and hold the tokens of one session each, so the
+single origin of path mode (above) is no concern for them; tokens stay bound to
+the schema that issued them.

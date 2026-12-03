@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-10-02 22:42-0500\n"
+"POT-Creation-Date: 2026-12-02 20:10-0600\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: Portuguese (Brazil)\n"
@@ -25,7 +25,7 @@ msgstr "A área legal é restrita a usuários autorizados."
 msgid "Document not found."
 msgstr "Documento não encontrado."
 
-#: api/views/base.py:29
+#: api/views/base.py:31
 msgid "Document temporarily unavailable."
 msgstr "Documento temporariamente indisponível."
 

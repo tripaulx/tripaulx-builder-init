@@ -1,9 +1,11 @@
 """Models of the accounts app."""
 
+from .auth_session import AuthSession, ClientKind
 from .email_code import EmailCode, EmailCodePurpose
 from .invitation import Invitation
 from .managers import UserManager
 from .passkey import WebAuthnCredential
+from .passkey_handle import PasskeyHandle
 from .recovery_code import RecoveryCode
 from .roles import ADMIN_ROLES, Role
 from .totp_device import TotpDevice
@@ -13,9 +15,12 @@ from .user import AbstractTripaulxUser
 __all__ = [
     "ADMIN_ROLES",
     "AbstractTripaulxUser",
+    "AuthSession",
+    "ClientKind",
     "EmailCode",
     "EmailCodePurpose",
     "Invitation",
+    "PasskeyHandle",
     "RecoveryCode",
     "Role",
     "TotpDevice",

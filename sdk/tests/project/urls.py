@@ -11,6 +11,11 @@ urlpatterns = [
     path("api/auth/", include("tripaulx.accounts.api.urls")),
     path("api/auth/", include("tripaulx.central.api.urls_workspace")),
     path("api/workspace/", include("tripaulx.accounts.api.urls_workspace")),
+    path("api/native/v1/auth/", include("tripaulx.accounts.api.urls_native")),
+    path(
+        "api/native/v1/auth/",
+        include("tripaulx.central.api.urls_native_workspace"),
+    ),
     path("api/v1/legal/", include("tripaulx.legal.api.urls")),
     path("api/legal/public/", include("tripaulx.legal.api.urls_public")),
     path("api/v1/ai/", include("tripaulx.ai.api.urls")),

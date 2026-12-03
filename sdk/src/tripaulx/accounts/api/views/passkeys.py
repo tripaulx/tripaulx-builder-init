@@ -17,6 +17,7 @@ from rest_framework.response import Response
 from tripaulx.core.throttling import ScopedRateThrottle
 
 from ...services import login, passkeys
+from .. import openapi
 from ..schema import untyped
 from ..serializers import (
     PasskeyLoginBeginSerializer,
@@ -51,6 +52,7 @@ class PasskeyRegisterCompleteView(AccountsAPIView):
     permission_classes = [IsAuthenticated]
     serializer_class = PasskeyRegisterSerializer
 
+    @openapi.PASSKEY_REGISTER_COMPLETE
     def post(self, request: Request) -> Response:
         """Register and return the updated list."""
         data = self.validated(PasskeyRegisterSerializer)
@@ -68,7 +70,7 @@ class PasskeyListView(AccountsAPIView):
 
     permission_classes = [IsAuthenticated]
 
-    @untyped
+    @openapi.PASSKEY_LIST
     def get(self, request: Request) -> Response:
         """List them."""
         return Response(passkey_list(request.user))
@@ -98,6 +100,7 @@ class PasswordLoginToggleView(AccountsAPIView):
     permission_classes = [IsAuthenticated]
     serializer_class = PasswordLoginToggleSerializer
 
+    @openapi.PASSWORD_LOGIN_TOGGLE
     def post(self, request: Request) -> Response:
         """Apply the choice and return the user, like ``/me/``."""
         disabled = self.validated(PasswordLoginToggleSerializer)["disabled"]
@@ -108,11 +111,13 @@ class PasswordLoginToggleView(AccountsAPIView):
 class PasskeyLoginBeginView(AccountsAPIView):
     """Authentication options, with or without an e-mail."""
 
+    authentication_classes: list[type] = []
     permission_classes = [AllowAny]
     throttle_classes = [ScopedRateThrottle]
     throttle_scope = "auth_login"
     serializer_class = PasskeyLoginBeginSerializer
 
+    @openapi.PASSKEY_LOGIN_BEGIN
     def post(self, request: Request) -> Response:
         """Return a ticket and the options."""
         email = self.validated(PasskeyLoginBeginSerializer)["email"]
@@ -123,11 +128,13 @@ class PasskeyLoginBeginView(AccountsAPIView):
 class PasskeyLoginCompleteView(AccountsAPIView):
     """Verify the passkey assertion and return the tokens."""
 
+    authentication_classes: list[type] = []
     permission_classes = [AllowAny]
     throttle_classes = [ScopedRateThrottle]
     throttle_scope = "auth_login"
     serializer_class = PasskeyLoginCompleteSerializer
 
+    @openapi.PASSKEY_LOGIN_COMPLETE
     def post(self, request: Request) -> Response:
         """Log in with the passkey."""
         data = self.validated(PasskeyLoginCompleteSerializer)

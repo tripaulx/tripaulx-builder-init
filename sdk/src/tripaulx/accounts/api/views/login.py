@@ -10,6 +10,7 @@ from rest_framework.response import Response
 from tripaulx.core.throttling import ScopedRateThrottle
 
 from ...services import login
+from .. import openapi
 from ..serializers import LoginSerializer, LoginVerifySerializer, TicketSerializer
 from .base import AccountsAPIView, login_response
 
@@ -22,11 +23,13 @@ class LoginView(AccountsAPIView):
     valid ``device_token`` skips the second factor and returns the tokens.
     """
 
+    authentication_classes: list[type] = []
     permission_classes = [AllowAny]
     throttle_classes = [ScopedRateThrottle]
     throttle_scope = "auth_login"
     serializer_class = LoginSerializer
 
+    @openapi.LOGIN
     def post(self, request: Request) -> Response:
         """Start a login."""
         data = self.validated(LoginSerializer)
@@ -43,11 +46,13 @@ class LoginVerifyView(AccountsAPIView):
     ``trust_device`` returns a ``device_token`` that skips the next 2FA.
     """
 
+    authentication_classes: list[type] = []
     permission_classes = [AllowAny]
     throttle_classes = [ScopedRateThrottle]
     throttle_scope = "auth_otp"
     serializer_class = LoginVerifySerializer
 
+    @openapi.LOGIN_VERIFY
     def post(self, request: Request) -> Response:
         """Check the second factor and return the tokens."""
         data = self.validated(LoginVerifySerializer)
@@ -64,11 +69,13 @@ class LoginVerifyView(AccountsAPIView):
 class LoginResendView(AccountsAPIView):
     """Send a new e-mail code for a login ticket (same answer in every case)."""
 
+    authentication_classes: list[type] = []
     permission_classes = [AllowAny]
     throttle_classes = [ScopedRateThrottle]
     throttle_scope = "auth_otp"
     serializer_class = TicketSerializer
 
+    @openapi.LOGIN_RESEND
     def post(self, request: Request) -> Response:
         """Resend when allowed; never reveal anything about the account."""
         login.resend_code(self.validated(TicketSerializer)["ticket"])

@@ -30,6 +30,7 @@ from .password import (
 )
 from .registration import RegisterView
 from .session import LogoutView, MeView, TokenRefreshView
+from .sessions import SessionDetailView, SessionListView, SessionRevokeOthersView
 from .signup import SignupView
 from .workspaces import WorkspaceLookupView
 
@@ -61,6 +62,9 @@ __all__ = [
     "PasswordRulesView",
     "RecoveryCodesView",
     "RegisterView",
+    "SessionDetailView",
+    "SessionListView",
+    "SessionRevokeOthersView",
     "SignupView",
     "TokenRefreshView",
     "TotpConfirmView",

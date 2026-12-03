@@ -22,10 +22,11 @@ from django.utils.translation import gettext_lazy as _
 
 from tripaulx.vault.pii.fields import PersonalIPField, PersonalTextField
 
+from .client import ClientFields
 from .entry_pass import hash_token
 
 
-class CentralSession(models.Model):
+class CentralSession(ClientFields):
     """A proven e-mail, valid for a few hours in the client that proved it."""
 
     token_hash = models.CharField(max_length=64, unique=True)

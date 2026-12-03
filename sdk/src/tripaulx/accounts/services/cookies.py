@@ -12,13 +12,11 @@ only sends it to that workspace. A request that carries an ``Origin`` must
 come from the page's own origin or from an origin the project trusts.
 
 The public schema (platform staff) uses its own name,
-``<REFRESH_COOKIE_NAME>_public``. In path mode its cookie (path ``/``) is also
-sent to every ``/w/<id>/`` below it, and with the same name the browser would
-hand a workspace two cookies; Django keeps one of them, often the wrong one.
-A public cookie still under the old name is read once more on the public
-schema and replaced by the new one. When a name does appear twice, the first
-value counts: browsers list the cookie of the longest (most specific) path
-first.
+``<REFRESH_COOKIE_NAME>_public``: in path mode its cookie (path ``/``) is also
+sent to every ``/w/<id>/``, and one name would hand a workspace two cookies.
+A public cookie still under the old name is read once more and replaced. When
+a name appears twice, the first value counts (the most specific path). The
+cookie lives as long as the token in it (``exp - iat``).
 """
 
 from __future__ import annotations
@@ -31,18 +29,22 @@ from django.http import HttpRequest, HttpResponse
 from django.http.cookie import parse_cookie
 from django.urls import get_script_prefix
 from django_tenants.utils import get_public_schema_name
+from rest_framework_simplejwt.exceptions import TokenError
 from rest_framework_simplejwt.settings import api_settings as jwt_settings
 
 from ..conf import app_settings
+from .tokens import TenantRefreshToken
 
 REFRESH = "refresh"
 #: Suffix of the refresh cookie of the public schema.
 PUBLIC_SUFFIX = "_public"
 
 
-def enabled() -> bool:
-    """Whether the refresh token goes in a cookie instead of the body."""
-    return bool(app_settings.REFRESH_COOKIE)
+def enabled(request: HttpRequest | None = None) -> bool:
+    """Whether the refresh token goes in a cookie (never on native routes)."""
+    from .sessions.client import is_native
+
+    return bool(app_settings.REFRESH_COOKIE) and not is_native(request)
 
 
 def origin_trusted(request: HttpRequest) -> bool:
@@ -100,9 +102,18 @@ def _legacy(request: HttpRequest) -> str:
 
 def read_refresh(request: HttpRequest) -> str:
     """Return the refresh token of this schema's cookie, or ``""``."""
-    if not enabled() or not origin_trusted(request):
+    if not enabled(request) or not origin_trusted(request):
         return ""
     return _first(request, cookie_name()) or _legacy(request)
+
+
+def max_age(token: str) -> int:
+    """Seconds the token lives (``exp - iat``): the cookie dies with it."""
+    try:
+        payload = TenantRefreshToken(token, verify=False).payload
+        return max(0, int(payload["exp"]) - int(payload["iat"]))
+    except (TokenError, KeyError, TypeError, ValueError):
+        return int(jwt_settings.REFRESH_TOKEN_LIFETIME.total_seconds())
 
 
 def set_refresh(request: HttpRequest, response: HttpResponse, token: str) -> None:
@@ -110,7 +121,7 @@ def set_refresh(request: HttpRequest, response: HttpResponse, token: str) -> Non
     response.set_cookie(
         cookie_name(),
         token,
-        max_age=int(jwt_settings.REFRESH_TOKEN_LIFETIME.total_seconds()),
+        max_age=max_age(token),
         httponly=True,
         secure=request.is_secure() or not settings.DEBUG,
         **_options(request),
@@ -121,7 +132,7 @@ def set_refresh(request: HttpRequest, response: HttpResponse, token: str) -> Non
 
 def clear_refresh(request: HttpRequest, response: HttpResponse) -> None:
     """Remove the cookie of this schema (and an old-name one on the public)."""
-    if not enabled():
+    if not enabled(request):
         return
     response.delete_cookie(cookie_name(), **_options(request))
     if _legacy(request):
@@ -132,12 +143,14 @@ def move_refresh(request: HttpRequest, response: HttpResponse) -> None:
     """Take the refresh token out of a response body and put it in the cookie.
 
     Looks at the body itself and at a nested ``session`` (signup and
-    registration answer with one).
+    registration answer with one). Error answers are left alone: their
+    ``refresh`` key holds field errors, never a token.
     """
-    if not enabled():
+    if not enabled(request) or response.status_code >= 400:
         return
     data = getattr(response, "data", None)
     for body in (data, data.get("session") if isinstance(data, dict) else None):
-        if isinstance(body, dict) and body.get(REFRESH):
-            set_refresh(request, response, str(body.pop(REFRESH)))
+        token = body.get(REFRESH) if isinstance(body, dict) else None
+        if isinstance(token, str) and token:
+            set_refresh(request, response, body.pop(REFRESH))
             return

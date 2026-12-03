@@ -41,9 +41,14 @@ app_settings = AppSettings(
         # Where the project mounts ``central.api.urls_workspace``, inside a
         # workspace. The central side appends it to the workspace address.
         "CENTRAL_ENTER_PATH": "/api/auth/enter/",
+        # The same, for passes asked for by a native app (``/api/native/v1/``).
+        "CENTRAL_NATIVE_ENTER_PATH": "/api/native/v1/auth/enter/",
         # Origins allowed to redeem a pass besides the public hostnames (e.g.
         # a front end served from another origin).
         "CENTRAL_ORIGINS": (),
+        # HttpOnly cookie that binds a pass to the browser that asked for it,
+        # in cookie mode (see ``services.pass_binding``).
+        "CENTRAL_PASS_BIND_COOKIE_NAME": "tpsdk_pass_bind",
         # --- Platform staff entering a workspace for support ---
         # E-mail of the support account inside each workspace. Empty turns
         # the feature off. See ``services.support``.

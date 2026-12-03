@@ -29,6 +29,17 @@ O template do projeto já faz isto.
 (path("api/auth/", include("tripaulx.central.api.urls_workspace")),)
 ```
 
+Os apps nativos têm as mesmas etapas em `/api/native/v1/` (veja
+[Apps nativos](#apps-nativos) e [mobile](mobile.md)):
+
+```python
+# config/urls_public.py
+(path("api/native/v1/central/", include("tripaulx.central.api.urls_native")),)
+
+# config/urls.py
+(path("api/native/v1/auth/", include("tripaulx.central.api.urls_native_workspace")),)
+```
+
 O `tripaulx.settings.apps` instala o app no schema público; rode
 `migrate_schemas`.
 
@@ -186,7 +197,10 @@ Todas em `TRIPAULX`, com os padrões em `tripaulx/central/conf.py`:
 `CENTRAL_STARTS_PER_IP_PER_HOUR`, `CENTRAL_UNKNOWN_SENDS_PER_HOUR`,
 `CENTRAL_SESSION_SECONDS`, `CENTRAL_PASSWORD_MAX_FAILURES`,
 `CENTRAL_PASSWORD_WINDOW_SECONDS`, `CENTRAL_PASS_TTL_SECONDS`,
-`CENTRAL_ENTER_PATH`, `CENTRAL_ORIGINS`, `CENTRAL_MAX_WORKSPACES` e
+`CENTRAL_ENTER_PATH`, `CENTRAL_NATIVE_ENTER_PATH` (onde um app nativo resgata
+o passe, padrão `/api/native/v1/auth/enter/`), `CENTRAL_ORIGINS`,
+`CENTRAL_PASS_BIND_COOKIE_NAME`,
+`CENTRAL_MAX_WORKSPACES` e
 `CENTRAL_RETENTION_DAYS` (dias que uma sessão ou um navegador confiável
 expirado fica guardado antes de ser apagado; 0, o padrão, apaga ao expirar). A etapa
 da passkey também lê `WEBAUTHN_RP_ID`, `WEBAUTHN_ORIGINS` e
@@ -234,8 +248,9 @@ para pessoas, `code` é estável e é nele que o cliente decide o que fazer.
 
 `locked` e `too_many_codes` trazem também `retry_after` (segundos), repetido
 no cabeçalho `Retry-After`: o tempo até acabar a janela do bloqueio ou a
-janela de uma hora. Os throttles do DRF respondem 429 com `Retry-After` e sem
-`code`. As flags booleanas das versões anteriores (`password_required: true`,
+janela de uma hora. Os throttles do DRF respondem 429 com `code: "throttled"`,
+`retry_after` e `Retry-After`; todo outro erro também traz `code` (veja
+[accounts](accounts.md#erros)). As flags booleanas das versões anteriores (`password_required: true`,
 `passkey_unavailable: true`) continuam sendo enviadas.
 
 ## Sessão em cookie
@@ -247,6 +262,68 @@ mesma regra de origem do cookie de refresh se aplica
 ([accounts](accounts.md#refresh-token-em-cookie)). Junto com `REFRESH_COOKIE`,
 um front end de navegador nunca guarda token de longa duração onde um script
 consiga ler.
+
+### O passe fica preso ao navegador
+
+`HttpOnly` impede um script de copiar um token guardado, não de pedir um novo:
+um script injetado na página central poderia gerar um passe e resgatá-lo de
+outra máquina, recebendo lá um refresh token novo. Por isso, no modo cookie
+(`CENTRAL_SESSION_COOKIE` ou `REFRESH_COOKIE` ligado), `enter/` e
+`staff/enter/` também gravam um nonce aleatório num cookie `HttpOnly`,
+`Secure`, `SameSite=Strict` (`CENTRAL_PASS_BIND_COOKIE_NAME`, padrão
+`tpsdk_pass_bind`, caminho `/`, `max_age` = `CENTRAL_SESSION_SECONDS`), e o
+passe guarda o SHA-256 dele. O domínio do cookie é o `BASE_DOMAIN` quando os
+workspaces têm subdomínio (modos `subdomain` e `both`) e o próprio host central
+quando são roteados por caminho, para o navegador enviá-lo ao workspace. O
+resgate queima o passe primeiro e depois o recusa (`pass_refused`, no log como
+`unbound`) sem o mesmo cookie. O valor do cookie leva um MAC que o prende à
+sessão central (ou à conta de staff) que pediu, então o servidor só reaproveita
+um valor que ele mesmo emitiu para aquela sessão: um script não consegue plantar
+um valor que conheça. Depois que o navegador tem o cookie, o nonce dele serve
+a todos os passes seguintes, os paralelos inclusive. Os primeiros passes de um
+navegador não podem ser pedidos em paralelo: cada um criaria o próprio nonce, o
+último `Set-Cookie` vence, e os outros passes são recusados (`unbound`) e
+queimados. O kit web pede um passe por vez e não precisa de mais nada (as
+requisições dele já levam cookies).
+
+Ficam sem vínculo, e são resgatados como antes: o modo corpo (o script lê o
+token da sessão de qualquer jeito); um workspace que o cookie não alcança (um
+domínio próprio, um host central fora do `BASE_DOMAIN` ou um domínio-base de um
+rótulo só, como `localhost`, ou, por caminho, um workspace em outro host); os
+passes emitidos antes da atualização. O workspace e o host central precisam ser
+do mesmo site (são, por subdomínio e por caminho), senão o `SameSite=Strict`
+segura o cookie.
+
+## Apps nativos
+
+`/api/native/v1/central/` serve `start/`, `code/`, `workspaces/`, `password/`,
+`enter/`, `forget/` e `devices/forget/` aos apps nativos, nos hosts públicos,
+com as regras de toda rota nativa ([mobile](mobile.md)): nenhum cookie entra
+ou sai, navegadores são recusados (403 `browser_not_allowed`), o
+`X-Installation-Id` é obrigatório e tudo responde 404 enquanto
+`NATIVE_API_ENABLED` está desligado.
+
+- A sessão central vai no corpo e volta só no `X-Central-Session`; o token do
+  dispositivo confiável, só no corpo.
+- Cada sessão central, dispositivo confiável e passe registra o seu cliente:
+  `client_kind` (`web`, `ios`, `android`, `unknown`) e, para um app,
+  `installation` (o índice cego do id de instalação, escopo da plataforma).
+  Cada um só vale para aquele cliente: uma sessão ou dispositivo da web numa
+  rota nativa (ou o contrário), ou de outra instalação, responde como um
+  desconhecido (`session_expired`, o código pedido de novo).
+- `enter/` responde `enter_url` = `<workspace>` + `CENTRAL_NATIVE_ENTER_PATH`.
+  O passe fica preso à instalação, não a um cookie: só aquela instalação o
+  resgata, na rota nativa. Um passe da web na rota nativa, um passe nativo na
+  rota web, ou um passe de outra instalação é queimado e recusado
+  (`pass_refused`, no log como `wrong_client`).
+- O resgate responde uma sessão nativa (os tokens no corpo e as suas
+  durações), ou o desafio `mfa_required` para terminar em
+  `/api/native/v1/auth/login/verify/`.
+- Ainda não nativos: desbloquear com passkey e a entrada da equipe da
+  plataforma.
+
+As linhas de antes desta versão são `web` sem instalação, então os navegadores
+continuam funcionando.
 
 ## Admin
 
@@ -261,8 +338,9 @@ Essas tabelas nunca guardam o endereço: só o seu **índice cego global**
 (`email_index`, com a `APP_PII_INDEX_PEPPER`), que é tudo de que os limites, o
 HMAC do código e o diretório precisam. O e-mail da conta é decifrado dentro do
 próprio workspace e comparado com esse índice. IPs, user agents e o membro da
-equipe de um passe são cifrados com a chave da plataforma. O admin encontra
-uma linha pelo endereço exato.
+equipe de um passe são cifrados com a chave da plataforma. De um app nativo, só o índice
+cego do id de instalação (`installation`, escopo da plataforma) é guardado,
+nunca o id. O admin encontra uma linha pelo endereço exato.
 
 - Depois de trocar a pimenta global, rode `reindex_personal_data --global`
   logo após o deploy: as comprovações são encontradas só pelo índice atual, e
@@ -293,7 +371,9 @@ comum dele, com o e-mail de `CENTRAL_SUPPORT_EMAIL` e sem senha.
   pediu.
 - O passe é resgatado no `api/auth/enter/` de sempre. A resposta é um access
   token, com o e-mail de quem entrou no claim `staff_actor`, e **sem refresh
-  token**: a sessão acaba quando o access acaba.
+  token**: a sessão acaba quando o access acaba. Ela é uma `AuthSession`
+  (método `support`) como qualquer outra: desativar a conta de suporte (ou a
+  ação "Encerrar" do admin) para o access token dela na hora.
 - O tipo do passe vem do banco: um passe de membro nunca vira passe da equipe.
 - Quem pediu tem de continuar na equipe na hora do resgate.
 - O workspace manda: desativar a conta de suporte fecha a porta, e o SDK nunca

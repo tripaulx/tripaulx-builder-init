@@ -19,10 +19,11 @@ from django.utils.translation import gettext_lazy as _
 
 from tripaulx.vault.pii.fields import PersonalIPField, PersonalTextField
 
+from .client import ClientFields
 from .entry_pass import hash_token
 
 
-class CentralDevice(models.Model):
+class CentralDevice(ClientFields):
     """A trusted browser of one e-mail; only the hash of its token is stored."""
 
     token_hash = models.CharField(max_length=64, unique=True)

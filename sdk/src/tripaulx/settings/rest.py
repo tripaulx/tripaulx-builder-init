@@ -30,6 +30,11 @@ THROTTLE_RATES: dict[str, str] = {
     # whole office behind one IP would exhaust it and get logged out. The
     # refresh token is unguessable, so this only contains abuse.
     "auth_refresh": "60/min",
+    "auth_sessions": "30/min",  # "sign out this device" / "the others"
+    # Native apps: refresh per IP is loose (phones share carrier NAT); every
+    # native route also counts per installation, which only ever tightens.
+    "native_refresh": "600/min",
+    "native_installation": "60/min",
     # AI (tripaulx.ai): the test call spends tokens and holds a worker for up
     # to 30 s; runs are bounded by the daily cap too; polling is cheap.
     "ai_test": "6/min",
@@ -88,6 +93,8 @@ def rest_framework(**overrides: Any) -> dict[str, Any]:
         # X-Forwarded-For): throttles key clients by the address it added.
         # Behind more proxies (a CDN too), pass NUM_PROXIES=2.
         "NUM_PROXIES": 1,
+        # Every error answers {detail, code, ...} (see tripaulx.core.api).
+        "EXCEPTION_HANDLER": "tripaulx.core.api.exception_handler",
         "DEFAULT_SCHEMA_CLASS": "drf_spectacular.openapi.AutoSchema",
         "DEFAULT_PAGINATION_CLASS": "rest_framework.pagination.PageNumberPagination",
         "PAGE_SIZE": 20,

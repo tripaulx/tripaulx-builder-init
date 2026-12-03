@@ -12,9 +12,11 @@ from .security import (
     TrustedDeviceAdmin,
     WebAuthnCredentialAdmin,
 )
+from .sessions import AuthSessionAdmin
 from .user import TripaulxUserAdmin
 
 __all__ = [
+    "AuthSessionAdmin",
     "EmailCodeAdmin",
     "InvitationAdmin",
     "RecoveryCodeAdmin",

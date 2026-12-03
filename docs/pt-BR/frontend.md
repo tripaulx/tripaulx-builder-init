@@ -104,6 +104,14 @@ hooks. O [README](../../clients/web/README.md) do kit lista a API inteira.
   401 atrasado de uma requisição enviada antes não a traz de volta.
 - No modo cookie o token de navegador confiável fica no próprio cookie
   HttpOnly, então nenhum token pode ser lido pela página.
+- No modo cookie o passe de entrada fica preso ao navegador que o pediu (um
+  cookie HttpOnly com um nonce, veja
+  [central](central.md#o-passe-fica-preso-ao-navegador)): um script que pegue
+  um passe não consegue resgatá-lo em outro lugar. O kit não precisa de nada
+  para isso.
+- O kit web é para navegadores. Os apps nativos iOS/Android usam rotas
+  próprias (`/api/native/v1/`), sem cookies: veja [mobile](mobile.md). Apps
+  híbridos (WebViews, Capacitor) são navegadores e usam o kit web.
 - Quando a sessão do workspace aberto termina (refresh recusado, logout), o
   login central sai de `done` e volta para `workspaces`.
 
@@ -113,4 +121,5 @@ O kit lança `TripaulxApiError {status, code, detail, retryAfter, fields}`. As
 telas decidem pelo `code` (veja [central](central.md#erros) e
 [contas](accounts.md#erros)) e mostram o `detail`, já traduzido pelo
 servidor. Bloqueios (`429`/`423`) trazem `retryAfter`; o estado do login o
-transforma em `lockedUntil`.
+transforma em `lockedUntil`. `fields` lê o mapa `fields` do servidor, então um
+campo de formulário chamado `code` não perde as mensagens.

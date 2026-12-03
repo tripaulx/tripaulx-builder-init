@@ -33,6 +33,22 @@ describe("parseApiError", () => {
     expect(parseApiError(400, { non_field_errors: ["Nope."] }).detail).toBe("Nope.");
   });
 
+  it("reads the fields of the SDK validation envelope, a field named code included", () => {
+    const body = {
+      email: ["Enter a valid e-mail address."],
+      detail: "Enter a valid e-mail address.",
+      code: "invalid",
+      fields: { email: ["Enter a valid e-mail address."], code: ["This field is required."] },
+    };
+    const error = parseApiError(400, body);
+    expect(error.code).toBe("invalid");
+    expect(error.detail).toBe("Enter a valid e-mail address.");
+    expect(error.fields).toEqual({
+      email: ["Enter a valid e-mail address."],
+      code: ["This field is required."],
+    });
+  });
+
   it("falls back to the Retry-After header, in seconds or as a date", () => {
     expect(parseApiError(429, { detail: "x" }, "30").retryAfter).toBe(30);
     const now = Date.parse("2026-01-01T00:00:00Z");

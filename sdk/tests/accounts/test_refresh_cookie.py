@@ -42,7 +42,18 @@ class RefreshCookieTests(AccountsTestCase):
         assert "access" in resp.data and "refresh" not in resp.data
         rotated = resp.cookies[COOKIE].value
         assert rotated and rotated != first
-        assert self._refresh(first).status_code == 401
+        # A second tab with the old cookie, inside the grace window, gets the
+        # current generation again instead of signing everyone out.
+        again = self._refresh(first)
+        assert again.status_code == 200 and again.cookies[COOKIE].value
+
+    def test_an_old_cookie_past_the_grace_window_ends_the_session(self):
+        no_grace = {"SESSION_REUSE_GRACE_SECONDS": {"web": 0}}
+        with self.settings(TRIPAULX={**self.tripaulx, **no_grace}):
+            first = self._login().cookies[COOKIE].value
+            rotated = self._refresh(first).cookies[COOKIE].value
+            assert self._refresh(first).status_code == 401
+            assert self._refresh(rotated).data["code"] == "session_revoked"
 
     def test_refresh_without_a_cookie(self):
         assert self._refresh("").status_code in (400, 401)
@@ -51,6 +62,15 @@ class RefreshCookieTests(AccountsTestCase):
         cookie = self._login().cookies[COOKIE].value
         resp = self._refresh(cookie, HTTP_ORIGIN="https://evil.example")
         assert resp.status_code in (400, 401)
+
+    def test_an_error_answer_leaves_the_cookie_alone(self):
+        # The 400 body has a ``refresh`` field error; it used to be written
+        # into the cookie, which overwrote the valid one and signed people out.
+        cookie = self._login().cookies[COOKIE].value
+        resp = self._refresh(cookie, HTTP_ORIGIN="https://evil.example")
+        assert resp.status_code == 400
+        assert COOKIE not in resp.cookies
+        assert self._refresh(cookie).status_code == 200
 
     def test_cookie_from_the_own_origin_is_used(self):
         cookie = self._login().cookies[COOKIE].value

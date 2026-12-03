@@ -36,7 +36,8 @@ with every decision, is in [design/pii-encryption.md](design/pii-encryption.md).
 | User `email` | encrypted + `email_index`, unique per schema (case-insensitive) |
 | User `first_name`, `last_name`, `display_name`, `birth_date` | encrypted, no index |
 | User `tax_id` | normalized (letters and digits), encrypted + `tax_id_index`, unique per schema |
-| Invitation e-mail and name, trusted device label/IP/agent, passkey name, recovery code label | encrypted (the invitation e-mail is indexed) |
+| Invitation e-mail and name, trusted device label/IP/agent, session device name/IPs/agent, passkey name, recovery code label | encrypted (the invitation e-mail is indexed) |
+| Installation id of a native app (sessions, trusted devices; central sessions, trusted browsers and passes) | a blind index only (`installation`; workspace scope, or platform scope in the central tables): the id itself is never stored |
 | Central codes, sessions, trusted browsers, e-mail proofs, entry passes | the **global index of the e-mail only**: the address is not kept; IPs and agents encrypted |
 | Staff actor of an entry pass, audit actor, partner seat e-mails, who created a client | encrypted + global index |
 | Audit `detail` and IP | encrypted |
@@ -179,6 +180,7 @@ deployment guide has a cron line); the task
 | Expired central sessions and trusted browsers | `CENTRAL_RETENTION_DAYS` | 0 | deleted that many days after expiry (the login also deletes them) |
 | Central codes, entry passes | — | 1 day after expiry | deleted |
 | Expired, switched off or removed trusted devices | `TRUSTED_DEVICE_RETENTION_DAYS` | 30 | deleted |
+| Sessions revoked, past their maximum age or idle-expired | `SESSION_RETENTION_DAYS` | 30 | deleted (`accounts.auth_sessions`) |
 | Accepted, revoked or expired invitations | `INVITATION_RETENTION_DAYS` | 90 | deleted |
 | Outside notice addresses never confirmed | `BACKLOG_PENDING_NOTICE_RETENTION_DAYS` | 30 | deleted |
 | IP of an audit event | `AUDIT_IP_RETENTION_DAYS` | 180 | emptied; the event stays |

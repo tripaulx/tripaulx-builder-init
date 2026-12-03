@@ -38,8 +38,7 @@ class SyncTests(PartnerTestCase):
         assert self._checks(NEW) and not self._checks(PASSWORD)
 
     def test_a_new_password_ends_the_sessions_of_the_seat(self):
-        from rest_framework_simplejwt.token_blacklist.models import BlacklistedToken
-
+        from tripaulx.accounts.models import AuthSession
         from tripaulx.accounts.services.tokens import refresh_for
 
         account = self.account_in(self.client_ws, ANA)
@@ -47,7 +46,8 @@ class SyncTests(PartnerTestCase):
             refresh = refresh_for(account)
         passwords.change_password(self.ana, PASSWORD, NEW)
         with schema_context(self.client_ws.workspace.schema_name):
-            assert BlacklistedToken.objects.filter(token__jti=refresh["jti"]).exists()
+            session = AuthSession.objects.get(pk=refresh["sid"])
+            assert session.revoked_reason == "password_changed"
 
     def test_deactivating_the_member_revokes_every_seat(self):
         second = self.client_workspace("Acme Two")

@@ -8,7 +8,9 @@ without the password.
 
 With ``CENTRAL_SESSION_COOKIE`` on, the token is not in the body: it goes in
 an ``HttpOnly``, ``SameSite=Strict`` cookie limited to the central endpoints,
-where scripts cannot read it.
+where scripts cannot read it. Native routes never use the cookie, and a
+session only works for the kind of client that opened it (a browser, or one
+app installation): see :mod:`.installations`.
 """
 
 from __future__ import annotations
@@ -22,10 +24,12 @@ from django.utils import timezone
 from django.utils.translation import gettext as _
 
 from tripaulx.accounts.services import cookies
+from tripaulx.accounts.services.sessions import is_native
 from tripaulx.vault.pii.network import client_ip
 
 from ..conf import app_settings
 from ..models import CentralSession
+from . import installations
 from .errors import CentralUnauthorized
 
 HEADER = "X-Central-Session"
@@ -42,6 +46,7 @@ def open_session(request: HttpRequest, index: str) -> tuple[CentralSession, str]
         email_index=index,
         issued_ip=client_ip(request),
         user_agent=request.META.get("HTTP_USER_AGENT", "")[:255],
+        **installations.fields(request),
     )
 
 
@@ -53,7 +58,7 @@ def cookie_path() -> str:
 def _token(request: HttpRequest) -> str:
     """Return the token of the header, or of the cookie when that is on."""
     token = request.headers.get(HEADER, "")
-    if token or not app_settings.CENTRAL_SESSION_COOKIE:
+    if token or not app_settings.CENTRAL_SESSION_COOKIE or is_native(request):
         return str(token)
     if not cookies.origin_trusted(request):
         return ""
@@ -62,7 +67,7 @@ def _token(request: HttpRequest) -> str:
 
 def attach(request: HttpRequest, response: HttpResponse, body: dict[str, Any]) -> None:
     """Move the session token of ``body`` into the cookie when that is on."""
-    if not app_settings.CENTRAL_SESSION_COOKIE:
+    if not app_settings.CENTRAL_SESSION_COOKIE or is_native(request):
         return
     response.set_cookie(
         app_settings.CENTRAL_SESSION_COOKIE_NAME,
@@ -75,9 +80,9 @@ def attach(request: HttpRequest, response: HttpResponse, body: dict[str, Any]) -
     )
 
 
-def detach(response: HttpResponse) -> None:
+def detach(response: HttpResponse, request: HttpRequest | None = None) -> None:
     """Remove the session cookie (sign-out)."""
-    if app_settings.CENTRAL_SESSION_COOKIE:
+    if app_settings.CENTRAL_SESSION_COOKIE and not is_native(request):
         response.delete_cookie(
             app_settings.CENTRAL_SESSION_COOKIE_NAME,
             path=cookie_path(),
@@ -88,7 +93,7 @@ def detach(response: HttpResponse) -> None:
 def require(request: HttpRequest) -> CentralSession:
     """Return the session of the request, or refuse with 401."""
     session = CentralSession.find(_token(request))
-    if session is None:
+    if session is None or not installations.matches(request, session):
         raise CentralUnauthorized(
             _("Your session expired. Sign in again."), code="session_expired"
         )

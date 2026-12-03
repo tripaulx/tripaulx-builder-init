@@ -10,7 +10,8 @@ from rest_framework.response import Response
 
 from ...models import CentralSession
 from ...services import challenge, devices, flow, sessions
-from ..serializers import CodeSerializer, DeviceSerializer, StartSerializer
+from .. import openapi
+from ..serializers import CentralCodeSerializer, DeviceSerializer, StartSerializer
 from .base import CentralAPIView
 
 
@@ -43,6 +44,7 @@ class StartView(CentralAPIView):
     throttle_scope = "central_start"
     serializer_class = StartSerializer
 
+    @openapi.START
     def post(self, request: Request) -> Response:
         """Open the challenge, or the session of a trusted browser."""
         data = self.validated(StartSerializer)
@@ -70,11 +72,12 @@ class CodeView(CentralAPIView):
     """
 
     throttle_scope = "central_code"
-    serializer_class = CodeSerializer
+    serializer_class = CentralCodeSerializer
 
+    @openapi.CODE
     def post(self, request: Request) -> Response:
         """Prove the e-mail."""
-        data = self.validated(CodeSerializer)
+        data = self.validated(CentralCodeSerializer)
         session, token = flow.prove(request, data["ticket"], data["code"])
         body = opened(request, session, token)
         if data["trust_device"]:
@@ -91,10 +94,11 @@ class ForgetDeviceView(CentralAPIView):
     throttle_scope = "central_read"
     serializer_class = DeviceSerializer
 
+    @openapi.FORGET_DEVICE
     def post(self, request: Request) -> Response:
         """Forget the device; the answer is the same for an unknown token."""
         given = self.validated(DeviceSerializer)["device_token"]
         devices.forget(devices.from_request(request, given))
         response = Response(status=status.HTTP_204_NO_CONTENT)
-        devices.detach(response)
+        devices.detach(response, request)
         return response

@@ -2,10 +2,17 @@
 
 The raw token is returned to the client once; only its sha256 is stored.
 The label, IP and user agent are encrypted by the model fields.
+
+A device is bound to where it was trusted: ``installation`` is the blind
+index of a native app's installation id, empty for a browser. A token only
+counts with the same installation, so a browser's token is useless in an app
+and the other way round. Lookups take every index the installation may be
+stored under (``ClientInfo.installations``: a global pepper rotation).
 """
 
 from __future__ import annotations
 
+from collections.abc import Sequence
 from datetime import timedelta
 import secrets
 from typing import Any
@@ -28,6 +35,7 @@ __all__ = [
     "max_age",
     "revoke_device",
     "revoke_devices",
+    "revoke_installation",
     "touch",
 ]
 
@@ -38,7 +46,10 @@ def max_age() -> int:
 
 
 def issue_token(
-    user: Any, request: HttpRequest | None = None, label: str = ""
+    user: Any,
+    request: HttpRequest | None = None,
+    label: str = "",
+    installation: str = "",
 ) -> str | None:
     """Trust the current device and return its raw token.
 
@@ -55,6 +66,7 @@ def issue_token(
                 device_label=(label or "")[:120],
                 ip_address=client_ip(request),
                 user_agent=agent or "",
+                installation=installation,
                 expires_at=timezone.now() + timedelta(seconds=max_age()),
             )
     except DatabaseError:
@@ -62,12 +74,22 @@ def issue_token(
     return token
 
 
-def find_valid_device(user: Any, token: str) -> TrustedDevice | None:
-    """Return the valid device of ``user`` for ``token``, or ``None``."""
+def _keys(installation: str | Sequence[str]) -> list[str]:
+    """Return the installation indexes to match (one, or several)."""
+    return [installation] if isinstance(installation, str) else list(installation)
+
+
+def find_valid_device(
+    user: Any, token: str, installation: str | Sequence[str] = ""
+) -> TrustedDevice | None:
+    """Return the valid device of ``user`` for ``token`` here, or ``None``."""
     if not token:
         return None
     device = TrustedDevice.objects.filter(
-        token_hash=TrustedDevice.hash_token(token), user=user, is_active=True
+        token_hash=TrustedDevice.hash_token(token),
+        user=user,
+        installation__in=_keys(installation),
+        is_active=True,
     ).first()
     if device is None or not device.is_valid:
         return None
@@ -101,3 +123,13 @@ def revoke_devices(user: Any) -> int:
     return TrustedDevice.objects.filter(user=user, is_active=True).update(
         is_active=False, updated_at=timezone.now()
     )
+
+
+def revoke_installation(user: Any, installation: str | Sequence[str]) -> int:
+    """Revoke the devices of ``user`` trusted in one app installation."""
+    keys = [key for key in _keys(installation) if key]
+    if not keys:
+        return 0
+    return TrustedDevice.objects.filter(
+        user=user, installation__in=keys, is_active=True
+    ).update(is_active=False, updated_at=timezone.now())

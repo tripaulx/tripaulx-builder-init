@@ -20,9 +20,22 @@ from ..serializers import (
 UUID_URL = "[0-9a-fA-F-]{36}"
 
 
+#: Stable error code of each status these views answer by hand.
+ERROR_CODES = {
+    status.HTTP_400_BAD_REQUEST: "invalid",
+    status.HTTP_404_NOT_FOUND: "not_found",
+    status.HTTP_503_SERVICE_UNAVAILABLE: "unavailable",
+}
+
+
 def error(message: str, code: int = status.HTTP_400_BAD_REQUEST) -> Response:
-    """Answer a broken rule as ``{"detail": message}``."""
-    return Response({"detail": message}, status=code)
+    """Answer a broken rule as ``{"detail": message, "code": ...}``.
+
+    ``code`` is the HTTP status (kept for callers); the body's ``code`` is the
+    stable one of that status.
+    """
+    body = {"detail": message, "code": ERROR_CODES.get(code, "invalid")}
+    return Response(body, status=code)
 
 
 def base_url(request: Request) -> str:

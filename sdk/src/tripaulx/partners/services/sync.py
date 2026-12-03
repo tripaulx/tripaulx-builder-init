@@ -32,7 +32,7 @@ def push_password(partner: Any, member: Any) -> int:
                 continue
             user.password = member.password
             user.save(update_fields=["password"])
-            passwords.end_sessions(user)
+            passwords.end_sessions(user, "password_changed")
             count += 1
     return count
 

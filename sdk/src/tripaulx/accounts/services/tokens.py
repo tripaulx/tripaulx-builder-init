@@ -7,6 +7,10 @@ in every workspace. Without anything else in the payload, a token issued by
 ``b.example.com``. The defence is a ``schema`` claim stamped at issue time and
 checked on every use. A token without the claim is refused too: its absence
 never counts as permission.
+
+Every token also belongs to a session (``sid``, and ``gen`` for the refresh
+generation): see :mod:`tripaulx.accounts.services.sessions`. The helpers here
+open one.
 """
 
 from __future__ import annotations
@@ -21,6 +25,10 @@ from rest_framework_simplejwt.tokens import RefreshToken, Token
 #: Claim holding the schema the token was issued in. SimpleJWT copies refresh
 #: claims into the access token, so stamping the refresh covers the pair.
 CLAIM_SCHEMA = "schema"
+#: Claim holding the id of the session (``AuthSession``) the token belongs to.
+CLAIM_SID = "sid"
+#: Claim holding the generation of the refresh token (see ``sessions``).
+CLAIM_GEN = "gen"
 
 #: Deliberately vague: a token from another workspace gets no confirmation
 #: that it is valid somewhere else.
@@ -48,42 +56,40 @@ class TenantRefreshToken(RefreshToken):
             check_schema(self)
 
 
-def refresh_for(user: Any) -> RefreshToken:
-    """Return a refresh token for ``user`` stamped with the current schema."""
-    refresh = TenantRefreshToken.for_user(user)
-    refresh[CLAIM_SCHEMA] = connection.schema_name
-    return refresh
+def refresh_for(user: Any, request: Any = None) -> RefreshToken:
+    """Open a web session for ``user`` and return its refresh token.
+
+    For code that signs someone in outside the login flows (tests, tools).
+    The token carries the schema, the session and the generation claims, and
+    its ``access_token`` property gives the matching access token.
+    """
+    from . import sessions
+
+    session = sessions.open_session(user, request, "internal")
+    return sessions.build_refresh(session)
 
 
-def access_for(user: Any, **claims: Any) -> Token:
+def access_for(user: Any, request: Any = None, **claims: Any) -> Token:
     """Return an access token alone (no refresh), bound to this schema.
 
-    For a session that must not renew itself. ``claims`` are added as is.
+    It opens a session that ends with the token, so it cannot renew itself
+    and can be revoked like any other. ``claims`` are added as is.
     """
-    from rest_framework_simplejwt.tokens import AccessToken
+    from . import sessions
 
-    access = AccessToken.for_user(user)
-    access[CLAIM_SCHEMA] = connection.schema_name
-    for name, value in claims.items():
-        access[name] = value
-    return access
+    session = sessions.open_session(user, request, "internal", access_only=True)
+    return sessions.build_access(session, **claims)
 
 
-def tokens_for(user: Any) -> dict[str, str]:
-    """Return the ``access``/``refresh`` pair, both bound to this schema."""
-    refresh = refresh_for(user)
-    return {"access": str(refresh.access_token), "refresh": str(refresh)}
+def tokens_for(user: Any, request: Any = None) -> dict[str, str]:
+    """Open a web session and return its ``access``/``refresh`` pair."""
+    from . import sessions
+
+    return sessions.pair(sessions.open_session(user, request, "internal"))
 
 
 def blacklist_all(user: Any) -> int:
-    """Blacklist every outstanding refresh token of ``user`` (end sessions)."""
-    from rest_framework_simplejwt.token_blacklist.models import (
-        BlacklistedToken,
-        OutstandingToken,
-    )
+    """End every session of ``user`` (and pre-session refresh tokens)."""
+    from . import sessions
 
-    count = 0
-    for token in OutstandingToken.objects.filter(user=user):
-        _obj, created = BlacklistedToken.objects.get_or_create(token=token)
-        count += int(created)
-    return count
+    return sessions.revoke_all(user, "revoked")

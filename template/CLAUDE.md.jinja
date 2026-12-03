@@ -37,6 +37,11 @@ workspace, served at `<slug>.{{ base_domain }}`. Deploys go to CapRover.
 - Call the API through the kit (`session.json(...)`); branch on `error.code`, show `error.detail`.
 - The built app is served by `tripaulx.core.spa` (`APP_SPA_INDEX`), with assets under `/static/app/`; build it before `./deploy prod`.
 
+## Native apps (iOS/Android)
+- Native apps sign in only through `/api/native/v1/` (`APP_NATIVE_API=1`, with a shared cache): never through the web auth routes, never with cookies. See the SDK's `docs/mobile.md`.
+- They keep the refresh token and the installation id in the Keychain/Keystore, the access token in memory only, and never log a token.
+- Hybrid apps (WebViews, Capacitor) are browsers: they use the web routes and the web kit.
+
 ## Commands
 - Always use `uv run ...` with an explicit `DJANGO_SETTINGS_MODULE` (`config.settings.local`, `.prod` or `.test`).
 - Migrations use `migrate_schemas`, never `migrate`.

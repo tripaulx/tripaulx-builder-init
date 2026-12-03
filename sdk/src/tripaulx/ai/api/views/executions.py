@@ -56,7 +56,8 @@ class ExecutionView(APIView):
                 {
                     "detail": _(
                         "Execution not found (the task backend keeps no results)."
-                    )
+                    ),
+                    "code": "not_found",
                 },
                 status=status.HTTP_404_NOT_FOUND,
             )

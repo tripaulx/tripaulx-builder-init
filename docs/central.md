@@ -29,6 +29,17 @@ The project template already does this.
 (path("api/auth/", include("tripaulx.central.api.urls_workspace")),)
 ```
 
+Native apps get the same steps under `/api/native/v1/` (see
+[Native apps](#native-apps) and [mobile](mobile.md)):
+
+```python
+# config/urls_public.py
+(path("api/native/v1/central/", include("tripaulx.central.api.urls_native")),)
+
+# config/urls.py
+(path("api/native/v1/auth/", include("tripaulx.central.api.urls_native_workspace")),)
+```
+
 `tripaulx.settings.apps` installs the app in the public schema; run
 `migrate_schemas`.
 
@@ -186,7 +197,10 @@ All in `TRIPAULX`, with the defaults in `tripaulx/central/conf.py`:
 `CENTRAL_STARTS_PER_IP_PER_HOUR`, `CENTRAL_UNKNOWN_SENDS_PER_HOUR`,
 `CENTRAL_SESSION_SECONDS`, `CENTRAL_PASSWORD_MAX_FAILURES`,
 `CENTRAL_PASSWORD_WINDOW_SECONDS`, `CENTRAL_PASS_TTL_SECONDS`,
-`CENTRAL_ENTER_PATH`, `CENTRAL_ORIGINS`, `CENTRAL_MAX_WORKSPACES` and
+`CENTRAL_ENTER_PATH`, `CENTRAL_NATIVE_ENTER_PATH` (where a native app redeems
+its pass, default `/api/native/v1/auth/enter/`), `CENTRAL_ORIGINS`,
+`CENTRAL_PASS_BIND_COOKIE_NAME`,
+`CENTRAL_MAX_WORKSPACES` and
 `CENTRAL_RETENTION_DAYS` (days an expired session or trusted browser is kept
 before it is deleted; 0, the default, deletes it at expiry). The
 passkey step also reads `WEBAUTHN_RP_ID`, `WEBAUTHN_ORIGINS` and
@@ -234,8 +248,9 @@ message for people, `code` is stable and is what clients branch on.
 
 `locked` and `too_many_codes` also carry `retry_after` (seconds), sent again
 in the `Retry-After` header: the time until the lockout window or the hourly
-window ends. The throttles of DRF answer 429 with `Retry-After` and no `code`.
-The boolean flags of older releases (`password_required: true`,
+window ends. The throttles of DRF answer 429 with `code: "throttled"`,
+`retry_after` and `Retry-After`; every other error has a `code` too (see
+[accounts](accounts.md#errors)). The boolean flags of older releases (`password_required: true`,
 `passkey_unavailable: true`) are still sent.
 
 ## Session in a cookie
@@ -247,6 +262,64 @@ works). The same origin rule of the refresh cookie applies
 ([accounts](accounts.md#refresh-token-in-a-cookie)). Together with
 `REFRESH_COOKIE`, a browser front end never holds a long-lived token in
 script-readable storage.
+
+### The pass is bound to the browser
+
+`HttpOnly` keeps a script from copying a stored token, not from asking for a
+new one: a script injected in the central page could mint a pass and redeem it
+from another machine, getting a fresh refresh token there. So in cookie mode
+(`CENTRAL_SESSION_COOKIE` or `REFRESH_COOKIE` on) `enter/` and `staff/enter/`
+also set a random nonce in an `HttpOnly`, `Secure`, `SameSite=Strict` cookie
+(`CENTRAL_PASS_BIND_COOKIE_NAME`, default `tpsdk_pass_bind`, path `/`,
+`max_age` = `CENTRAL_SESSION_SECONDS`), and the pass keeps its SHA-256. The
+cookie's domain is `BASE_DOMAIN` when workspaces have subdomains (`subdomain`
+and `both` modes) and the central host itself when they are routed by path, so
+the browser sends it to the workspace. Redeeming burns the pass first, then
+refuses it (`pass_refused`, logged as `unbound`) without the same cookie. The
+cookie value carries a MAC that ties it to the central session (or the staff
+account) that asked, so the server only reuses a value it issued to that same
+session: a script cannot plant a value it knows. Once the browser holds the
+cookie, its nonce serves every later pass, parallel ones included. The very
+first passes of a browser must not be asked in parallel: each would mint its
+own nonce, the last `Set-Cookie` wins, and the other passes are refused
+(`unbound`) and burned. The web kit asks one pass at a time and needs nothing
+else (its requests already carry cookies).
+
+Not bound, and redeemed as before: body mode (the script reads the session
+token anyway); a workspace the cookie cannot reach (a custom domain, a central
+host outside `BASE_DOMAIN` or a single-label base domain such as `localhost`,
+or, by path, a workspace on another hostname); passes minted before the
+upgrade. The workspace and the central host must be same-site (they are, by
+subdomain and by path), or `SameSite=Strict` keeps the cookie away.
+
+## Native apps
+
+`/api/native/v1/central/` serves `start/`, `code/`, `workspaces/`, `password/`,
+`enter/`, `forget/` and `devices/forget/` to native apps, on the public hosts,
+with the rules of every native route ([mobile](mobile.md)): no cookie in or
+out, browsers refused (403 `browser_not_allowed`), `X-Installation-Id`
+required, 404 while `NATIVE_API_ENABLED` is off.
+
+- The central session travels in the body and comes back in
+  `X-Central-Session` only; the trusted-device token in the body only.
+- Each central session, trusted device and entry pass records its client:
+  `client_kind` (`web`, `ios`, `android`, `unknown`) and, for an app,
+  `installation` (the blind index of its installation id, platform scope).
+  Each one only works for that client: a web session or device on a native
+  route (or the reverse), or one of another installation, answers like an
+  unknown one (`session_expired`, a code asked again).
+- `enter/` answers `enter_url` = `<workspace>` + `CENTRAL_NATIVE_ENTER_PATH`.
+  The pass is bound to the installation, not to a cookie: only that
+  installation redeems it, at the native route. A web pass at the native
+  route, a native pass at the web route, or a pass of another installation
+  is burned and refused (`pass_refused`, logged as `wrong_client`).
+- The redemption answers a native session (tokens in the body and their
+  lifetimes), or the `mfa_required` challenge to finish at
+  `/api/native/v1/auth/login/verify/`.
+- Not native yet: unlocking with a passkey and platform staff entry.
+
+Rows from before this release are `web` with no installation, so browsers keep
+working.
 
 ## Admin
 
@@ -261,8 +334,9 @@ These tables never store the address: only its **global blind index**
 (`email_index`, under `APP_PII_INDEX_PEPPER`), which is all the limits, the
 code HMAC and the directory need. The account's e-mail is decrypted inside its
 own workspace and compared with that index. IPs, user agents and the staff
-actor of a pass are encrypted with the platform key. The admin finds a row by
-the exact address.
+actor of a pass are encrypted with the platform key. Of a native app, only
+the blind index of its installation id (`installation`, platform scope) is
+kept, never the id. The admin finds a row by the exact address.
 
 - After the global pepper changes, run `reindex_personal_data --global` right
   after the deploy: proofs are matched by the current index only, and the
@@ -293,7 +367,9 @@ member of it, with the e-mail in `CENTRAL_SUPPORT_EMAIL` and no password.
   who asked.
 - The pass is redeemed at the usual `api/auth/enter/`. The answer is one
   access token, with the staff member's e-mail in the `staff_actor` claim, and
-  **no refresh token**: the session ends when the access token does.
+  **no refresh token**: the session ends when the access token does. It is an
+  `AuthSession` (method `support`) like any other: deactivating the support
+  account (or the admin's "Revoke" action) stops its access token at once.
 - The kind of pass is read from the database: a member pass can never become a
   staff pass.
 - Whoever asked must still be staff when the pass is redeemed.

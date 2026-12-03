@@ -17,6 +17,26 @@ def migrate(*targets: tuple[str, str]) -> None:
     executor.migrate(list(targets))
 
 
+def settle() -> None:
+    """Check deferred constraints now: ``ALTER TABLE`` refuses pending ones.
+
+    Back to ``DEFERRED`` afterwards, as in a real ``migrate``: staying
+    ``IMMEDIATE`` would hide writes of the migrations that queue new events.
+    """
+    with connection.cursor() as cursor:
+        cursor.execute("SET CONSTRAINTS ALL IMMEDIATE")
+        cursor.execute("SET CONSTRAINTS ALL DEFERRED")
+
+
+def historical(target: tuple[str, str], label: str) -> type:
+    """Return model ``label`` (``app.Model``) as it was at migration ``target``.
+
+    Rows of a release before a later column was added must be written with it.
+    """
+    state = MigrationExecutor(connection).loader.project_state(target)
+    return state.apps.get_model(label)
+
+
 def update_raw(model: type, pk: object, **columns: object) -> None:
     """Write ``columns`` of one row as is, bypassing the model fields."""
     quote = connection.ops.quote_name

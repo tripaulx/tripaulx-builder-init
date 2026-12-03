@@ -93,10 +93,16 @@ class ProbeView(APIView):
             detail = _(
                 "No API key for %(provider)s. Add the key in the AI settings."
             ) % {"provider": providers.label_of(settings.provider)}
-            return Response({"detail": detail}, status=status.HTTP_400_BAD_REQUEST)
+            return Response(
+                {"detail": detail, "code": "invalid"},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
         if settings.model is None:
             return Response(
-                {"detail": _("Choose a model and save before testing.")},
+                {
+                    "detail": _("Choose a model and save before testing."),
+                    "code": "invalid",
+                },
                 status=status.HTTP_400_BAD_REQUEST,
             )
         result = probe.probe(settings, user=request.user)

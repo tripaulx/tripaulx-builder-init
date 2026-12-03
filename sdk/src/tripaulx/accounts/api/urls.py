@@ -21,6 +21,18 @@ urlpatterns = [
     path("token/refresh/", views.TokenRefreshView.as_view(), name="token-refresh"),
     path("logout/", views.LogoutView.as_view(), name="logout"),
     path("me/", views.MeView.as_view(), name="me"),
+    # Sessions: where the user is signed in
+    path("sessions/", views.SessionListView.as_view(), name="session-list"),
+    path(
+        "sessions/revoke-others/",
+        views.SessionRevokeOthersView.as_view(),
+        name="session-revoke-others",
+    ),
+    path(
+        "sessions/<uuid:pk>/",
+        views.SessionDetailView.as_view(),
+        name="session-detail",
+    ),
     # Passwords
     path(
         "password/reset/",

@@ -5,7 +5,7 @@ from datetime import timedelta
 from django.contrib.auth import get_user_model
 from django.utils import timezone
 
-from tests.migration_helpers import migrate, update_raw
+from tests.migration_helpers import historical, migrate, settle, update_raw
 from tests.pii_helpers import assert_encrypted, raw_value
 from tripaulx.accounts.models import Invitation, TrustedDevice
 from tripaulx.core.testing import TenantTestCase
@@ -68,6 +68,7 @@ class AccountsDataMigrationTests(TenantTestCase):
             user_agent="Agent/1.0",
             expires_at=timezone.now() + timedelta(days=1),
         )
+        settle()
         migrate(ACCOUNTS_BEFORE)
         assert raw_value(Invitation, invitation.pk, "email") == "Guest@Example.com"
         assert raw_value(TrustedDevice, device.pk, "ip_address") == "203.0.113.5"
@@ -76,4 +77,5 @@ class AccountsDataMigrationTests(TenantTestCase):
         assert_encrypted(Invitation, invitation.pk, "email", "full_name")
         assert_encrypted(TrustedDevice, device.pk, "device_label", "ip_address")
         assert Invitation.objects.get(email="guest@example.com").pk == invitation.pk
-        assert TrustedDevice.objects.get().ip_address == "203.0.113.5"
+        devices = historical(ACCOUNTS_AFTER, "tpsdk_accounts.TrustedDevice").objects
+        assert devices.get().ip_address == "203.0.113.5"

@@ -20,6 +20,12 @@
   the current schema (``user``). Their sessions were already ended.
 - ``member_deactivated`` / ``member_reactivated``: an owner or admin turned a
   member of the current schema off or on again (``user``, ``actor``).
+- ``session_revoked``: sessions of one user ended in the current schema
+  (``user_id``, ``session_ids``, ``reason``: ``logout``, ``revoked``,
+  ``password_changed``, ``reuse``...). Their access tokens stop working.
+- ``refresh_reuse_detected``: a refresh token older than the current one was
+  presented; its session was revoked (``user_id``, ``session_id``). Someone
+  may hold a copy of the token: worth telling the person.
 """
 
 from django.dispatch import Signal
@@ -31,3 +37,5 @@ email_proven = Signal()
 password_changed = Signal()
 member_deactivated = Signal()
 member_reactivated = Signal()
+session_revoked = Signal()
+refresh_reuse_detected = Signal()

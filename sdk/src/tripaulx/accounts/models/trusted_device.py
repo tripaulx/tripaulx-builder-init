@@ -37,6 +37,15 @@ class TrustedDevice(BaseModel):
     expires_at = models.DateTimeField(_("expires at"), db_index=True)
     last_used_at = models.DateTimeField(_("last used at"), null=True, blank=True)
     is_active = models.BooleanField(_("active"), default=True, db_index=True)
+    # Blind index of the native app installation; empty for a browser.
+    installation = models.CharField(
+        _("installation"),
+        max_length=64,
+        blank=True,
+        default="",
+        db_default="",
+        db_index=True,
+    )
 
     class Meta:
         verbose_name = _("trusted device")

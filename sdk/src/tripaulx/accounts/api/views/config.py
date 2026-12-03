@@ -19,7 +19,7 @@ from tripaulx.tenants.services.domains import (
 
 from ...conf import app_settings
 from ...services import profiles, registration, verification
-from ..schema import untyped
+from .. import openapi
 from .base import AccountsAPIView
 
 
@@ -38,7 +38,7 @@ class AuthConfigView(AccountsAPIView):
     authentication_classes: list[type] = []
     permission_classes = [AllowAny]
 
-    @untyped
+    @openapi.CONFIG
     def get(self, request: Request) -> Response:
         """Return the configuration (nothing secret)."""
         is_public = connection.schema_name == get_public_schema_name()
@@ -60,5 +60,7 @@ class AuthConfigView(AccountsAPIView):
                 "central_login_enabled": bool(central_settings.CENTRAL_LOGIN_ENABLED),
                 "central_session_cookie": bool(central_settings.CENTRAL_SESSION_COOKIE),
                 "refresh_cookie": bool(app_settings.REFRESH_COOKIE),
+                # Native apps sign in under /api/native/v1/ (docs: mobile).
+                "native_api_enabled": bool(app_settings.NATIVE_API_ENABLED),
             }
         )

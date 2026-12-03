@@ -14,12 +14,20 @@ class StartSerializer(serializers.Serializer):
     )
 
 
-class CodeSerializer(serializers.Serializer):
-    """The ticket of the first step and the code typed."""
+class CentralCodeSerializer(serializers.Serializer):
+    """The ticket of the first step and the code typed.
+
+    Not ``CodeSerializer``: the accounts API has one, and two OpenAPI
+    components of the same name would collide.
+    """
 
     ticket = serializers.CharField(max_length=64)
     code = serializers.CharField(max_length=32)
     trust_device = serializers.BooleanField(required=False, default=False)
+
+
+#: Former name, kept for imports.
+CodeSerializer = CentralCodeSerializer
 
 
 class DeviceSerializer(serializers.Serializer):

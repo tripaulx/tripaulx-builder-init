@@ -10,6 +10,7 @@ from rest_framework.response import Response
 from tripaulx.core.throttling import ScopedRateThrottle
 
 from ...services import login, verification
+from .. import openapi
 from ..serializers import EmailCodeSerializer, EmailSerializer
 from .base import AccountsAPIView, login_response
 
@@ -17,11 +18,13 @@ from .base import AccountsAPIView, login_response
 class EmailVerifyView(AccountsAPIView):
     """Confirm the e-mail with its code and log in (the code is the factor)."""
 
+    authentication_classes: list[type] = []
     permission_classes = [AllowAny]
     throttle_classes = [ScopedRateThrottle]
     throttle_scope = "auth_otp"
     serializer_class = EmailCodeSerializer
 
+    @openapi.EMAIL_VERIFY
     def post(self, request: Request) -> Response:
         """Verify and return the tokens."""
         data = self.validated(EmailCodeSerializer)
@@ -32,11 +35,13 @@ class EmailVerifyView(AccountsAPIView):
 class EmailResendView(AccountsAPIView):
     """Resend the verification code of a pending account (always silent)."""
 
+    authentication_classes: list[type] = []
     permission_classes = [AllowAny]
     throttle_classes = [ScopedRateThrottle]
     throttle_scope = "auth_otp"
     serializer_class = EmailSerializer
 
+    @openapi.EMAIL_RESEND
     def post(self, request: Request) -> Response:
         """Resend when allowed."""
         verification.resend_verification(self.validated(EmailSerializer)["email"])

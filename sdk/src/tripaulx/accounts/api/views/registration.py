@@ -12,6 +12,7 @@ from rest_framework.response import Response
 from tripaulx.core.throttling import ScopedRateThrottle
 
 from ...services import login, profiles, registration
+from .. import openapi
 from ..serializers import RegistrationSerializer
 from .base import AccountsAPIView, session_payload
 
@@ -24,6 +25,7 @@ class RegisterView(AccountsAPIView):
     tokens and the user.
     """
 
+    authentication_classes: list[type] = []
     permission_classes = [AllowAny]
     throttle_classes = [ScopedRateThrottle]
     throttle_scope = "auth_register"
@@ -35,6 +37,7 @@ class RegisterView(AccountsAPIView):
             raise PermissionDenied(_("Registration is disabled."))
         super().initial(request, *args, **kwargs)
 
+    @openapi.REGISTER
     def post(self, request: Request) -> Response:
         """Register."""
         data = self.validated(RegistrationSerializer)

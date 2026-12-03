@@ -6,14 +6,18 @@ Redemption rules, all mandatory and in this order:
    fails);
 2. the pass is for THIS workspace: ``target_schema`` equals the schema the
    request was routed to and the schema of the connection;
-3. the account exists IN THIS schema with the same id AND the same e-mail, and
+3. the pass is for THIS client: a web pass on a web route, a native pass on
+   a native route of the installation that asked for it (see
+   :mod:`.installations`); and a pass bound to a browser comes with that
+   browser's nonce cookie (see :mod:`.pass_binding`);
+4. the account exists IN THIS schema with the same id AND the same e-mail, and
    is active;
-4. the account's current e-mail is proven in this workspace;
-5. the way in that unlocked it is still open: a password pass needs an
+5. the account's current e-mail is proven in this workspace;
+6. the way in that unlocked it is still open: a password pass needs an
    account that may sign in with a password (not passkey-only); a passkey
    pass needs the account to still hold that passkey.
 
-A pass of kind ``staff`` follows its own rules after 1 and 2: whoever asked
+A pass of kind ``staff`` follows its own rules after 1 to 3: whoever asked
 is still platform staff, and the account is the active support account of
 this workspace (see :mod:`.support`).
 
@@ -35,7 +39,7 @@ from tripaulx.vault.pii.network import client_ip
 
 from ..conf import app_settings
 from ..models import EntryPass
-from . import proofs, support
+from . import installations, pass_binding, proofs, support
 from .emails import email_index, matches, normalize_email
 from .errors import PassRefused
 
@@ -49,11 +53,13 @@ def issue(
     user: Any,
     method: str = EntryPass.Method.PASSWORD,
     credential_id: str = "",
+    bind_hash: str = "",
 ) -> str:
     """Mint a pass for ``user`` (an account of ``schema``); return the raw token.
 
     ``method`` says how the workspace was unlocked; a passkey pass also
-    carries the ``credential_id`` of that passkey.
+    carries the ``credential_id`` of that passkey. ``bind_hash`` ties it to
+    one browser (see :mod:`.pass_binding`).
     """
     EntryPass.purge_expired()
     return EntryPass.mint(
@@ -63,7 +69,9 @@ def issue(
         email_index=email_index(user.email),
         method=method,
         credential_id=credential_id,
+        bind_hash=bind_hash,
         issued_ip=client_ip(request),
+        **installations.fields(request),
     )
 
 
@@ -99,6 +107,10 @@ def redeem(request: HttpRequest, raw: str) -> tuple[Any, EntryPass]:
     here = _here(request)
     if entry.target_schema != here:
         raise PassRefused("wrong_workspace")
+    if not installations.matches(request, entry):
+        raise PassRefused("wrong_client")
+    if not pass_binding.matches(request, entry.bind_hash):
+        raise PassRefused("unbound")
     if entry.kind == EntryPass.Kind.STAFF:
         return _staff_account(entry), entry
     if entry.kind != EntryPass.Kind.MEMBER:

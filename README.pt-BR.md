@@ -142,6 +142,8 @@ workspace inativo. Ver [routing](docs/pt-BR/routing.md).
 - **Passkeys** (WebAuthn) entram sem senha. O modo *somente passkey* desliga o login por senha enquanto houver ao menos uma passkey.
 - **Os tokens ficam presos ao schema do workspace.** Um token emitido para `acme` é recusado por qualquer outro workspace.
 - **O cliente lê `GET /api/auth/config/` primeiro:** quais fluxos estão ligados, os perfis, a política de 2FA e se o e-mail está sendo entregue.
+- **Sessões que você vê e encerra.** Todo login, na web ou num app, é uma sessão com rotação do refresh token e detecção de reuso; tirar um dispositivo derruba o access token dele na hora, e trocar a senha tira os outros dispositivos.
+- **Apps nativos de iOS/Android** têm rotas próprias (`/api/native/v1/`, desligadas por padrão): sem cookies, navegadores recusados, um id de instalação em toda requisição, tokens no corpo JSON e um schema OpenAPI para gerar código. Ver [mobile](docs/pt-BR/mobile.md).
 
 As dependências acompanham os últimos patches de segurança: o SDK exige Django 6.0.10+ ou
 6.1.3+ e django-tenants 4, e recusa versões mais antigas já na instalação.
@@ -167,6 +169,7 @@ As dependências acompanham os últimos patches de segurança: o SDK exige Djang
 | Roteamento de workspace (subdomínio, caminho ou os dois) | [routing](docs/pt-BR/routing.md) | [routing](docs/routing.md) |
 | Login central e troca de workspace | [central](docs/pt-BR/central.md) | [central](docs/central.md) |
 | Front end de navegador e o kit web | [front end](docs/pt-BR/frontend.md) | [frontend](docs/frontend.md) |
+| Apps nativos de iOS/Android | [mobile](docs/pt-BR/mobile.md) | [mobile](docs/mobile.md) |
 | Parceiros, workspaces de clientes e assentos | [partners](docs/pt-BR/partners.md) | [partners](docs/partners.md) |
 | Vault: uma chave por workspace | [vault](docs/pt-BR/vault.md) | [vault](docs/vault.md) |
 | Dados pessoais: criptografia, índices, retenção | [privacidade](docs/pt-BR/privacy.md) | [privacy](docs/privacy.md) |

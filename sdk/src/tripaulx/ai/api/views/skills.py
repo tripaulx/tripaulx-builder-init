@@ -55,7 +55,10 @@ class SkillViewSet(viewsets.ModelViewSet):
                 skill, by=request.user, note=body.validated_data["note"]
             )
         except skill_service.NothingToPublish as exc:
-            return Response({"detail": str(exc)}, status=status.HTTP_400_BAD_REQUEST)
+            return Response(
+                {"detail": str(exc), "code": "invalid"},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
         skill.refresh_from_db()
         return Response(
             SkillSerializer(skill, context=self.get_serializer_context()).data

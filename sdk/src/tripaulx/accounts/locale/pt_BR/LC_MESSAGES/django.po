@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-02 18:52-0600\n"
+"POT-Creation-Date: 2026-12-02 21:56-0600\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: Portuguese (Brazil)\n"
@@ -17,6 +17,15 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=2; plural=(n > 1);\n"
+
+#: admin/sessions.py:42
+msgid "Revoke the selected sessions"
+msgstr "Encerrar as sessões selecionadas"
+
+#: admin/sessions.py:50
+#, python-format
+msgid "%(count)d session(s) revoked."
+msgstr "%(count)d sessão(ões) encerrada(s)."
 
 #: admin/user.py:30
 msgid "Personal info"
@@ -42,31 +51,35 @@ msgstr "Datas importantes"
 msgid "Device not found."
 msgstr "Dispositivo não encontrado."
 
-#: api/views/email.py:44
+#: api/views/email.py:49
 msgid "If there is a pending account, we sent a new code."
 msgstr "Se houver uma conta pendente, enviamos um novo código."
 
-#: api/views/login.py:75
+#: api/views/login.py:82
 msgid "If the code expired, we sent a new one."
 msgstr "Se o código expirou, enviamos um novo."
 
-#: api/views/password.py:34
+#: api/views/password.py:37
 msgid "If the e-mail exists, we sent a recovery code."
 msgstr "Se o e-mail existir, enviamos um código de recuperação."
 
-#: api/views/password.py:51
+#: api/views/password.py:56
 msgid "Password reset."
 msgstr "Senha redefinida."
 
-#: api/views/password.py:72
+#: api/views/password.py:87
 msgid "Password changed."
 msgstr "Senha alterada."
 
-#: api/views/registration.py:35
+#: api/views/registration.py:37
 msgid "Registration is disabled."
 msgstr "O cadastro de conta está desativado."
 
-#: api/views/signup.py:42
+#: api/views/sessions.py:59
+msgid "Session not found."
+msgstr "Sessão não encontrada."
+
+#: api/views/signup.py:44
 msgid "Signup is disabled."
 msgstr "O cadastro está desativado."
 
@@ -112,6 +125,101 @@ msgstr "Senha (de novo): "
 msgid "No administrator was created."
 msgstr "Nenhum administrador foi criado."
 
+#: models/auth_session.py:33
+msgid "Web"
+msgstr "Web"
+
+#: models/auth_session.py:34
+msgid "iOS"
+msgstr "iOS"
+
+#: models/auth_session.py:35
+msgid "Android"
+msgstr "Android"
+
+#: models/auth_session.py:36
+msgid "Unknown"
+msgstr "Desconhecido"
+
+#: models/auth_session.py:46 models/email_code.py:32 models/passkey.py:24
+#: models/passkey_handle.py:30 models/recovery_code.py:27
+#: models/totp_device.py:28 models/trusted_device.py:31 models/user.py:90
+msgid "user"
+msgstr "usuário"
+
+#: models/auth_session.py:49
+msgid "client kind"
+msgstr "tipo de cliente"
+
+#: models/auth_session.py:55
+msgid "method"
+msgstr "método"
+
+#: models/auth_session.py:58 models/trusted_device.py:42
+msgid "installation"
+msgstr "instalação"
+
+#: models/auth_session.py:60
+msgid "device name"
+msgstr "nome do dispositivo"
+
+#: models/auth_session.py:62
+msgid "app version"
+msgstr "versão do app"
+
+#: models/auth_session.py:64 models/trusted_device.py:36
+msgid "user agent"
+msgstr "navegador (user agent)"
+
+#: models/auth_session.py:65
+msgid "IP address at sign-in"
+msgstr "endereço IP no login"
+
+#: models/auth_session.py:66
+msgid "last IP address"
+msgstr "último endereço IP"
+
+#: models/auth_session.py:67
+msgid "last seen at"
+msgstr "visto por último em"
+
+#: models/auth_session.py:68
+msgid "generation"
+msgstr "geração"
+
+#: models/auth_session.py:70
+msgid "rotated at"
+msgstr "renovado em"
+
+#: models/auth_session.py:73
+msgid "refresh expires at"
+msgstr "renovação expira em"
+
+#: models/auth_session.py:76 models/email_code.py:38 models/invitation.py:55
+#: models/trusted_device.py:37
+msgid "expires at"
+msgstr "expira em"
+
+#: models/auth_session.py:77
+msgid "revoked at"
+msgstr "encerrada em"
+
+#: models/auth_session.py:79
+msgid "revoked reason"
+msgstr "motivo do encerramento"
+
+#: models/auth_session.py:83
+msgid "legacy token id"
+msgstr "id do token antigo"
+
+#: models/auth_session.py:87
+msgid "session"
+msgstr "sessão"
+
+#: models/auth_session.py:88
+msgid "sessions"
+msgstr "sessões"
+
 #: models/email_code.py:16
 msgid "E-mail verification"
 msgstr "Confirmação de e-mail"
@@ -128,11 +236,6 @@ msgstr "Redefinição de senha"
 msgid "Workspace invitation"
 msgstr "Convite para o workspace"
 
-#: models/email_code.py:32 models/passkey.py:24 models/recovery_code.py:27
-#: models/totp_device.py:28 models/trusted_device.py:31 models/user.py:90
-msgid "user"
-msgstr "usuário"
-
 #: models/email_code.py:35
 msgid "purpose"
 msgstr "finalidade"
@@ -140,10 +243,6 @@ msgstr "finalidade"
 #: models/email_code.py:37 models/recovery_code.py:29
 msgid "code hash"
 msgstr "hash do código"
-
-#: models/email_code.py:38 models/invitation.py:55 models/trusted_device.py:37
-msgid "expires at"
-msgstr "expira em"
 
 #: models/email_code.py:39
 msgid "attempts"
@@ -243,6 +342,18 @@ msgstr "passkey"
 msgid "passkeys"
 msgstr "passkeys"
 
+#: models/passkey_handle.py:33
+msgid "user handle"
+msgstr "identificador do usuário (user handle)"
+
+#: models/passkey_handle.py:36
+msgid "passkey user handle"
+msgstr "identificador de passkey do usuário"
+
+#: models/passkey_handle.py:37
+msgid "passkey user handles"
+msgstr "identificadores de passkey dos usuários"
+
 #: models/recovery_code.py:32
 msgid "prefix"
 msgstr "prefixo"
@@ -303,19 +414,15 @@ msgstr "nome do dispositivo"
 msgid "IP address"
 msgstr "endereço IP"
 
-#: models/trusted_device.py:36
-msgid "user agent"
-msgstr "navegador (user agent)"
-
 #: models/trusted_device.py:39
 msgid "active"
 msgstr "ativo"
 
-#: models/trusted_device.py:42
+#: models/trusted_device.py:51
 msgid "trusted device"
 msgstr "dispositivo confiável"
 
-#: models/trusted_device.py:43
+#: models/trusted_device.py:52
 msgid "trusted devices"
 msgstr "dispositivos confiáveis"
 
@@ -405,6 +512,14 @@ msgstr "Muitas tentativas. Solicite um novo código."
 msgid "Invalid code."
 msgstr "Código inválido."
 
+#: services/errors.py:137
+msgid "This route is for native apps; browsers use the web API."
+msgstr "Esta rota é para apps nativos; navegadores usam a API web."
+
+#: services/errors.py:144
+msgid "Send the installation id of the app (X-Installation-Id)."
+msgstr "Envie o id de instalação do app (X-Installation-Id)."
+
 #: services/identity.py:66
 msgid "The two passwords do not match."
 msgstr "As duas senhas não conferem."
@@ -429,23 +544,23 @@ msgstr "Convite não encontrado."
 msgid "This invitation is invalid or has expired."
 msgstr "Este convite é inválido ou expirou."
 
-#: services/login/flow.py:61
+#: services/login/flow.py:62
 msgid "Confirm your e-mail address with the code we sent you."
 msgstr "Confirme seu e-mail com o código que enviamos."
 
-#: services/login/flow.py:76
+#: services/login/flow.py:77
 msgid "Incorrect e-mail or password."
 msgstr "E-mail ou senha incorretos."
 
-#: services/login/flow.py:81
+#: services/login/flow.py:82
 msgid "This account signs in with a passkey only."
 msgstr "Esta conta entra apenas com passkey."
 
-#: services/login/flow.py:110
+#: services/login/flow.py:112
 msgid "Your session expired. Log in again."
 msgstr "Sua sessão expirou. Faça login novamente."
 
-#: services/login/flow.py:144
+#: services/login/flow.py:148
 msgid "This account is inactive."
 msgstr "Esta conta está inativa."
 
@@ -480,23 +595,23 @@ msgstr "Redefina sua senha"
 msgid "You have been invited"
 msgstr "Você foi convidado"
 
-#: services/passkeys/assertions.py:65
+#: services/passkeys/assertions.py:69
 msgid "Invalid credential."
 msgstr "Credencial inválida."
 
-#: services/passkeys/assertions.py:71
+#: services/passkeys/assertions.py:80
 msgid "Passkey not recognized."
 msgstr "Passkey não reconhecida."
 
-#: services/passkeys/assertions.py:100
+#: services/passkeys/assertions.py:102 services/passkeys/assertions.py:114
 msgid "Passkey authentication failed."
 msgstr "Falha na autenticação com passkey."
 
-#: services/passkeys/ceremonies.py:56 services/passkeys/ceremonies.py:99
+#: services/passkeys/ceremonies.py:60 services/passkeys/ceremonies.py:103
 msgid "The challenge expired. Try again."
 msgstr "O desafio expirou. Tente novamente."
 
-#: services/passkeys/ceremonies.py:66
+#: services/passkeys/ceremonies.py:70
 msgid "Could not register the passkey."
 msgstr "Não foi possível cadastrar a passkey."
 
@@ -524,7 +639,7 @@ msgstr "O nome não pode ficar vazio."
 msgid "Invalid or expired code. Request a new one."
 msgstr "Código inválido ou expirado. Solicite um novo."
 
-#: services/passwords.py:95
+#: services/passwords.py:101
 msgid "The current password is incorrect."
 msgstr "A senha atual está incorreta."
 
@@ -548,11 +663,19 @@ msgstr "Este e-mail já tem uma conta."
 msgid "This e-mail is waiting for confirmation. Enter the code we sent."
 msgstr "Este e-mail está aguardando confirmação. Digite o código que enviamos."
 
+#: services/sessions/decode.py:26
+msgid "Your session expired. Sign in again."
+msgstr "Sua sessão expirou. Entre novamente."
+
+#: services/sessions/decode.py:27
+msgid "This session ended. Sign in again."
+msgstr "Esta sessão foi encerrada. Entre novamente."
+
 #: services/signup.py:45
 msgid "Enter the workspace name."
 msgstr "Informe o nome do workspace."
 
-#: services/tokens.py:27
+#: services/tokens.py:35
 msgid "Token not valid for this workspace. Log in again."
 msgstr "Token inválido para este workspace. Faça login novamente."
 

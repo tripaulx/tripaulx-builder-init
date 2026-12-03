@@ -15,7 +15,9 @@ issues its own tokens. That is why the pass:
 - has a kind, read from the database and never from the request: a member's
   own account, or platform staff entering the support account;
 - records how a member unlocked the workspace (password or passkey, and which
-  passkey), so the workspace checks that way in is still open.
+  passkey), so the workspace checks that way in is still open;
+- may be bound to the browser that asked for it (``bind_hash``, see
+  ``services.pass_binding``): then only that browser redeems it.
 
 It is a table, not a cache entry: a cache may be per process and holds no
 record of what was issued.
@@ -38,13 +40,15 @@ from tripaulx.vault.pii.fields import (
     PersonalTextField,
 )
 
+from .client import ClientFields
+
 
 def hash_token(raw: str) -> str:
     """Return the SHA-256 of a raw token, in hexadecimal."""
     return hashlib.sha256((raw or "").encode()).hexdigest()
 
 
-class EntryPass(models.Model):
+class EntryPass(ClientFields):
     """One-time pass. Always redeem through :meth:`consume`."""
 
     class Kind(models.TextChoices):
@@ -96,6 +100,9 @@ class EntryPass(models.Model):
         max_length=400,
         blank=True,
         help_text=_("Passkey that unlocked the workspace."),
+    )
+    bind_hash = models.CharField(
+        _("browser binding"), max_length=64, blank=True, default="", db_default=""
     )
     issued_ip = PersonalIPField(_("issued from"), scope="platform")
     created_at = models.DateTimeField(_("created at"), default=timezone.now)

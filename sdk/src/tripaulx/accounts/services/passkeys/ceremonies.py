@@ -6,6 +6,7 @@ import json
 import secrets
 from typing import Any
 
+from django.db import connection
 from django.http import HttpRequest
 from django.utils.translation import gettext as _
 from webauthn import (
@@ -23,8 +24,13 @@ from webauthn.helpers.structs import (
 
 from ...models import WebAuthnCredential
 from ..errors import PasskeyError
-from . import assertions
+from . import assertions, handles
 from . import relying_party as rp
+
+
+def _registration_key(user: Any) -> str:
+    """Cache key of a registration challenge: schema and pk (pks repeat)."""
+    return f"{rp.REGISTRATION_PREFIX}{connection.schema_name}:{user.pk}"
 
 
 def registration_options(user: Any, request: HttpRequest) -> dict[str, Any]:
@@ -32,7 +38,7 @@ def registration_options(user: Any, request: HttpRequest) -> dict[str, Any]:
     options = generate_registration_options(
         rp_id=rp.rp_id_for(request),
         rp_name=rp.rp_name(),
-        user_id=str(user.pk).encode(),
+        user_id=handles.user_id_bytes(user),
         user_name=user.email,
         user_display_name=user.get_full_name() or user.email,
         exclude_credentials=assertions.descriptors(user.passkeys.all()),
@@ -41,9 +47,7 @@ def registration_options(user: Any, request: HttpRequest) -> dict[str, Any]:
             user_verification=UserVerificationRequirement.PREFERRED,
         ),
     )
-    rp.store_challenge(
-        f"{rp.REGISTRATION_PREFIX}{user.pk}", bytes_to_base64url(options.challenge)
-    )
+    rp.store_challenge(_registration_key(user), bytes_to_base64url(options.challenge))
     return json.loads(options_to_json(options))
 
 
@@ -51,7 +55,7 @@ def verify_registration(
     user: Any, credential: str, name: str, *, request: HttpRequest
 ) -> WebAuthnCredential:
     """Verify the browser's registration response and store the passkey."""
-    challenge = rp.pop_challenge(f"{rp.REGISTRATION_PREFIX}{user.pk}")
+    challenge = rp.pop_challenge(_registration_key(user))
     if not challenge:
         raise PasskeyError(_("The challenge expired. Try again."))
     try:

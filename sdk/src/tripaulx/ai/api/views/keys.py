@@ -11,6 +11,7 @@ from __future__ import annotations
 
 from django.utils.translation import gettext as _
 from rest_framework import status
+from rest_framework.exceptions import ValidationError
 from rest_framework.request import Request
 from rest_framework.response import Response
 from rest_framework.views import APIView
@@ -57,9 +58,6 @@ class AIKeyView(APIView):
             "provider", ""
         )
         if providers.get_provider(provider) is None:
-            return Response(
-                {"provider": [_("Choose a registered provider.")]},
-                status=status.HTTP_400_BAD_REQUEST,
-            )
+            raise ValidationError({"provider": [_("Choose a registered provider.")]})
         keys.delete(provider, by=request.user)
         return Response(ProviderKeyStateSerializer(_state(provider)).data)

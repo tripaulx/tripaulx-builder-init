@@ -140,6 +140,8 @@ inactive ids. See [routing](docs/routing.md).
 - **Passkeys** (WebAuthn) sign in without a password. *Passkey-only* mode turns off password login while at least one passkey exists.
 - **Tokens are bound to their workspace schema.** A token issued for `acme` is rejected by every other workspace.
 - **Clients read `GET /api/auth/config/` first:** which flows are on, the profiles, the 2FA policy and whether e-mail is being delivered.
+- **Sessions you can see and end.** Every sign-in, on the web or in an app, is a session with refresh-token rotation and reuse detection; signing a device out stops its access token at once, and changing the password signs the other devices out.
+- **Native iOS/Android apps** get their own routes (`/api/native/v1/`, off by default): no cookies, browsers refused, an installation id on every request, tokens in the JSON body, and an OpenAPI schema for code generation. See [mobile](docs/mobile.md).
 
 Dependencies follow the latest security patches: the SDK requires Django 6.0.10+ or
 6.1.3+ and django-tenants 4, and refuses older releases at install time.
@@ -165,6 +167,7 @@ Dependencies follow the latest security patches: the SDK requires Django 6.0.10+
 | Workspace routing (subdomain, path or both) | [routing](docs/routing.md) | [routing](docs/pt-BR/routing.md) |
 | Central login and workspace switch | [central](docs/central.md) | [central](docs/pt-BR/central.md) |
 | Browser front end and the web kit | [frontend](docs/frontend.md) | [front end](docs/pt-BR/frontend.md) |
+| Native iOS/Android apps | [mobile](docs/mobile.md) | [mobile](docs/pt-BR/mobile.md) |
 | Partners, client workspaces and seats | [partners](docs/partners.md) | [partners](docs/pt-BR/partners.md) |
 | Vault: a key per workspace | [vault](docs/vault.md) | [vault](docs/pt-BR/vault.md) |
 | Personal data: encryption, indexes, retention | [privacy](docs/privacy.md) | [privacidade](docs/pt-BR/privacy.md) |

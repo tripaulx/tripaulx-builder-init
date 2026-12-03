@@ -113,8 +113,11 @@ def workspaces() -> list[dict[str, Any]]:
     ]
 
 
-def issue(request: HttpRequest, workspace: Any) -> str:
-    """Mint a staff pass for ``workspace``; the request is written to its trail."""
+def issue(request: HttpRequest, workspace: Any, bind_hash: str = "") -> str:
+    """Mint a staff pass for ``workspace``; the request is written to its trail.
+
+    ``bind_hash`` ties the pass to one browser (see :mod:`.pass_binding`).
+    """
     target = account(workspace.schema_name)
     if target is None:
         raise CentralError(
@@ -135,5 +138,6 @@ def issue(request: HttpRequest, workspace: Any) -> str:
         email_index=email_index(support_email()),
         kind=EntryPass.Kind.STAFF,
         actor_email=actor,
+        bind_hash=bind_hash,
         issued_ip=client_ip(request),
     )

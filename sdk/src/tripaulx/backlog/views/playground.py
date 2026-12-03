@@ -16,7 +16,7 @@ from django.shortcuts import render
 from django.urls import NoReverseMatch, reverse
 from django.views.decorators.http import require_GET
 
-from tripaulx.accounts.services.tokens import refresh_for
+from tripaulx.accounts.services.tokens import access_for
 
 from ..conf import app_settings
 
@@ -34,7 +34,7 @@ def _page(request: HttpRequest) -> HttpResponse:
     context = {
         "api_base": _api_base(),
         "page_path": app_settings.BACKLOG_PAGE_PATH,
-        "token": str(refresh_for(request.user).access_token),
+        "token": str(access_for(request.user, request)),
     }
     return render(request, "tripaulx/backlog/playground.html", context)
 

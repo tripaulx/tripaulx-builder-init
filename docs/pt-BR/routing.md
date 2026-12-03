@@ -85,3 +85,24 @@ cookies e armazenamento de um workspace do outro. Com um hostname só, há uma
 O kit web `@tripaulx/sdk-web` faz as duas primeiras, e `tripaulx.core.spa`
 serve o front end compilado na própria origem da API com uma política estrita
 ([front end](frontend.md)).
+
+## Apps nativos
+
+Os apps nativos de iOS/Android ([mobile](mobile.md)) usam os mesmos endereços
+seguidos de `/api/native/v1/`. Nada do roteamento muda para eles:
+
+| O quê | Endereço |
+|---|---|
+| Entrar num workspace, renovar, sair, sessões, resgatar um passe do login central | `<workspace>/api/native/v1/auth/...`: `https://acme.example.com/api/native/v1/auth/` por subdomínio, `https://app.example.com/w/<id>/api/native/v1/auth/` por caminho, qualquer um dos dois no modo `both` |
+| Login central | `https://<host do app>/api/native/v1/central/...` (um hostname do schema público) |
+| Equipe da plataforma | `https://<host do app>/api/native/v1/auth/...` |
+| Toda outra API (`/api/auth/me/`, `/api/v1/...`) | `<workspace>/api/...`, com o access token, como na web |
+
+O app nunca monta o endereço de um workspace: ele usa o `url` de um workspace
+no login central, o `enter_url` de um passe, o `workspace_url` de uma busca ou
+o `workspace_url_template` de `GET /api/auth/config/`, e o guarda junto com a
+sessão. Os links `next` da paginação já trazem `/w/<id>/` no modo caminho.
+
+As rotas nativas não usam cookies e guardam os tokens de uma sessão cada, então
+a origem única do modo caminho (acima) não é problema para elas; os tokens
+continuam presos ao schema que os emitiu.

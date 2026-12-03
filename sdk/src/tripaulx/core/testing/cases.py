@@ -52,8 +52,9 @@ class TenantAPITestCase(TenantTestCase):
     def api_client(self, user: Any = None) -> TenantAPIClient:
         """Return a client authenticated as ``user`` (a new member if None).
 
-        The token comes from ``refresh_for``, exactly like a real login, so
-        it carries the schema claim the authentication requires.
+        The token comes from ``refresh_for``, exactly like a real login: it
+        opens a session and carries the schema and session claims the
+        authentication requires.
         """
         from tripaulx.accounts.services.tokens import refresh_for
 

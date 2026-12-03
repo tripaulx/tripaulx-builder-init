@@ -13,6 +13,13 @@ urlpatterns = [
     # Redeems the entry pass of the central login (api/auth/enter/).
     path("api/auth/", include("tripaulx.central.api.urls_workspace")),
     path("api/workspace/", include("tripaulx.accounts.api.urls_workspace")),
+    # Native iOS/Android apps: same flows, no cookies, tokens in the body
+    # (404 unless APP_NATIVE_API=1). The pass redemption is native/v1/auth/enter/.
+    path("api/native/v1/auth/", include("tripaulx.accounts.api.urls_native")),
+    path(
+        "api/native/v1/auth/",
+        include("tripaulx.central.api.urls_native_workspace"),
+    ),
     # Legal: governance documents (restricted) and terms/privacy (public).
     path("api/v1/legal/", include("tripaulx.legal.api.urls")),
     path("api/legal/public/", include("tripaulx.legal.api.urls_public")),

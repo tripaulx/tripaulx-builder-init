@@ -1,8 +1,8 @@
 """Password reset by e-mail code and password change while logged in.
 
-Both end every other session: trusted devices are revoked and every
-outstanding refresh token is blacklisted, so a stolen token pair cannot keep
-rotating after the password changed.
+Both end every other session: trusted devices are revoked and every session
+is revoked (a change keeps the caller's own, which the view rotates), so a
+stolen token pair stops working the moment the password changes.
 """
 
 from __future__ import annotations
@@ -16,7 +16,7 @@ from django.utils.translation import gettext as _
 
 from ..models import EmailCodePurpose
 from ..signals import password_changed
-from . import email_codes, identity, tokens, trusted_devices
+from . import email_codes, identity, sessions, trusted_devices
 from .errors import CodeError, PasswordError
 
 
@@ -39,10 +39,10 @@ def check_strength(password: str, user: Any = None) -> None:
         raise PasswordError(" ".join(exc.messages), field="password") from exc
 
 
-def end_sessions(user: Any) -> None:
-    """Revoke trusted devices and blacklist all refresh tokens of ``user``."""
+def end_sessions(user: Any, reason: str = "deactivated", keep: Any = None) -> None:
+    """Revoke the trusted devices and the sessions of ``user`` but ``keep``."""
     trusted_devices.revoke_devices(user)
-    tokens.blacklist_all(user)
+    sessions.revoke_all(user, reason, keep=keep, legacy_tokens=True)
 
 
 def issue_reset(email: str) -> None:
@@ -78,17 +78,23 @@ def confirm_reset(
         raise _generic_code_error() from exc
     user.set_password(new_password)
     user.save(update_fields=["password"])
-    end_sessions(user)
+    end_sessions(user, "password_reset")
     password_changed.send(sender=type(user), user=user)
     return user
 
 
 def change_password(
-    user: Any, current: str, new_password: str, confirmation: str | None = None
+    user: Any,
+    current: str,
+    new_password: str,
+    confirmation: str | None = None,
+    *,
+    keep: Any = None,
 ) -> None:
     """Change the password of a logged-in user who knows the current one.
 
     ``confirmation`` (the retyped new password) is checked when given.
+    ``keep`` is the caller's own session: every other one ends.
     """
     if not user.check_password(current):
         raise PasswordError(
@@ -99,5 +105,5 @@ def change_password(
     )
     user.set_password(new_password)
     user.save(update_fields=["password"])
-    end_sessions(user)
+    end_sessions(user, "password_changed", keep=keep)
     password_changed.send(sender=type(user), user=user)

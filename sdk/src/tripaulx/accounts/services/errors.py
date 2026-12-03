@@ -14,6 +14,8 @@ from __future__ import annotations
 
 from typing import Any
 
+from django.utils.translation import gettext_lazy as _
+
 
 class AccountsError(Exception):
     """Base class: a failed account operation with a message for the user."""
@@ -102,3 +104,41 @@ class MembershipForbidden(MembershipError):
 
 class SignupError(AccountsError):
     """Workspace signup failed validation."""
+
+
+class SessionRevoked(AccountsError):
+    """The session ended: revoked, signed out, or its refresh token reused."""
+
+    status_code = 401
+    code = "session_revoked"
+
+
+class SessionExpired(SessionRevoked):
+    """The session reached its maximum age, or its refresh token expired."""
+
+    code = "session_expired"
+
+
+class NativeRefused(AccountsError):
+    """A native route refused the request before reading it (see ``native``)."""
+
+    default_message: Any = ""
+
+    def __init__(self, message: Any = None, **extra: Any) -> None:
+        """Use the class's message unless one is given."""
+        super().__init__(message or self.default_message, **extra)
+
+
+class BrowserNotAllowed(NativeRefused):
+    """A browser called a native route (it sent ``Origin`` or ``Sec-Fetch-*``)."""
+
+    status_code = 403
+    code = "browser_not_allowed"
+    default_message = _("This route is for native apps; browsers use the web API.")
+
+
+class InstallationRequired(NativeRefused):
+    """A native route was called without a valid ``X-Installation-Id``."""
+
+    code = "installation_id_required"
+    default_message = _("Send the installation id of the app (X-Installation-Id).")

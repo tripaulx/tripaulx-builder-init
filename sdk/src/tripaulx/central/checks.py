@@ -20,6 +20,9 @@ def cookie_names() -> dict[str, str]:
         "REFRESH_COOKIE_NAME (public schema)": cookies.public_name(),
         "CENTRAL_SESSION_COOKIE_NAME": str(app_settings.CENTRAL_SESSION_COOKIE_NAME),
         "CENTRAL_DEVICE_COOKIE_NAME": str(app_settings.CENTRAL_DEVICE_COOKIE_NAME),
+        "CENTRAL_PASS_BIND_COOKIE_NAME": str(
+            app_settings.CENTRAL_PASS_BIND_COOKIE_NAME
+        ),
     }
 
 

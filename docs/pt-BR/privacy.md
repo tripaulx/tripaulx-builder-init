@@ -39,7 +39,8 @@ decisão, está em [design/pii-encryption.md](design/pii-encryption.md).
 | `email` do usuário | cifrado + `email_index`, único por schema (sem diferenciar maiúsculas) |
 | `first_name`, `last_name`, `display_name`, `birth_date` do usuário | cifrados, sem índice |
 | `tax_id` do usuário | normalizado (letras e dígitos), cifrado + `tax_id_index`, único por schema |
-| E-mail e nome do convite, nome/IP/agente do dispositivo confiável, nome da passkey, rótulo do código de recuperação | cifrados (o e-mail do convite é indexado) |
+| E-mail e nome do convite, nome/IP/agente do dispositivo confiável, nome do dispositivo/IPs/agente da sessão, nome da passkey, rótulo do código de recuperação | cifrados (o e-mail do convite é indexado) |
+| Id de instalação de um app nativo (sessões, dispositivos confiáveis; sessões, navegadores confiáveis e passes do login central) | só um índice cego (`installation`; escopo do workspace, ou da plataforma nas tabelas centrais): o id em si nunca é guardado |
 | Códigos, sessões, navegadores confiáveis, comprovações de e-mail e passes do login central | **só o índice global do e-mail**: o endereço não fica; IPs e agentes cifrados |
 | Membro da equipe num passe, autor na auditoria, e-mails dos assentos, quem criou um cliente | cifrado + índice global |
 | `detail` e IP da auditoria | cifrados |
@@ -188,6 +189,7 @@ de deploy do template tem a linha de cron); a task
 | Sessões e navegadores confiáveis do login central expirados | `CENTRAL_RETENTION_DAYS` | 0 | apagados esse número de dias depois de expirar (o login também apaga) |
 | Códigos e passes do login central | — | 1 dia depois de expirar | apagados |
 | Dispositivos confiáveis expirados, desligados ou removidos | `TRUSTED_DEVICE_RETENTION_DAYS` | 30 | apagados |
+| Sessões revogadas, além da idade máxima ou expiradas por falta de uso | `SESSION_RETENTION_DAYS` | 30 | apagadas (`accounts.auth_sessions`) |
 | Convites aceitos, revogados ou expirados | `INVITATION_RETENTION_DAYS` | 90 | apagados |
 | Endereços externos de aviso nunca confirmados | `BACKLOG_PENDING_NOTICE_RETENTION_DAYS` | 30 | apagados |
 | IP de um evento de auditoria | `AUDIT_IP_RETENTION_DAYS` | 180 | esvaziado; o evento fica |

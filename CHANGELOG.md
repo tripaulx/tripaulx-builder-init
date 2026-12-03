@@ -6,6 +6,274 @@ project follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+The native clients design (`docs/design/native-clients.md`), in three stages.
+Stage A: four fixes of the web flows and a stable `code` on every error answer.
+Stage B: one session per signed-in device (`AuthSession`), refresh-token families
+with reuse detection, access tokens that die the moment their session is revoked,
+and endpoints to list and end sessions. Stage C: native iOS/Android apps get their
+own routes under `/api/native/v1/` (off by default), with no cookies, browsers
+refused and every session tied to the app installation. Nobody is logged out by
+the upgrade. Guide for app developers: `docs/mobile.md`.
+
+### Upgrade (projects)
+
+1. **Migrations.** Run `migrate_schemas` (shared, then every schema):
+   `tpsdk_accounts 0005_passkey_handle` (new table), `0006_backfill_passkey_handles`
+   (one random handle per existing account, batches of 500, resumable, reverse is a
+   no-op) and `tpsdk_central 0007_entry_pass_bind` (`EntryPass.bind_hash`, with a
+   database default). Nothing is dropped or renamed; the previous release keeps
+   working during a rolling deploy.
+2. **Error bodies gain keys.** With `rest_framework()` the SDK `EXCEPTION_HANDLER`
+   (`tripaulx.core.api.exception_handler`) is on: every error answers
+   `{detail, code, ...}`. Validation errors keep their field keys and add
+   `code: "invalid"`, `detail` (first message) and `fields`; a field named `code`,
+   `detail` or `fields` is only inside `fields`. A 401 now carries
+   `not_authenticated`, `authentication_failed` or `token_not_valid` (a client that
+   derived `unauthorized` from the status gets the real code); DRF throttles answer
+   `code: "throttled"` with `retry_after`; 403 `permission_denied`, 404 `not_found`,
+   405 `method_not_allowed`. With `DEBUG` off an unexpected error answers 500
+   `{detail, code: "server_error"}` (logged, and still sent to
+   `got_request_exception` for error trackers) instead of Django's HTML page. Front
+   ends that list every array of an error body as a field keep working; read
+   `fields` to get a field named `code`. Vendored web kit: copy
+   `clients/web/src/core/errors.ts`. A project with its own `EXCEPTION_HANDLER` keeps
+   it; the SDK's account and central errors still carry their code.
+3. **Anonymous auth routes ignore a stale bearer** (login and its steps, passkey
+   login, e-mail verification and resend, password reset, registration, signup,
+   invitation acceptance): an expired `Authorization` header no longer answers 401
+   there.
+4. **Passkeys.** New registrations use a random user handle per account. Existing
+   passkeys keep working. Passkeys an authenticator already replaced because of the
+   old handle (two workspaces sharing an RP ID, same primary key) cannot be restored:
+   people register them again.
+5. **Entry pass bound to the browser** (cookie mode only: `CENTRAL_SESSION_COOKIE` or
+   `REFRESH_COOKIE`). `central/enter/` and `staff/enter/` set an `HttpOnly` nonce
+   cookie (`CENTRAL_PASS_BIND_COOKIE_NAME`, default `tpsdk_pass_bind`; it joins the
+   `tripaulx.E001` name check), and the workspace refuses the pass without it. The
+   workspace must be same-site with the central host (true by subdomain and by path);
+   custom domains, a central host outside `BASE_DOMAIN`, single-label base domains
+   (`localhost`) and body mode stay unbound. Tests or scripts that mint a pass in
+   cookie mode and redeem it from another client must carry the cookie.
+6. **OpenAPI.** Regenerate API clients: the auth and central endpoints now document
+   their real answers and errors. The central component `CodeRequest` is now
+   `CentralCodeRequest` (`tripaulx.central.api.serializers` is a package;
+   `CodeSerializer` stays as an alias of `CentralCodeSerializer`).
+7. **Sessions (stage B).** `migrate_schemas` creates `tpsdk_accounts
+   0007_auth_session` (a new table in every schema; nothing else changes). **Nobody is
+   logged out**: while `SESSION_LEGACY_TOKENS` is on (the default in this release),
+   access tokens issued before the upgrade are accepted until they expire and their
+   refresh tokens are adopted into a session on the first refresh. A rolling deploy
+   is safe: a rotation by the previous release keeps the generation claim and is
+   accepted as current. `SESSION_LEGACY_TOKENS` is meant to default to `False` in the
+   next minor release; after that a token without a session is refused.
+8. **Web sessions get a maximum age**: 30 days (`SESSION_WEB_MAX_AGE`; the template
+   reads `APP_WEB_SESSION_MAX_DAYS`, add it to your `.env` files and
+   `base_parts/tripaulx.py`). Before, a browser that refreshed at least every 12 hours
+   stayed signed in forever. Sessions adopted at upgrade start their 30 days then.
+9. **Use a shared cache in production** (Redis, `REDIS_URL` in the template). A
+   revocation writes the session state to the cache; with a per-process cache
+   (`LocMemCache`) the other processes keep accepting the access token for up to
+   `SESSION_STATE_CACHE_SECONDS` (60). `check --deploy` notes it
+   (`tripaulx.I002`), and warns (`tripaulx.W002`) when the native API is on.
+10. **Refresh tokens are now a family.** Using a refresh token older than the
+    previous one (or the previous one after the 30-second grace window) revokes the
+    session: 401 `session_revoked`. Clients keep only the latest refresh token
+    (including the one `password/change/` answers) and never retry with an old one.
+    `token/refresh/` answers 401 `session_expired` for an expired refresh token
+    (before: `token_not_valid`). Any bearer route answers 401 `session_revoked` for
+    an access token of an ended session. The vendored web kit needs no change (it
+    signs out on any refused refresh).
+11. **Token helpers open sessions.** `tokens.tokens_for(user)` and
+    `tokens.refresh_for(user)` open a web session (method `internal`);
+    `tokens.access_for(user)` opens one that ends with its single access token. Code
+    that minted tokens with SimpleJWT directly (`RefreshToken.for_user`) must use
+    these helpers: such tokens carry no session and stop working once legacy tokens
+    are off. New tokens are not written to SimpleJWT's `OutstandingToken`; tests that
+    checked `BlacklistedToken` after ending sessions should check
+    `AuthSession.revoked_at` instead. Keep `flushexpiredtokens` in the cron while
+    legacy tokens exist, and `purge_personal_data` now also deletes ended sessions
+    after `SESSION_RETENTION_DAYS` (30).
+12. **Native routes (stage C).** `migrate_schemas` runs `tpsdk_accounts
+    0008_trusted_device_installation` (`TrustedDevice.installation`) and
+    `tpsdk_central 0008_native_clients` (`client_kind` and `installation` on
+    `CentralSession`, `CentralDevice` and `EntryPass`). All columns are added with a
+    database default (`web`, empty), so existing rows stay web rows and the previous
+    release keeps working during a rolling deploy.
+13. **Mount the native routes** (they answer 404 until the flag below is on):
+    ```python
+    # config/urls.py (workspaces)
+    urlpatterns += [
+        path("api/native/v1/auth/", include("tripaulx.accounts.api.urls_native")),
+        path("api/native/v1/auth/", include("tripaulx.central.api.urls_native_workspace")),
+    ]
+
+    # config/urls_public.py (public hosts)
+    urlpatterns += [
+        path("api/native/v1/auth/", include("tripaulx.accounts.api.urls_native")),
+        path("api/native/v1/central/", include("tripaulx.central.api.urls_native")),
+    ]
+    ```
+14. **Keep native routes out of CORS**: `CORS_URLS_REGEX = r"^/api/(?!native/).*$"`
+    in `base_parts/rest.py` (was `r"^/api/.*$"`). Apps need no CORS, and a browser
+    then never gets an `Access-Control-Allow-Origin` for them.
+15. **New env keys** (`.env` examples and `base_parts/tripaulx.py`, which now
+    imports `get_env_int`): `APP_NATIVE_API=0` (`NATIVE_API_ENABLED`),
+    `APP_NATIVE_ACCESS_MINUTES=15` (`SESSION_NATIVE_ACCESS_SECONDS`),
+    `APP_NATIVE_REFRESH_DAYS=30` (`SESSION_NATIVE_IDLE_SECONDS`),
+    `APP_NATIVE_SESSION_MAX_DAYS=90` (`SESSION_NATIVE_MAX_AGE`). Set
+    `APP_NATIVE_API=1` **only with a shared cache** (`REDIS_URL`): "sign out this
+    device" must reach every process at once (`check --deploy` warns,
+    `tripaulx.W002`).
+16. **Project docs**: the template's `CLAUDE.md` gains a "Native apps" section (apps
+    use `/api/native/v1/` only, tokens in the Keychain/Keystore, hybrid apps are
+    browsers). Web routes, web shapes and the web kit do not change.
+17. **`sessions/revoke-others/` answers `legacy_remaining`** (`{revoked,
+    legacy_remaining}`). It is `true` when the caller's access token is from before
+    sessions and old refresh tokens were left alive (one of them is the caller's):
+    refresh, then call it again. Generated clients pick the new field up on
+    regeneration; nothing breaks without it.
+18. **Regenerate API clients again**: errors document `field` (the input to fix
+    on a refused step); register and signup list `password_rejected`; the second
+    factor settings (`mfa/recovery-codes/`, `totp/confirm/`, `totp/disable/`) and
+    `passkey/password-login/` document their real answers and 401s; native
+    `central/start/` and `central/code/` require `session`
+    (`NativeCentralOpenedResponse`), native `central/devices/forget/` requires
+    `device_token`, `CentralWorkspace.role` is the `WorkspaceRoleEnum`, and the
+    native `logout/` documents its bearer as optional. `docs/mobile.md` says what
+    `v1` may add (enum values, error codes, optional fields) and how clients must
+    tolerate it.
+
+### Added
+- `tripaulx.core.api`: `exception_handler` (default `EXCEPTION_HANDLER` of
+  `rest_framework()`) and `service_error_response`; `envelope.validation_body`.
+- `PasskeyHandle` (`tpsdk_accounts`) and `services.passkeys.handles` (`handle_for`,
+  `matches`).
+- `tripaulx.central.services.pass_binding` and `EntryPass.bind_hash`; option
+  `CENTRAL_PASS_BIND_COOKIE_NAME`.
+- Sessions (`tpsdk_accounts`): `AuthSession` and `ClientKind`; the
+  `services.sessions` package (open, refresh with rotation and reuse detection,
+  revoke, logout, the cached per-request state, legacy adoption); endpoints
+  `GET /api/auth/sessions/`, `DELETE /api/auth/sessions/<id>/`,
+  `POST /api/auth/sessions/revoke-others/`, and `{"everywhere": true}` on `logout/`;
+  signals `session_revoked` and `refresh_reuse_detected`; audit event
+  `auth.refresh_reuse`; `AuthSessionAdmin` (read-only, "Revoke" action); purge rule
+  `accounts.auth_sessions`; system check `tripaulx.W002` (deploy); errors
+  `session_revoked` and `session_expired` (401); settings `SESSION_WEB_MAX_AGE`,
+  `SESSION_REUSE_GRACE_SECONDS`, `SESSION_STATE_CACHE_SECONDS`,
+  `SESSION_RETENTION_DAYS`, `SESSION_LEGACY_TOKENS`; throttle scope `auth_sessions`
+  (30/min). Template: `APP_WEB_SESSION_MAX_DAYS`.
+- OpenAPI: response serializers (`accounts.api.serializers.responses` and `.config`,
+  `central.api.serializers.output`), the `Error` component, `accounts.api.openapi`
+  (`errors()` and one decorator per endpoint) and `central.api.openapi`;
+  `X-Central-Session` documented on the central steps. The SDK tests generate both
+  URLconfs with `spectacular --validate --fail-on-warn` and check real answers
+  against the documented ones.
+- Native API (`/api/native/v1/`, stage C): `tripaulx.accounts.api.urls_native`
+  (login, second factor, e-mail verification, registration, password change,
+  refresh, logout, sessions), `tripaulx.central.api.urls_native` (the central login
+  steps) and `tripaulx.central.api.urls_native_workspace` (the native pass
+  redemption, `auth/enter/`); `accounts.api.native` (`NativeMixin`, the per
+  installation throttle, the native schema and
+  `accounts.api.native.schema_urls`, one URLconf for client code generation). Every
+  native route: 404 while `NATIVE_API_ENABLED` is off, 403 `browser_not_allowed`
+  for `Origin` or any `Sec-Fetch-*` header, 400 `installation_id_required` without
+  a valid `X-Installation-Id`, no cookie in or out, tokens and their lifetimes
+  (`access_expires_in`, `refresh_expires_in`, `session`) in the body.
+- Native sessions: client kind `ios`, `android` or `unknown` (`X-Client-Platform`),
+  app version and device name (`X-Client-Version`, `X-Device-Name`, encrypted);
+  the installation id is kept as a blind index only (purpose `installation`, new
+  normalizer in `vault.pii.normalize`). A native session, trusted device, central
+  session or entry pass only works for the installation that got it.
+- Settings `NATIVE_API_ENABLED` (`False`), `SESSION_NATIVE_ACCESS_SECONDS` (900),
+  `SESSION_NATIVE_IDLE_SECONDS` (30 days), `SESSION_NATIVE_MAX_AGE` (90 days),
+  `CENTRAL_NATIVE_ENTER_PATH` (`/api/native/v1/auth/enter/`); throttle scopes
+  `native_refresh` (600/min per IP) and `native_installation` (60/min per
+  installation); `native_api_enabled` in `GET /api/auth/config/`; system check
+  `tripaulx.I002` (per-process cache, native API off).
+- Docs: `docs/mobile.md` (app developers' guide) and native sections in accounts,
+  central, routing and privacy (each with its Portuguese version).
+
+### Changed
+- `AccountsErrorMixin` builds its answer with `service_error_response` (same body).
+- Every login, the entry-pass redemption, signup, registration, invitation acceptance
+  and e-mail verification open a session; tokens carry `sid` and `gen`.
+  `TenantJWTAuthentication` refuses access tokens of ended sessions.
+  `token/refresh/` is an SDK view (no longer SimpleJWT's `TokenRefreshView`);
+  `ROTATE_REFRESH_TOKENS` and `BLACKLIST_AFTER_ROTATION` no longer apply to it.
+- Password change keeps the caller's session and rotates it (same `sid`, next
+  generation); reset, change, member deactivation and partner seat removal revoke
+  sessions (`passwords.end_sessions(user, reason, keep)`), not only blacklisted
+  refresh tokens. `tokens.blacklist_all` revokes every session.
+- The support session of platform staff is an access-only session: the workspace
+  can revoke it.
+- The refresh cookie's `Max-Age` is the lifetime of the token in it.
+- Anonymous account views set `authentication_classes = []`.
+- `passes.issue` and `support.issue` take `bind_hash`; `passes.redeem` checks it.
+- Central services read the client of the request: on native routes the central
+  session comes from `X-Central-Session` only and the trusted-device token from the
+  body only; a session, trusted browser or pass of the other channel or of another
+  installation answers like an unknown one. A refresh token presented on the other
+  channel (web on native, native on web) or by another installation revokes its
+  session (`cross_channel`, `installation_mismatch`).
+- `tripaulx.W002` (per-process cache) is a warning only when the native API is on;
+  otherwise it is the note `tripaulx.I002`, so a single-process deploy without
+  Redis passes `check --deploy`.
+- Web kit: `fieldsOf` also reads the `fields` map of the envelope.
+- Error answers built by hand in `ai`, `backlog` and `legal` carry a `code`
+  (`invalid`, `not_found`, `unavailable`); the `days` (AI events report) and
+  `provider` (AI keys) field errors are raised, so they get the validation envelope.
+
+### Fixed
+- **Refresh cookie overwritten by an error answer** (since the cookie mode
+  shipped): a 400 of `token/refresh/` (for example a request from an untrusted
+  origin, or without the cookie) carries a `refresh` field error, and that error
+  text was written into the refresh cookie, replacing the valid token and signing
+  the person out. Only successful answers with a token string set the cookie now.
+- **Passkey user handle** collided across workspaces: it was `str(user.pk)`, which
+  repeats in every schema, so with one RP ID for several workspaces (path routing or
+  a pinned `WEBAUTHN_RP_ID`) registering in one workspace replaced the passkey of
+  "the same user" of another. The handle is now random per account; an assertion's
+  `userHandle`, when sent, must be the account's handle or the legacy one. The
+  registration challenge key also carries the schema (two schemas no longer
+  overwrite each other's challenge).
+- **Invitation link in path mode** opened the public schema (the host without
+  `/w/<id>`), where the token does not exist. It now uses the workspace URL when
+  workspaces are routed by path (`path` and `both` modes); by subdomain it is the
+  request host, as before.
+- **Entry pass usable from another machine**: a script injected in the central page
+  could mint a pass and redeem it elsewhere. In cookie mode it is now bound to the
+  browser that asked for it.
+- **OpenAPI** of the login and central endpoints: request serializers documented as
+  responses, no error responses, `X-Central-Session` missing, and the `CodeRequest`
+  component collision (a warning that made `--fail-on-warn` fail).
+- Errors without a `code` (validation, authentication, permission, throttling, 404).
+- **Logout, password change and member deactivation did not stop access tokens**:
+  they blacklisted refresh tokens only, so an access token kept working for up to
+  30 minutes. They now revoke the session, and its access tokens stop at once.
+- **Concurrent refreshes raced** (two tabs could fork a session into two chains):
+  the session row is locked during a refresh.
+- **Native `logout/` with `everywhere` accepted an old refresh token**: a rotated
+  token (plus the installation id) signed out every session, web included, and was
+  never reported. Only the current generation (or the previous one inside the grace
+  window) proves identity now; an older one revokes its family as `reuse` with the
+  `refresh_reuse_detected` signal and the audit entry.
+- **A legacy refresh token presented again after the grace window** only answered
+  `token_not_valid`, leaving whoever adopted it first with a live session. The
+  adopting session is now revoked as `reuse` and reported.
+- **A cache miss racing a revocation** could cache "active" over the "revoked" the
+  revocation wrote on commit, so the session's access tokens kept working for up to
+  `SESSION_STATE_CACHE_SECONDS`. "active" is now only cached where nothing is.
+- **Two concurrent revocations of one session** overwrote each other's reason (a
+  `reuse` could become `logout`) and sent `session_revoked` twice.
+- **Deleting a session in the admin** skipped the revocation: its cached state kept
+  accepting access tokens for up to a minute. Deleting now revokes first.
+- **A global pepper rotation signed native staff apps out**: on the public schema the
+  installation was compared against the current pepper's index only (sessions,
+  password change, trusted devices). The previous peppers' indexes match too now.
+- **The backlog playground filled the session list**: each page view opened an
+  access-only session listed as a device. Access-only `internal` sessions are no
+  longer listed (they can still be revoked).
+
 ## [0.10.0] - 2026-12-02
 
 Personal data encrypted at rest (design: `docs/design/pii-encryption.md`, guide:

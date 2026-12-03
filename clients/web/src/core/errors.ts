@@ -2,7 +2,8 @@
  * The error every call of the kit throws when the server says no.
  *
  * The backend answers errors as `{detail, code, ...extra}`; validation errors
- * of DRF come as `{field: [messages]}`. Both are folded into one shape here, so
+ * also carry `{field: [messages]}` and the same messages under `fields`
+ * (older servers send only the field keys). Both are folded into one shape, so
  * screens branch on `code` and `status` and show `detail` (already translated
  * by the server) or the per-field messages in `fields`.
  */
@@ -90,8 +91,11 @@ function fieldsOf(body: Record<string, unknown>): Record<string, string[]> | und
   if (typeof body.field === "string" && typeof body.detail === "string") {
     fields[body.field] = [body.detail];
   }
-  for (const [key, value] of Object.entries(body)) {
-    // A serializer field may be named "code" too: arrays are always fields.
+  // The SDK envelope lists every field under "fields", so a field named
+  // "code" or "detail" keeps its messages; older answers only have top-level
+  // arrays (a field may be named "code" there too: arrays are always fields).
+  const listed = isRecord(body.fields) ? body.fields : {};
+  for (const [key, value] of [...Object.entries(body), ...Object.entries(listed)]) {
     if (key === "detail" || !Array.isArray(value)) continue;
     const found = messages(value);
     if (found.length) fields[key] = found;

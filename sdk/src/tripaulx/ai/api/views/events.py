@@ -13,7 +13,7 @@ from typing import Any
 from django.db.models import QuerySet
 from django.utils import timezone
 from django.utils.translation import gettext as _
-from rest_framework import status, viewsets
+from rest_framework import viewsets
 from rest_framework.decorators import action
 from rest_framework.exceptions import ValidationError
 from rest_framework.filters import SearchFilter
@@ -100,10 +100,8 @@ class AIEventViewSet(viewsets.ReadOnlyModelViewSet):
         days = _days(request.query_params.get("days"))
         if days not in report_service.ALLOWED_DAYS:
             allowed = ", ".join(str(d) for d in report_service.ALLOWED_DAYS)
-            return Response(
-                {"days": [_("Use one of: %(choices)s.") % {"choices": allowed}]},
-                status=status.HTTP_400_BAD_REQUEST,
-            )
+            message = _("Use one of: %(choices)s.") % {"choices": allowed}
+            raise ValidationError({"days": [message]})
         return Response(report_service.report(days))
 
     @action(detail=False, methods=["get"])

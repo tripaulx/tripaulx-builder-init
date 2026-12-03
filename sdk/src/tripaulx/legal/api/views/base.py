@@ -20,13 +20,17 @@ class LegalAPIView(APIView):
         """Answer the detail of ``document`` (404 if None, 503 if unreadable)."""
         if document is None:
             return Response(
-                {"detail": _("Document not found.")}, status=status.HTTP_404_NOT_FOUND
+                {"detail": _("Document not found."), "code": "not_found"},
+                status=status.HTTP_404_NOT_FOUND,
             )
         try:
             body = detail(document)
         except DocumentUnavailable:
             return Response(
-                {"detail": _("Document temporarily unavailable.")},
+                {
+                    "detail": _("Document temporarily unavailable."),
+                    "code": "unavailable",
+                },
                 status=status.HTTP_503_SERVICE_UNAVAILABLE,
             )
         return Response(body)

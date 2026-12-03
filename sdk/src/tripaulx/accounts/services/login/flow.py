@@ -23,7 +23,7 @@ from .. import (
     email_codes,
     passkeys,
     recovery_codes,
-    tokens,
+    sessions,
     trusted_devices,
     verification,
 )
@@ -43,12 +43,13 @@ class LoginOutcome:
 
 
 def complete_login(user: Any, request: HttpRequest, method: str, **extra: Any) -> Any:
-    """Issue the tokens and announce the login."""
+    """Open a session, issue its tokens and announce the login."""
     update_last_login(None, user)
     user_logged_in_2fa.send(
         sender=type(user), user=user, request=request, method=method
     )
-    return LoginOutcome(user=user, tokens=tokens.tokens_for(user), extra=extra)
+    session = sessions.open_session(user, request, method)
+    return LoginOutcome(user=user, tokens=sessions.pair(session), extra=extra)
 
 
 def _require_verified_email(user: Any) -> None:
@@ -83,7 +84,8 @@ def password_login(
             passkey_required=True,
         )
     _require_verified_email(user)
-    device = trusted_devices.find_valid_device(user, device_token)
+    here = sessions.client_of(request).installations()
+    device = trusted_devices.find_valid_device(user, device_token, here)
     if device is not None:
         trusted_devices.touch(device)
         return complete_login(user, request, "trusted_device")
@@ -115,7 +117,9 @@ def verify_second_factor(
         extra["recovery_code_used"] = True
         extra["recovery_codes_remaining"] = recovery_codes.remaining(user)
     if trust_device:
-        token = trusted_devices.issue_token(user, request, device_label)
+        client = sessions.client_of(request)
+        label = device_label or client.device_name
+        token = trusted_devices.issue_token(user, request, label, client.installation)
         if token is not None:
             extra["device_token"] = token
             extra["device_token_max_age"] = trusted_devices.max_age()

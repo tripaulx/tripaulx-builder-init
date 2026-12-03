@@ -28,6 +28,7 @@ from webauthn.helpers.structs import (
 
 from ...models import WebAuthnCredential
 from ..errors import PasskeyError
+from . import handles
 
 
 def descriptors(
@@ -57,13 +58,21 @@ def assertion_options(
     return challenge, json.loads(options_to_json(options))
 
 
-def _stored(credential: str, owners: Iterable[Any] | None) -> WebAuthnCredential:
-    """Return the credential the assertion names, among ``owners`` if given."""
+def _parsed(credential: str) -> tuple[str, str]:
+    """Return the credential id and the ``userHandle`` (``""`` when absent)."""
     try:
-        raw_id = json.loads(credential)["id"]
-    except (ValueError, KeyError, TypeError) as exc:
+        data = json.loads(credential)
+        raw_id = str(data["id"])
+        response = data.get("response") or {}
+        user_handle = response.get("userHandle") or ""
+    except (ValueError, KeyError, TypeError, AttributeError) as exc:
         raise PasskeyError(_("Invalid credential.")) from exc
-    found = WebAuthnCredential.objects.filter(credential_id=str(raw_id))
+    return raw_id, str(user_handle)
+
+
+def _stored(raw_id: str, owners: Iterable[Any] | None) -> WebAuthnCredential:
+    """Return the credential the assertion names, among ``owners`` if given."""
+    found = WebAuthnCredential.objects.filter(credential_id=raw_id)
     if owners is not None:
         found = found.filter(user__in=[owner.pk for owner in owners])
     stored = found.select_related("user").first()
@@ -82,10 +91,15 @@ def check_assertion(
 ) -> WebAuthnCredential:
     """Verify an assertion; update and return the credential that signed it.
 
-    ``owners`` limits the credentials looked up to those accounts. Any
-    failure raises :class:`PasskeyError`.
+    ``owners`` limits the credentials looked up to those accounts. A
+    ``userHandle`` in the answer must belong to the credential's account (new
+    or legacy handle): py_webauthn does not check it. Any failure raises
+    :class:`PasskeyError`.
     """
-    stored = _stored(credential, owners)
+    raw_id, user_handle = _parsed(credential)
+    stored = _stored(raw_id, owners)
+    if user_handle and not handles.matches(stored.user, user_handle):
+        raise PasskeyError(_("Passkey authentication failed."))
     try:
         verified = verify_authentication_response(
             credential=credential,

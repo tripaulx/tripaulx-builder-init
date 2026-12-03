@@ -17,14 +17,14 @@ from rest_framework.permissions import IsAuthenticated
 from rest_framework.request import Request
 from rest_framework.response import Response
 
-from tripaulx.accounts.api.schema import untyped
 from tripaulx.accounts.api.views.base import AccountsAPIView
 from tripaulx.accounts.services.errors import NotFound
 from tripaulx.core.throttling import ScopedRateThrottle
 from tripaulx.tenants.services.domains import workspace_url
 
 from ...conf import app_settings
-from ...services import support
+from ...services import pass_binding, support
+from .. import openapi
 from ..serializers import WorkspaceSerializer
 from .base import on_public_schema
 
@@ -65,7 +65,7 @@ class StaffAPIView(PlatformStaffAPIView):
 class StaffWorkspacesView(StaffAPIView):
     """Every active workspace, and whether its support account is open."""
 
-    @untyped
+    @openapi.STAFF_WORKSPACES
     def get(self, request: Request) -> Response:
         """Return the workspaces, by name."""
         return Response({"workspaces": support.workspaces()})
@@ -76,6 +76,7 @@ class StaffEnterView(StaffAPIView):
 
     serializer_class = WorkspaceSerializer
 
+    @openapi.STAFF_ENTER
     def post(self, request: Request) -> Response:
         """Mint the pass and say where to take it."""
         public_id = self.validated(WorkspaceSerializer)["workspace"]
@@ -88,10 +89,13 @@ class StaffEnterView(StaffAPIView):
         if workspace is None:
             raise NotFound(_("Workspace not found."))
         base = workspace_url(request, workspace)
-        return Response(
+        bind_hash = pass_binding.bind(request, base, f"staff:{request.user.pk}")
+        response = Response(
             {
-                "entry_pass": support.issue(request, workspace),
+                "entry_pass": support.issue(request, workspace, bind_hash),
                 "enter_url": f"{base}{app_settings.CENTRAL_ENTER_PATH}",
                 "expires_in": app_settings.CENTRAL_PASS_TTL_SECONDS,
             }
         )
+        pass_binding.attach(request, response)
+        return response

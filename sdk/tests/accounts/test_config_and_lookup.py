@@ -37,6 +37,7 @@ def test_public_config_defaults(public_client):
         "central_login_enabled": True,
         "central_session_cookie": False,
         "refresh_cookie": False,
+        "native_api_enabled": False,
     }
 
 

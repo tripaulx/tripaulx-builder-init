@@ -14,7 +14,7 @@ from django.db.models import Q
 from tripaulx.vault.services.personal_data.specs import BOTH, Purge, delete_rows
 
 from .conf import app_settings
-from .models import Invitation, TrustedDevice
+from .models import AuthSession, Invitation, TrustedDevice
 
 
 def purge_trusted_devices(now: datetime, dry_run: bool) -> int:
@@ -39,7 +39,19 @@ def purge_invitations(now: datetime, dry_run: bool) -> int:
     return delete_rows(Invitation.all_objects.filter(old), dry_run)
 
 
+def purge_auth_sessions(now: datetime, dry_run: bool) -> int:
+    """Sessions revoked, expired or idle ``SESSION_RETENTION_DAYS`` ago."""
+    cutoff = now - timedelta(days=app_settings.SESSION_RETENTION_DAYS)
+    old = (
+        Q(revoked_at__lt=cutoff)
+        | Q(expires_at__lt=cutoff)
+        | Q(refresh_expires_at__lt=cutoff)
+    )
+    return delete_rows(AuthSession.all_objects.filter(old), dry_run)
+
+
 PURGES = (
     Purge("accounts.trusted_devices", BOTH, purge_trusted_devices),
     Purge("accounts.invitations", BOTH, purge_invitations),
+    Purge("accounts.auth_sessions", BOTH, purge_auth_sessions),
 )

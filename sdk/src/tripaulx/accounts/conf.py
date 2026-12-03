@@ -29,6 +29,33 @@ app_settings = AppSettings(
         # token. See ``services.cookies``.
         "REFRESH_COOKIE": False,
         "REFRESH_COOKIE_NAME": "tpsdk_refresh",
+        # --- Sessions (one per signed-in device; see ``services.sessions``) ---
+        # Absolute maximum age of a web session: refreshing never renews it
+        # past this. Access and idle lifetimes stay in ``SIMPLE_JWT``.
+        "SESSION_WEB_MAX_AGE": 30 * DAY,
+        # Seconds the previous refresh token still answers (with the current
+        # generation) after a rotation: two tabs or a retried request. Past
+        # it, presenting an old refresh token revokes the whole session.
+        "SESSION_REUSE_GRACE_SECONDS": {"web": 30, "native": 60},
+        # How long a request trusts the cached state of its session. A
+        # revocation is immediate with a shared cache; this bounds the delay
+        # when the cache write fails.
+        "SESSION_STATE_CACHE_SECONDS": 60,
+        # Days an ended session (revoked or expired) is kept before
+        # ``purge_personal_data`` deletes it (encrypted IPs and user agent).
+        "SESSION_RETENTION_DAYS": 30,
+        # Accept tokens issued before sessions existed (no ``sid``) until they
+        # expire, and adopt their refresh tokens into a session. Meant to
+        # default to False in the next minor release.
+        "SESSION_LEGACY_TOKENS": True,
+        # --- Native apps (iOS/Android) under ``/api/native/v1/`` ---
+        # Off answers every native route with 404 (see ``docs/mobile.md``).
+        "NATIVE_API_ENABLED": False,
+        # Lifetimes of native sessions: access token, refresh token (a
+        # session unused this long ends) and absolute maximum age.
+        "SESSION_NATIVE_ACCESS_SECONDS": 15 * 60,
+        "SESSION_NATIVE_IDLE_SECONDS": 30 * DAY,
+        "SESSION_NATIVE_MAX_AGE": 90 * DAY,
         # --- Trusted devices ("trust this device" skips the 2FA) ---
         "TRUSTED_DEVICE_MAX_AGE": 30 * DAY,
         # Days an expired or removed trusted device (encrypted label, IP and

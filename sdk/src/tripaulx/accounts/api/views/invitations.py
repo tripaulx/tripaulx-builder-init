@@ -11,8 +11,11 @@ from rest_framework.request import Request
 from rest_framework.response import Response
 
 from tripaulx.core.throttling import ScopedRateThrottle
+from tripaulx.tenants.services import routing
+from tripaulx.tenants.services.domains import workspace_url
 
 from ...services import invitations, login
+from .. import openapi
 from ..permissions import IsWorkspaceAdmin
 from ..schema import untyped
 from ..serializers import (
@@ -21,6 +24,18 @@ from ..serializers import (
     InvitationSerializer,
 )
 from .base import AccountsAPIView, AccountsListAPIView, login_response
+
+
+def link_origin(request: Request) -> str:
+    """Return the address of this workspace that the e-mailed link opens.
+
+    By subdomain it is the host the admin is on (a custom domain included).
+    Routed by path, the host alone is the public schema, where the token does
+    not exist: the link needs the workspace's own URL (``/w/<id>``).
+    """
+    if routing.mode() == routing.SUBDOMAIN:
+        return f"{request.scheme}://{request.get_host()}"
+    return workspace_url(request, request.tenant)
 
 
 class InvitationListView(AccountsListAPIView):
@@ -34,14 +49,14 @@ class InvitationListView(AccountsListAPIView):
         return invitations.pending().select_related("invited_by")
 
     def post(self, request: Request) -> Response:
-        """Create the invitation and e-mail a link built from this host."""
+        """Create the invitation and e-mail a link to this workspace."""
         data = self.validated(InvitationCreateSerializer)
         tenant = getattr(request, "tenant", None)
         invitation = invitations.create(
             request.user,
             data["email"],
             data["role"],
-            origin=f"{request.scheme}://{request.get_host()}",
+            origin=link_origin(request),
             workspace=getattr(tenant, "name", ""),
         )
         return Response(
@@ -64,11 +79,13 @@ class InvitationDetailView(AccountsAPIView):
 class InvitationAcceptView(AccountsAPIView):
     """Accept an invitation: create the account and log in."""
 
+    authentication_classes: list[type] = []
     permission_classes = [AllowAny]
     throttle_classes = [ScopedRateThrottle]
     throttle_scope = "auth_register"
     serializer_class = InvitationAcceptSerializer
 
+    @openapi.INVITATION_ACCEPT
     def post(self, request: Request) -> Response:
         """Create the user (verified e-mail, invited role) and return tokens."""
         data = self.validated(InvitationAcceptSerializer)

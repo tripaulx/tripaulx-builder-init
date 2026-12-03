@@ -12,7 +12,7 @@ import json
 from django.db import connection
 from django.utils import timezone
 
-from tests.migration_helpers import migrate
+from tests.migration_helpers import historical, migrate, settle
 from tests.pii_helpers import assert_encrypted, raw_value
 from tripaulx.accounts.models import TrustedDevice
 from tripaulx.core.testing import TenantTestCase
@@ -33,17 +33,6 @@ def column_type(model: type, column: str) -> str:
         return cursor.fetchone()[0]
 
 
-def settle() -> None:
-    """Check deferred constraints now: ``ALTER TABLE`` refuses pending ones.
-
-    Back to ``DEFERRED`` afterwards, as in a real ``migrate``: staying
-    ``IMMEDIATE`` would hide writes of the migrations that queue new events.
-    """
-    with connection.cursor() as cursor:
-        cursor.execute("SET CONSTRAINTS ALL IMMEDIATE")
-        cursor.execute("SET CONSTRAINTS ALL DEFERRED")
-
-
 class AccountsPreChangeTests(TenantTestCase):
     def test_trusted_device_ip_goes_back_to_inet_and_forward_encrypted(self):
         device = TrustedDevice.objects.create(
@@ -58,10 +47,12 @@ class AccountsPreChangeTests(TenantTestCase):
         assert column_type(TrustedDevice, "ip_address") == "inet"
         assert str(raw_value(TrustedDevice, device.pk, "ip_address")) == IP
         assert raw_value(TrustedDevice, device.pk, "device_label") == "Laptop"
-        migrate(("tpsdk_accounts", "0004_encrypt_personal_data"))
+        after = ("tpsdk_accounts", "0004_encrypt_personal_data")
+        migrate(after)
         assert column_type(TrustedDevice, "ip_address") == "text"
         assert_encrypted(TrustedDevice, device.pk, "ip_address", "device_label")
-        assert TrustedDevice.objects.get(pk=device.pk).ip_address == IP
+        devices = historical(after, "tpsdk_accounts.TrustedDevice").objects
+        assert devices.get(pk=device.pk).ip_address == IP
 
 
 class AuditPreChangeTests(TenantTestCase):

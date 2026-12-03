@@ -3,7 +3,9 @@
 `tripaulx.accounts` cobre o cadastro de workspace, o cadastro de conta dentro
 de um workspace, o login com segundo fator (obrigatório por padrão), o aplicativo autenticador (TOTP), passkeys, códigos de
 recuperação, dispositivos confiáveis, redefinição e troca de senha, membros
-do workspace e convites. `tripaulx.mail` envia os e-mails pelo Mailgun.
+do workspace e convites. `tripaulx.mail` envia os e-mails pelo Mailgun. Apps
+nativos de iOS e Android usam os mesmos fluxos em `/api/native/v1/`: veja
+[mobile](mobile.md).
 
 Versão em inglês (a fonte): [../accounts.md](../accounts.md).
 
@@ -24,10 +26,12 @@ SPECTACULAR_SETTINGS = spectacular("Acme API")  # docs só para admins
 # config/urls.py (workspaces)
 (path("api/auth/", include("tripaulx.accounts.api.urls")),)
 (path("api/workspace/", include("tripaulx.accounts.api.urls_workspace")),)
+(path("api/native/v1/auth/", include("tripaulx.accounts.api.urls_native")),)
 
 # config/urls_public.py (domínio raiz)
 (path("api/auth/", include("tripaulx.accounts.api.urls_public")),)  # cadastro
 (path("api/auth/", include("tripaulx.accounts.api.urls")),)
+(path("api/native/v1/auth/", include("tripaulx.accounts.api.urls_native")),)
 ```
 
 `tripaulx.settings.apps` instala `rest_framework`, `drf_spectacular`,
@@ -131,19 +135,60 @@ o e-mail enviado chega a alguém), `mfa_policy`, `base_domain`,
 `workspace_origin_template` (`https://{subdomain}.example.com`),
 `workspace_routing`, `workspace_url_template` e como um front end de navegador
 guarda as sessões: `central_login_enabled`, `central_session_cookie` e
-`refresh_cookie`.
+`refresh_cookie`; e `native_api_enabled` (as rotas nativas respondem).
 
 ### Erros
 
-Uma requisição recusada responde `{detail, code, ...}`. `detail` é a mensagem
-traduzida; `code` é estável e é nele que o cliente decide o que fazer, por
-exemplo `invalid_credentials`, `passkey_required`,
-`email_verification_required`, `ticket_expired` (o ticket do login morreu:
-entre de novo), `invalid_code`, `totp_failed`, `passkey_failed`,
-`password_rejected` (com `field`) e `forbidden`. Um erro de formulário pode
-trazer `field`. Os erros do próprio DRF (validação, autenticação, throttle)
-mantêm o formato do DRF: `{campo: [mensagens]}` ou `{detail}`, e 429 com
-`Retry-After`.
+Todo erro responde `{detail, code, ...}`. `detail` é a mensagem traduzida;
+`code` é estável e é nele que o cliente decide o que fazer. O
+`EXCEPTION_HANDLER` do SDK (`tripaulx.core.api.exception_handler`, ligado por
+`rest_framework()`) dá um `code` a todo erro de toda view, só acrescentando
+chaves, nunca removendo:
+
+| Código | Status | Quando |
+|---|---|---|
+| `invalid` | 400 | validação de serializer, ou recusa genérica de um serviço |
+| `parse_error`, `unsupported_media_type` | 400, 415 | corpo que não é JSON (ou não é do tipo declarado) |
+| `installation_id_required` | 400 | rota nativa sem um `X-Installation-Id` válido ([mobile](mobile.md)) |
+| `ticket_expired`, `invalid_code`, `totp_failed`, `passkey_failed`, `passkey_unavailable`, `password_rejected` (com `field`), `membership_rejected` | 400 | os fluxos de conta |
+| `not_authenticated` | 401 | sem bearer onde ele é exigido |
+| `authentication_failed`, `token_not_valid` | 401 | bearer ruim; token malformado, vencido ou de outro workspace (SimpleJWT) |
+| `invalid_credentials`, `pass_refused`, `invalid_password` | 401 | o login e o login central |
+| `session_revoked` | 401 | a sessão terminou (saída, revogação, troca de senha, refresh token reutilizado, usuário inativo); também no access token dessa sessão |
+| `session_expired` | 401 | a sessão chegou à idade máxima ou o refresh token expirou; a sessão central terminou |
+| `permission_denied` | 403 | uma classe de permissão recusou |
+| `browser_not_allowed` | 403 | um navegador (`Origin` ou `Sec-Fetch-*`) chamou uma rota nativa |
+| `passkey_required`, `email_verification_required`, `login_forbidden`, `password_required`, `forbidden` | 403 | os fluxos de conta |
+| `not_found` | 404 | objeto desconhecido, ou endpoint que não existe aqui (uma rota nativa com `NATIVE_API_ENABLED` desligado) |
+| `method_not_allowed`, `not_acceptable` | 405, 406 | |
+| `throttled` | 429 | throttle do DRF, com `retry_after` (segundos) e `Retry-After` |
+| `locked`, `too_many_codes`, `code_locked` | 429 | bloqueios, com `retry_after` e `Retry-After` |
+| `server_error` | 500 | erro inesperado com `DEBUG` desligado |
+
+Erros de validação mantêm as chaves de campo do DRF no topo e ganham `code`
+(`invalid`), `detail` (a primeira mensagem) e `fields`
+(`{campo: [mensagens]}`). Um campo chamado `code`, `detail` ou `fields` só
+aparece dentro de `fields`, então leia as mensagens ali. Um erro inesperado vai
+para o log (com mascaramento) e ainda é enviado a `got_request_exception`, para
+os rastreadores de erro o verem; com `DEBUG` ligado ele se propaga como antes.
+Um projeto que define o próprio `EXCEPTION_HANDLER` mantém `{detail, code}` nos
+erros do SDK (as views de conta fazem isso sozinhas).
+
+As rotas anônimas (login e seus passos, login por passkey, confirmação de
+e-mail, redefinição de senha, cadastro de conta, cadastro de workspace, aceite
+de convite, a consulta de workspace e a configuração) não usam bearer: um
+`Authorization` vencido é ignorado ali em vez de responder 401.
+
+### OpenAPI
+
+Todo endpoint de autenticação e do login central documenta a requisição, a
+resposta 2xx (com `oneOf` quando um passo responde um desafio ou uma sessão) e
+os erros (o componente `Error`, com os códigos de cada status na descrição). A
+suíte de testes do SDK gera os dois URLconfs com
+`manage.py spectacular --validate --fail-on-warn`, então um cliente gerado dos
+fluxos de login e do login central bate com o servidor. No modo cookie, os
+campos `refresh`, `session` e `device_token` não vêm no corpo (são opcionais no
+schema).
 
 ### Confirmação de e-mail
 
@@ -198,9 +243,108 @@ fator a cobrar, `login/` já responde com os tokens e o signal
 
 Todo JWT carrega o claim `schema`. A `TenantJWTAuthentication` recusa token
 emitido em outro schema (os ids de usuário se repetem entre schemas), e o
-refresh e o logout também (`TenantRefreshToken`). O access dura 30 minutos e
-o refresh 12 horas, com rotação e blacklist. O refresh tem throttle próprio
-(`auth_refresh`).
+refresh e o logout também (`TenantRefreshToken`). O refresh tem throttle
+próprio (`auth_refresh`).
+
+### Sessões
+
+Todo login abre uma `AuthSession` (no schema onde a conta mora): uma por
+dispositivo, a **família** dos refresh tokens dele. Cada token leva o id da
+sessão (`sid`) e o refresh token, a geração dele (`gen`).
+
+| | Web | App nativo ([mobile](mobile.md)) |
+|---|---|---|
+| Access token | 30 minutos (`SIMPLE_JWT["ACCESS_TOKEN_LIFETIME"]`) | 15 minutos (`SESSION_NATIVE_ACCESS_SECONDS`, template: `APP_NATIVE_ACCESS_MINUTES`) |
+| Refresh token: a sessão acaba se ficar esse tempo sem uso | 12 horas (`SIMPLE_JWT["REFRESH_TOKEN_LIFETIME"]`) | 30 dias (`SESSION_NATIVE_IDLE_SECONDS`, `APP_NATIVE_REFRESH_DAYS`) |
+| Sessão: máximo absoluto, nunca renovada além dele | 30 dias (`SESSION_WEB_MAX_AGE`, template: `APP_WEB_SESSION_MAX_DAYS`) | 90 dias (`SESSION_NATIVE_MAX_AGE`, `APP_NATIVE_SESSION_MAX_DAYS`) |
+| Tolerância do refresh token anterior | 30 segundos (`SESSION_REUSE_GRACE_SECONDS["web"]`) | 60 segundos (`["native"]`) |
+
+Uma sessão pertence ao seu canal: um refresh token web apresentado numa rota
+nativa, ou um nativo numa rota web, revoga a sessão (`cross_channel`), e um
+refresh token nativo apresentado por outra instalação também
+(`installation_mismatch`). Access tokens valem em toda rota com bearer,
+qualquer que seja o canal.
+
+Antes das sessões, uma sessão web se renovava para sempre enquanto houvesse
+refresh a cada 12 horas; agora o navegador entra de novo depois de 30 dias.
+Aumente `APP_WEB_SESSION_MAX_DAYS` para sessões mais longas. O `exp` do
+refresh token e o `Max-Age` do cookie de refresh nunca passam do máximo da
+sessão.
+
+O **refresh** (`POST token/refresh/`) trava a linha da sessão e:
+
+- gira a geração atual (`gen + 1`) e responde o par novo;
+- responde à geração anterior, dentro da tolerância, com o par *atual* de novo
+  (duas abas, uma requisição repetida): as duas convergem num token só;
+- revoga a sessão inteira para qualquer geração mais antiga, uma cópia que
+  alguém guardou, e responde 401 `session_revoked`. O sinal
+  `refresh_reuse_detected` dispara e a trilha de auditoria do workspace
+  registra `auth.refresh_reuse`.
+
+O cliente guarda só o último refresh token que recebeu e nunca repete um
+refresh com um token velho depois da tolerância.
+
+**A revogação é imediata.** A `TenantJWTAuthentication` também recusa o access
+token de uma sessão encerrada (401 `session_revoked`). O estado da sessão fica
+em cache (`SESSION_STATE_CACHE_SECONDS`, 60): a revogação o apaga na hora e,
+no commit, grava "revogada" pelo tempo de vida de um access token. Com cache
+compartilhado (Redis), todo processo recusa o token na hora; com cache por
+processo (`LocMemCache`), os outros descobrem em até 60 segundos, e o
+`check --deploy` registra isso: uma nota (`tripaulx.I002`), ou um aviso
+(`tripaulx.W002`) quando a API nativa está ligada. Se o cache falhar, o banco
+responde.
+O `CHECK_REVOKE_TOKEN` do SimpleJWT fica desligado: a checagem da sessão cobre
+a troca de senha e todo outro encerramento.
+
+| O que encerra sessões | Quais | `revoked_reason` |
+|---|---|---|
+| `POST logout/` | a sessão do bearer e a família do refresh token enviado (corpo ou cookie) | `logout` |
+| `POST logout/` com `{"everywhere": true}` | todas do usuário | `logout_everywhere` |
+| `POST logout/` nativo | a família do refresh token enviado e a do bearer, se houver (um token mais velho que a geração atual, fora da tolerância, é reuso: `reuse`, reportado como no refresh) | `logout` |
+| `DELETE sessions/<id>/` | aquela, do próprio usuário (a atual = logout) | `revoked` |
+| `POST sessions/revoke-others/` | todas menos a do bearer | `revoked_others` |
+| Troca de senha | todas menos a atual, que gira | `password_changed` |
+| Redefinição de senha | todas | `password_reset` |
+| Membro desativado, assento de parceiro revogado | todas | `deactivated` |
+| Refresh token reutilizado (uma geração velha, ou um token antigo de novo depois da tolerância) | aquela sessão | `reuse` |
+| Refresh token do outro canal, ou de outra instalação | aquela sessão | `cross_channel`, `installation_mismatch` |
+| Refresh de usuário inativo | aquela sessão | `inactive` |
+| Ação do admin "Encerrar as sessões selecionadas", ou excluir uma sessão no admin | as selecionadas | `admin` |
+
+Cada revogação envia `session_revoked` (`user_id`, `session_ids`, `reason`).
+Uma sessão já revogada fica com o primeiro motivo: duas revogações disputando
+a mesma linha nunca se sobrescrevem, e o sinal sai uma vez só.
+
+`GET sessions/` lista as sessões vivas do usuário (paginado, atividade mais
+recente primeiro): `{id, client_kind, device_name, app_version, user_agent,
+ip_hint, method, created_at, last_seen_at, expires_at, current}`. Os access
+tokens avulsos que o próprio SDK emite (`tokens.access_for`, método
+`internal`, como o do playground do backlog) não aparecem: não são um
+dispositivo. O `ip_hint` mascara o endereço (`203.0.113.x`, um `/48` de IPv6); `current` marca a
+sessão da requisição. `DELETE sessions/<id>/` responde 204, ou 404 para uma
+sessão que não é do usuário ou não está viva; `POST sessions/revoke-others/`
+responde `{revoked: n, legacy_remaining}`. Os dois usam o throttle
+`auth_sessions` (30/min). `legacy_remaining` vem `true` quando o access token
+de quem chama é de antes das sessões e o usuário ainda tem refresh tokens
+daquela época: um deles é o de quem chama, então nenhum entrou na blacklist.
+Faça o refresh (que adota o token numa sessão) e peça de novo.
+
+Código que autentica alguém fora dos fluxos de login também abre sessão:
+`tokens.tokens_for(user, request=None)` devolve um par,
+`tokens.refresh_for(user)` um refresh token (a propriedade `access_token` dá o
+access token), `tokens.access_for(user)` só um access token, cuja sessão
+acaba com ele. Não gere tokens direto pelo SimpleJWT: eles não têm sessão e
+passam a ser recusados quando os tokens antigos forem desligados.
+
+**Upgrade sem logout em massa.** Enquanto `SESSION_LEGACY_TOKENS` estiver
+ligado (o padrão nesta versão; desliga na próxima minor), um access token
+emitido antes das sessões (sem `sid`) vale até expirar, e um refresh token sem
+`sid` é adotado no primeiro refresh: uma sessão nova (método `legacy`) guarda o
+`jti` dele, o token velho entra na blacklist, e uma segunda requisição com ele
+dentro da tolerância recebe a mesma sessão. Depois da tolerância o token é
+recusado e a sessão que o adotou é revogada como `reuse` (sinal e auditoria
+como no refresh): um dos dois portadores guardou uma cópia. O app de blacklist do SimpleJWT
+continua instalado para esses tokens e para o `flushexpiredtokens`.
 
 ### Refresh token em cookie
 
@@ -210,7 +354,7 @@ refresh token o coloca num cookie, e `token/refresh/` e `logout/` o leem de lá.
 Num front end de navegador, isso deixa o token fora do alcance de scripts.
 
 - O cookie é `HttpOnly`, `Secure` e `SameSite=Strict`, e dura o mesmo que o
-  refresh token.
+  refresh token dentro dele (`exp - iat`).
 - O caminho dele é a raiz do workspace: `/` no hostname próprio do workspace,
   `/w/<id>/` quando os workspaces são roteados por caminho. O navegador só o
   envia àquele workspace.
@@ -271,10 +415,24 @@ O RP ID é o host da requisição (o subdomínio de cada workspace), a menos que
 (Redis, `REDIS_URL`)**, senão o "complete" pode cair num worker que nunca viu
 o desafio.
 
+O identificador de usuário do WebAuthn (`user.id`) são 32 bytes aleatórios por
+conta (`PasskeyHandle`), nunca a chave primária: as chaves primárias se repetem
+em todo schema e, com um RP ID para vários workspaces (roteamento por caminho,
+ou `WEBAUTHN_RP_ID` fixo), um autenticador tomaria o "usuário 1" de dois
+workspaces pela mesma pessoa e trocaria uma passkey pela outra. Passkeys
+cadastradas antes desse identificador trazem o antigo (`str(pk)`) e continuam
+funcionando; uma asserção cujo `userHandle` não é nem o identificador da conta
+nem o antigo é recusada. Passkeys que um autenticador já substituiu não têm
+volta: a pessoa cadastra de novo.
+
 ### Dispositivos confiáveis
 
 `GET /api/auth/devices/` lista os ativos (nunca o token);
-`DELETE /api/auth/devices/<id>/` revoga um.
+`DELETE /api/auth/devices/<id>/` revoga um. Um token de dispositivo só vale
+onde foi emitido: o de um navegador é ignorado por um app nativo e vice-versa,
+e o de um app só vale na mesma instalação. Encerrar uma sessão nativa
+(`logout/` nativo, ou `DELETE sessions/<id>/`) também deixa de confiar naquela
+instalação.
 
 ### Senhas
 
@@ -285,11 +443,13 @@ o desafio.
   senha é validada antes de o código ser consumido; toda falha tem a mesma
   mensagem.
 - `POST /api/auth/password/change/` com
-  `{current_password, new_password, new_password_confirm}` (logado) devolve um
-  par de tokens novo.
+  `{current_password, new_password, new_password_confirm}` (logado) devolve a
+  próxima geração da sessão de quem chamou (mesmo `sid`): guarde o refresh
+  token dela, o velho para de valer depois da tolerância.
 
-Redefinir e trocar a senha revogam todos os dispositivos confiáveis e fazem
-blacklist de todos os refresh tokens do usuário.
+Redefinir e trocar a senha revogam todos os dispositivos confiáveis e todas as
+sessões do usuário (a troca mantém a de quem chamou); os access tokens delas
+param na hora.
 
 ### Regras de senha
 
@@ -340,7 +500,10 @@ Permissão: `tripaulx.accounts.api.permissions.IsWorkspaceAdmin`.
 
 Regras: só um owner altera outro owner ou concede o papel de owner; o
 workspace sempre mantém um owner ativo. O link do convite é
-`INVITATION_ACCEPT_URL` formatado com a origem da requisição e o token.
+`INVITATION_ACCEPT_URL` formatado com o endereço do workspace e o token: o
+host da requisição no roteamento por subdomínio, a URL do workspace
+(`<app host>/w/<id>`, ou o domínio próprio no modo `both`) no roteamento por
+caminho.
 
 A própria plataforma também pode convidar, sem nenhum membro do workspace por
 trás: `invitations.create_for_platform(email, role, inviter=..., origin=...,
@@ -364,14 +527,18 @@ convidada digite um nome ao aceitar.
 | POST | `email/verify/`, `email/resend/` | anônimo |
 | POST | `login/`, `login/verify/`, `login/resend/` | anônimo |
 | POST | `token/refresh/` | refresh token |
-| POST | `logout/` | JWT |
+| POST | `logout/` (`{refresh?, everywhere?}`) | JWT |
 | GET | `me/` | JWT |
+| GET | `sessions/` | JWT |
+| DELETE | `sessions/<id>/` | JWT |
+| POST | `sessions/revoke-others/` | JWT |
 | POST | `password/reset/`, `password/reset/confirm/` | anônimo |
 | POST | `password/change/` | JWT |
 | GET | `password/rules/` | anônimo |
 | GET, POST | `mfa/recovery-codes/` | JWT |
 | GET / POST, DELETE / POST / POST | `totp/`, `totp/setup/`, `totp/confirm/`, `totp/disable/` | JWT |
 | GET / DELETE | `devices/`, `devices/<id>/` | JWT |
+| | `/api/native/v1/auth/`: `login/`, `login/verify/`, `login/resend/`, `email/verify/`, `email/resend/`, `register/`, `password/change/`, `token/refresh/`, `logout/`, `sessions/...`, `enter/` | como acima; veja [mobile](mobile.md) |
 | POST | `passkey/register/begin/`, `passkey/register/complete/` | JWT |
 | GET / PATCH, DELETE | `passkey/credentials/`, `passkey/credentials/<id>/` | JWT |
 | POST | `passkey/password-login/` | JWT |
@@ -396,6 +563,15 @@ convidada digite um nome ao aceitar.
 | `TRUSTED_DEVICE_RETENTION_DAYS` | `30` | Dias que um dispositivo confiável expirado, desligado ou removido fica guardado até o `purge_personal_data` apagá-lo |
 | `REFRESH_COOKIE` | `False` | Refresh token num cookie `HttpOnly` em vez do corpo |
 | `REFRESH_COOKIE_NAME` | `"tpsdk_refresh"` | Nome desse cookie; o schema público acrescenta `_public` |
+| `SESSION_WEB_MAX_AGE` | 30 dias | Idade máxima absoluta de uma sessão web (segundos) |
+| `SESSION_REUSE_GRACE_SECONDS` | `{"web": 30, "native": 60}` | Janela em que o refresh token anterior ainda recebe o par atual |
+| `SESSION_STATE_CACHE_SECONDS` | `60` | Quanto tempo uma requisição confia no estado em cache da sessão |
+| `SESSION_RETENTION_DAYS` | `30` | Dias que uma sessão encerrada fica guardada até o `purge_personal_data` apagá-la |
+| `SESSION_LEGACY_TOKENS` | `True` | Aceita tokens emitidos antes das sessões (sem `sid`); desliga na próxima minor |
+| `NATIVE_API_ENABLED` | `False` | As rotas nativas (`/api/native/v1/`) respondem; desligado: 404 |
+| `SESSION_NATIVE_ACCESS_SECONDS` | `900` | Vida de um access token nativo |
+| `SESSION_NATIVE_IDLE_SECONDS` | 30 dias | Uma sessão nativa sem uso por esse tempo acaba |
+| `SESSION_NATIVE_MAX_AGE` | 90 dias | Idade máxima absoluta de uma sessão nativa |
 | `RECOVERY_CODES_QUANTITY` | `9` | Tamanho padrão da lista de recuperação |
 | `TOTP_ISSUER` | `""` | Issuer no aplicativo; vazio usa `APP_NAME` |
 | `WEBAUTHN_RP_ID` | `""` | Vazio usa o host da requisição |
@@ -415,7 +591,10 @@ convidada digite um nome ao aceitar.
 
 Escopos de throttle (`rest_framework()`): `anon` 100/hora, `user` 1000/hora,
 `auth_login` 10/min, `auth_register` 5/min, `auth_otp` 10/min,
-`auth_lookup` 60/min e `auth_refresh` 60/min. Para trocar um:
+`auth_lookup` 60/min, `auth_refresh` 60/min, `auth_sessions` 30/min,
+`native_refresh` 600/min (por IP) e `native_installation` 60/min (por
+instalação do app, em toda rota nativa). Para
+trocar um:
 `rest_framework(DEFAULT_THROTTLE_RATES={"anon": "50/hour"})`.
 
 ## E-mail
@@ -462,8 +641,9 @@ Ferramentas para conferir a configuração:
 
 O `email`, `first_name`, `last_name`, `display_name`, `birth_date` e `tax_id`
 do usuário ficam cifrados em repouso, assim como o e-mail e o nome do convite,
-o nome, o IP e o user agent do dispositivo confiável, o nome da passkey e o
-rótulo do código de recuperação. A API responde com os mesmos valores em
+o nome, o IP e o user agent do dispositivo confiável, o nome do dispositivo,
+os IPs e o user agent da sessão, o nome da passkey e o rótulo do código de
+recuperação. A API responde com os mesmos valores em
 claro.
 
 - `User.objects.by_email(endereco)`, `filter(email=...)` e `email__iexact`

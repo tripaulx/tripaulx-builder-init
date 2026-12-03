@@ -10,6 +10,7 @@ from __future__ import annotations
 from collections.abc import Callable
 import re
 import unicodedata
+import uuid
 
 _NOT_ALNUM = re.compile(r"[^0-9A-Za-z]")
 
@@ -67,6 +68,19 @@ def normalize_tax_id(value: str | None) -> str:
     return _NOT_ALNUM.sub("", _clean(value)).upper()
 
 
+def normalize_installation(value: str | None) -> str:
+    """Return the canonical (lower case) form of an app installation id.
+
+    The id is a UUID the app generates once; anything else, the nil UUID
+    included, is empty (not an installation id).
+    """
+    try:
+        parsed = uuid.UUID(_clean(value))
+    except ValueError:
+        return ""
+    return "" if parsed.int == 0 else str(parsed)
+
+
 def normalize_text(value: str | None) -> str:
     """Default for purposes without a rule: NFKC, trimmed, case folded."""
     return _clean(value).casefold()
@@ -76,6 +90,7 @@ NORMALIZERS: dict[str, Callable[[str | None], str]] = {
     "email": normalize_email,
     "email_domain": email_domain,
     "tax_id": normalize_tax_id,
+    "installation": normalize_installation,
 }
 
 

@@ -10,6 +10,7 @@ from .helpers import APP, CODE, FORGET, START, WORKSPACES, CentralTestCase
 
 CENTRAL_COOKIE = "tpsdk_central"
 REFRESH_COOKIE = "tpsdk_refresh"
+BIND_COOKIE = "tpsdk_pass_bind"
 BASE = {"BASE_DOMAIN": "sdk.test", "APP_NAME": "Acme"}
 ON = {**BASE, "CENTRAL_SESSION_COOKIE": True, "REFRESH_COOKIE": True}
 
@@ -76,9 +77,11 @@ class CentralCookieTests(CentralTestCase):
             session = self.prove()["session"]
             body = {"workspace": self.workspace_id, "password": PASSWORD}
             self.central("post", "/api/central/password/", body, session)
-            raw = self.entry_pass(session).data["entry_pass"]
-            resp = APIClient(HTTP_HOST=APP).post(
-                f"{root}api/auth/enter/", {"entry_pass": raw}
-            )
+            issued = self.entry_pass(session)
+            browser = APIClient(HTTP_HOST=APP)
+            # The pass is bound to the browser that asked for it.
+            browser.cookies[BIND_COOKIE] = issued.cookies[BIND_COOKIE].value
+            raw = issued.data["entry_pass"]
+            resp = browser.post(f"{root}api/auth/enter/", {"entry_pass": raw})
         assert resp.status_code == 200, resp.data
         assert resp.cookies[REFRESH_COOKIE]["path"] == root
