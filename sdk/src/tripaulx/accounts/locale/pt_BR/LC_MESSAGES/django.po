@@ -604,7 +604,7 @@ msgstr "Redefina sua senha"
 #: templates/tripaulx/mail/invite_notice.html:2
 #: templates/tripaulx/mail/invite_notice.html:3
 msgid "You have been invited"
-msgstr "Você foi convidado"
+msgstr "Você recebeu um convite"
 
 #: services/passkeys/assertions.py:69
 msgid "Invalid credential."

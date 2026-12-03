@@ -6,6 +6,12 @@ project follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.12.2] - 2026-12-03
+
+### Fixed
+- pt-BR subject and heading of the informative invitation e-mail: "Você recebeu
+  um convite" instead of the masculine "Você foi convidado".
+
 ## [0.12.1] - 2026-12-03
 
 Small additions to the invitations of 0.12.0 (no migration). Released as a patch
