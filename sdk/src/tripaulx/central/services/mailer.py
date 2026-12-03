@@ -11,6 +11,7 @@ from tripaulx.mail.services import send_templated_mail
 
 from ..conf import app_settings
 from . import directory, limits
+from .emails import email_index
 
 logger = logging.getLogger(__name__)
 
@@ -44,6 +45,6 @@ def deliver(email: str, code: str) -> bool:
     the e-mail goes out is capped so that typed-in addresses cannot be used to
     make the sender bounce.
     """
-    if directory.has_workspace(email) or limits.unknown_send_allowed():
+    if directory.has_workspace(email_index(email)) or limits.unknown_send_allowed():
         return send_code(email, code)
     return False

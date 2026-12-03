@@ -90,8 +90,11 @@ itself (type, length, validators), so the rule lives in one place:
 
 ```python
 # users/models.py
+from tripaulx.vault.pii.fields import PersonalTextField
+
+
 class User(AbstractTripaulxUser):
-    phone = models.CharField(max_length=20, blank=True, validators=[validate_phone])
+    phone = PersonalTextField(max_length=20, blank=True, validators=[validate_phone])
     account_type = models.CharField(max_length=16, blank=True)
 
 
@@ -107,6 +110,9 @@ TRIPAULX = {
     "REGISTRATION_PROFILE_FIELD": "account_type",  # where the key is stored
 }
 ```
+
+A field that holds personal data (a phone, a document) is a
+`PersonalTextField`, encrypted at rest; see [privacy](privacy.md).
 
 With profiles configured, `profile` is required and must be one of the keys.
 Fields a profile does not list are ignored. Registration never writes `role`,
@@ -383,6 +389,7 @@ types a name when accepting.
 | `OTP_RESEND_COOLDOWN` | `60` | Seconds between two codes of the same purpose |
 | `LOGIN_TICKET_TTL_SECONDS` | `600` | Lifetime of the login ticket |
 | `TRUSTED_DEVICE_MAX_AGE` | 30 days | Lifetime of a trusted device |
+| `TRUSTED_DEVICE_RETENTION_DAYS` | `30` | Days an expired, switched off or removed trusted device is kept before `purge_personal_data` deletes it |
 | `REFRESH_COOKIE` | `False` | Refresh token in an `HttpOnly` cookie instead of the body |
 | `REFRESH_COOKIE_NAME` | `"tpsdk_refresh"` | Name of that cookie; the public schema adds `_public` |
 | `RECOVERY_CODES_QUANTITY` | `9` | Default size of a recovery-code list |
@@ -400,6 +407,7 @@ types a name when accepting.
 | `REGISTRATION_PROFILE_FIELD` | `""` | User-model field that stores the profile key |
 | `INVITATION_TTL_SECONDS` | 7 days | Lifetime of an invitation |
 | `INVITATION_ACCEPT_URL` | `"{origin}/accept-invitation?token={token}"` | Link in the invitation e-mail |
+| `INVITATION_RETENTION_DAYS` | `90` | Days an accepted, revoked or expired invitation is kept before `purge_personal_data` deletes it |
 
 Throttle scopes (`rest_framework()`): `anon` 100/hour, `user` 1000/hour,
 `auth_login` 10/min, `auth_register` 5/min, `auth_otp` 10/min,
@@ -445,6 +453,26 @@ Tools to check the setup:
   (404 unless `DEBUG`).
 - A project registers samples for its own e-mails with
   `tripaulx.mail.services.register_sample("monthly_report", lambda: {...})`.
+
+## Personal data
+
+The user's `email`, `first_name`, `last_name`, `display_name`, `birth_date`
+and `tax_id` are encrypted at rest, and so are the invitation's e-mail and
+name, the trusted device's label, IP and user agent, the passkey's name and
+the recovery code's label. The API answers with the same clear values.
+
+- `User.objects.by_email(address)`, `filter(email=...)` and `email__iexact`
+  go through `email_index`: the e-mail is unique per schema **without regard
+  to case**. Other lookups on these fields (`icontains`, `startswith`) raise
+  `FieldError`; sort users in Python, not with `order_by("email")`.
+- `tax_id` is stored as letters and digits and is unique per schema through
+  `tax_id_index`. A registration profile may accept `display_name`,
+  `birth_date` and `tax_id` (`REGISTRATION_FIELDS`); a tax id already used is
+  refused. Extra checks: `PII_TAX_ID_VALIDATORS`.
+- The admin finds a user by the exact e-mail or tax id, and its history no
+  longer stores the e-mail.
+- Existing projects: the template's `users/migrations/0002_personal_data.py`
+  and `0003_encrypt_personal_data.py`. See [privacy](privacy.md).
 
 ## Encrypted fields
 

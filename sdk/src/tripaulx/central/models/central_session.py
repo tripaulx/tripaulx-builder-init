@@ -20,6 +20,8 @@ from django.db import models
 from django.utils import timezone
 from django.utils.translation import gettext_lazy as _
 
+from tripaulx.vault.pii.fields import PersonalIPField, PersonalTextField
+
 from .entry_pass import hash_token
 
 
@@ -27,10 +29,26 @@ class CentralSession(models.Model):
     """A proven e-mail, valid for a few hours in the client that proved it."""
 
     token_hash = models.CharField(max_length=64, unique=True)
-    email = models.CharField(_("e-mail"), max_length=254, db_index=True)
+    email = models.CharField(
+        _("e-mail"),
+        max_length=254,
+        blank=True,
+        default="",
+        help_text=_("No longer written: only the index is kept."),
+    )
+    email_index = models.CharField(
+        _("e-mail index"),
+        max_length=64,
+        blank=True,
+        default="",
+        db_default="",
+        db_index=True,
+    )
     unlocked = models.JSONField(_("unlocked workspaces"), default=dict, blank=True)
-    issued_ip = models.GenericIPAddressField(_("issued from"), null=True, blank=True)
-    user_agent = models.CharField(_("user agent"), max_length=255, blank=True)
+    issued_ip = PersonalIPField(_("issued from"), scope="platform")
+    user_agent = PersonalTextField(
+        _("user agent"), max_length=255, blank=True, scope="platform"
+    )
     created_at = models.DateTimeField(_("created at"), default=timezone.now)
     expires_at = models.DateTimeField(_("expires at"), db_index=True)
 
@@ -66,6 +84,10 @@ class CentralSession(models.Model):
 
     @classmethod
     def purge_expired(cls) -> int:
-        """Delete every expired session."""
-        deleted, _per_model = cls.objects.filter(expires_at__lt=timezone.now()).delete()
+        """Delete sessions expired more than ``CENTRAL_RETENTION_DAYS`` ago."""
+        from ..conf import app_settings
+
+        days = app_settings.CENTRAL_RETENTION_DAYS
+        cutoff = timezone.now() - timedelta(days=days)
+        deleted, _per_model = cls.objects.filter(expires_at__lt=cutoff).delete()
         return int(deleted)

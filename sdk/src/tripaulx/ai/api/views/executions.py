@@ -18,10 +18,11 @@ from drf_spectacular.utils import extend_schema, inline_serializer
 from rest_framework import serializers, status
 from rest_framework.request import Request
 from rest_framework.response import Response
-from rest_framework.throttling import ScopedRateThrottle
 from rest_framework.views import APIView
 
 from tripaulx.ai.tasks import run as run_tasks
+from tripaulx.ai.tasks.sealing import open_body
+from tripaulx.core.throttling import ScopedRateThrottle
 
 
 class ExecutionView(APIView):
@@ -64,7 +65,9 @@ class ExecutionView(APIView):
         body = {
             "task_id": result.id,
             "status": result.status,
-            "result": result.return_value if done else None,
+            "result": open_body(result.return_value, connection.schema_name)
+            if done
+            else None,
             "error": result.errors[-1].exception_class_path
             if (failed and result.errors)
             else None,

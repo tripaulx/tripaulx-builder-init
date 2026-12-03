@@ -88,8 +88,11 @@ campo do model (tipo, tamanho, validadores), então a regra fica num lugar só:
 
 ```python
 # users/models.py
+from tripaulx.vault.pii.fields import PersonalTextField
+
+
 class User(AbstractTripaulxUser):
-    phone = models.CharField(max_length=20, blank=True, validators=[validate_phone])
+    phone = PersonalTextField(max_length=20, blank=True, validators=[validate_phone])
     account_type = models.CharField(max_length=16, blank=True)
 
 
@@ -105,6 +108,9 @@ TRIPAULX = {
     "REGISTRATION_PROFILE_FIELD": "account_type",  # onde a chave é gravada
 }
 ```
+
+Um campo com dado pessoal (telefone, documento) é um `PersonalTextField`,
+cifrado em repouso; veja [privacidade](privacy.md).
 
 Com perfis configurados, `profile` é obrigatório e precisa ser uma das
 chaves. Campos que o perfil não lista são ignorados. O cadastro nunca grava
@@ -387,6 +393,7 @@ convidada digite um nome ao aceitar.
 | `OTP_RESEND_COOLDOWN` | `60` | Segundos entre dois códigos da mesma finalidade |
 | `LOGIN_TICKET_TTL_SECONDS` | `600` | Validade do ticket de login |
 | `TRUSTED_DEVICE_MAX_AGE` | 30 dias | Validade de um dispositivo confiável |
+| `TRUSTED_DEVICE_RETENTION_DAYS` | `30` | Dias que um dispositivo confiável expirado, desligado ou removido fica guardado até o `purge_personal_data` apagá-lo |
 | `REFRESH_COOKIE` | `False` | Refresh token num cookie `HttpOnly` em vez do corpo |
 | `REFRESH_COOKIE_NAME` | `"tpsdk_refresh"` | Nome desse cookie; o schema público acrescenta `_public` |
 | `RECOVERY_CODES_QUANTITY` | `9` | Tamanho padrão da lista de recuperação |
@@ -404,6 +411,7 @@ convidada digite um nome ao aceitar.
 | `REGISTRATION_PROFILE_FIELD` | `""` | Campo do model de usuário que guarda a chave do perfil |
 | `INVITATION_TTL_SECONDS` | 7 dias | Validade de um convite |
 | `INVITATION_ACCEPT_URL` | `"{origin}/accept-invitation?token={token}"` | Link no e-mail de convite |
+| `INVITATION_RETENTION_DAYS` | `90` | Dias que um convite aceito, revogado ou expirado fica guardado até o `purge_personal_data` apagá-lo |
 
 Escopos de throttle (`rest_framework()`): `anon` 100/hora, `user` 1000/hora,
 `auth_login` 10/min, `auth_register` 5/min, `auth_otp` 10/min,
@@ -449,6 +457,28 @@ Ferramentas para conferir a configuração:
   `DEBUG`).
 - O projeto registra exemplos dos próprios e-mails com
   `tripaulx.mail.services.register_sample("monthly_report", lambda: {...})`.
+
+## Dados pessoais
+
+O `email`, `first_name`, `last_name`, `display_name`, `birth_date` e `tax_id`
+do usuário ficam cifrados em repouso, assim como o e-mail e o nome do convite,
+o nome, o IP e o user agent do dispositivo confiável, o nome da passkey e o
+rótulo do código de recuperação. A API responde com os mesmos valores em
+claro.
+
+- `User.objects.by_email(endereco)`, `filter(email=...)` e `email__iexact`
+  passam pelo `email_index`: o e-mail é único por schema **sem diferenciar
+  maiúsculas**. Outros lookups nesses campos (`icontains`, `startswith`)
+  levantam `FieldError`; ordene usuários em Python, não com
+  `order_by("email")`.
+- O `tax_id` é guardado como letras e dígitos e é único por schema pelo
+  `tax_id_index`. Um perfil de cadastro pode aceitar `display_name`,
+  `birth_date` e `tax_id` (`REGISTRATION_FIELDS`); um documento já usado é
+  recusado. Conferências extras: `PII_TAX_ID_VALIDATORS`.
+- O admin encontra um usuário pelo e-mail ou documento exatos, e o histórico
+  não guarda mais o e-mail.
+- Projetos existentes: `users/migrations/0002_personal_data.py` e
+  `0003_encrypt_personal_data.py` do template. Ver [privacidade](privacy.md).
 
 ## Campos cifrados
 

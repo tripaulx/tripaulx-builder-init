@@ -111,7 +111,10 @@ class SeatTests(PartnerTestCase):
         self._revoke(self._grant().data["id"])
         schema = self.client_ws.workspace.schema_name
         trail = WorkspaceEvent.objects.filter(workspace_schema=schema)
-        granted = trail.filter(action="partner.seat_granted", detail__email=ANA).get()
-        revoked = trail.filter(action="partner.seat_revoked", detail__email=ANA).get()
+        # The detail is encrypted: it is read in Python, never queried.
+        grants = trail.filter(action="partner.seat_granted")
+        (granted,) = [event for event in grants if event.detail.get("email") == ANA]
+        (revoked,) = trail.filter(action="partner.seat_revoked")
+        assert revoked.detail["email"] == ANA
         assert granted.detail["role"] == "admin"
         assert granted.actor_email == revoked.actor_email == self.owner.email

@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-11-25 13:39-0600\n"
+"POT-Creation-Date: 2026-12-02 17:55-0600\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -22,37 +22,37 @@ msgstr ""
 msgid "You are not allowed to send requests in this workspace."
 msgstr "Você não tem permissão para enviar solicitações neste workspace."
 
-#: api/serializers/items.py:68
+#: api/serializers/items.py:70
 msgid "Send the path of the page (/…)."
 msgstr "Informe o caminho da página (/…)."
 
-#: api/serializers/items.py:78 api/serializers/items.py:80
+#: api/serializers/items.py:80 api/serializers/items.py:82
 msgid "Invalid context."
 msgstr "Contexto inválido."
 
-#: api/serializers/settings.py:110
+#: api/serializers/settings.py:111
 msgid "Enter only the domain, e.g. example.com"
 msgstr "Informe só o domínio, ex.: example.com"
 
-#: api/serializers/settings.py:126
+#: api/serializers/settings.py:127
 msgid "The code has 3 digits."
 msgstr "O código tem 3 dígitos."
 
-#: api/views/items.py:95
+#: api/views/items.py:96
 #, python-format
 msgid "The screen crop exceeds the limit of %(limit)d MB."
 msgstr "O recorte da tela passa do limite de %(limit)d MB."
 
-#: api/views/items.py:119
+#: api/views/items.py:120
 #, python-format
 msgid "The screen crop could not be stored now. %(reason)s"
 msgstr "Não foi possível guardar o recorte agora. %(reason)s"
 
-#: api/views/items.py:147
+#: api/views/items.py:148
 msgid "This request has no screen crop."
 msgstr "Esta solicitação não tem recorte da tela."
 
-#: api/views/items.py:154
+#: api/views/items.py:155
 msgid "The screen crop could not be read now."
 msgstr "Não foi possível ler o recorte agora."
 
@@ -105,127 +105,127 @@ msgctxt "request status"
 msgid "Dismissed"
 msgstr "Descartada"
 
-#: models/item.py:23
+#: models/item.py:27
 msgid "number"
 msgstr "número"
 
-#: models/item.py:26
+#: models/item.py:30
 msgid "Short reference to talk about the request (#12)."
 msgstr "Referência curta para conversar sobre a solicitação (#12)."
 
-#: models/item.py:28
+#: models/item.py:32
 msgid "kind"
 msgstr "tipo"
 
-#: models/item.py:29
+#: models/item.py:33
 msgid "description"
 msgstr "descrição"
 
-#: models/item.py:31
+#: models/item.py:35
 msgid "status"
 msgstr "status"
 
-#: models/item.py:38
+#: models/item.py:42
 msgid "reply"
 msgstr "resposta"
 
-#: models/item.py:38
+#: models/item.py:42
 msgid "Visible to whoever sent the request."
 msgstr "Visível para quem enviou a solicitação."
 
-#: models/item.py:40
+#: models/item.py:44
 msgid "closed at"
 msgstr "encerrada em"
 
-#: models/item.py:42
+#: models/item.py:46
 msgid "page"
 msgstr "página"
 
-#: models/item.py:43
+#: models/item.py:47
 msgid "page title"
 msgstr "título da página"
 
-#: models/item.py:45
+#: models/item.py:49
 msgid "technical context"
 msgstr "contexto técnico"
 
-#: models/item.py:48
+#: models/item.py:52
 msgid "Window size, pixel density, browser and theme."
 msgstr "Tamanho da janela, densidade de pixels, navegador e tema."
 
-#: models/item.py:53
+#: models/item.py:57
 msgid "sent by"
 msgstr "enviada por"
 
-#: models/item.py:61
+#: models/item.py:65
 msgid "sent by (name)"
 msgstr "enviada por (nome)"
 
-#: models/item.py:63
+#: models/item.py:67
 msgid "screenshot key"
 msgstr "chave do recorte"
 
-#: models/item.py:65
+#: models/item.py:69
 msgid "screenshot type"
 msgstr "tipo do recorte"
 
-#: models/item.py:68
+#: models/item.py:72
 msgid "screenshot width"
 msgstr "largura do recorte"
 
-#: models/item.py:71
+#: models/item.py:75
 msgid "screenshot height"
 msgstr "altura do recorte"
 
-#: models/item.py:74
+#: models/item.py:78
 msgid "screenshot size"
 msgstr "tamanho do recorte"
 
-#: models/item.py:78
+#: models/item.py:82
 msgid "request"
 msgstr "solicitação"
 
-#: models/item.py:79
+#: models/item.py:83
 msgid "requests"
 msgstr "solicitações"
 
-#: models/notice_email.py:26
+#: models/notice_email.py:32
 msgid "e-mail"
 msgstr "e-mail"
 
-#: models/notice_email.py:27
+#: models/notice_email.py:35
 msgid "confirmed at"
 msgstr "confirmado em"
 
-#: models/notice_email.py:28
+#: models/notice_email.py:36
 msgid "code hash"
 msgstr "hash do código"
 
-#: models/notice_email.py:29
+#: models/notice_email.py:37
 msgid "code sent at"
 msgstr "código enviado em"
 
-#: models/notice_email.py:30
+#: models/notice_email.py:38
 msgid "code expires at"
 msgstr "código expira em"
 
-#: models/notice_email.py:31
+#: models/notice_email.py:39
 msgid "wrong attempts"
 msgstr "tentativas erradas"
 
-#: models/notice_email.py:34
+#: models/notice_email.py:42
 msgid "added by"
 msgstr "cadastrado por"
 
-#: models/notice_email.py:40
+#: models/notice_email.py:48
 msgid "created at"
 msgstr "criado em"
 
-#: models/notice_email.py:43
+#: models/notice_email.py:51
 msgid "notice e-mail"
 msgstr "e-mail de aviso"
 
-#: models/notice_email.py:44
+#: models/notice_email.py:52
 msgid "notice e-mails"
 msgstr "e-mails de aviso"
 
@@ -276,45 +276,45 @@ msgid "The image is still too large after being reduced. Crop a smaller area."
 msgstr ""
 "A imagem continua grande demais mesmo reduzida. Recorte uma área menor."
 
-#: services/notice_emails.py:57
+#: services/notice_emails.py:59
 #, python-format
 msgid "The domain %(domain)s is not trusted. Add it first."
 msgstr "O domínio %(domain)s não é de confiança. Adicione-o antes."
 
-#: services/notice_emails.py:62 services/notice_emails.py:76
+#: services/notice_emails.py:64 services/notice_emails.py:78
 msgid "This e-mail is already confirmed."
 msgstr "Este e-mail já está confirmado."
 
-#: services/notice_emails.py:66
+#: services/notice_emails.py:68
 #, python-format
 msgid "The limit of %(limit)d e-mails was reached."
 msgstr "Limite de %(limit)d e-mails atingido."
 
-#: services/notice_emails.py:83
+#: services/notice_emails.py:85
 msgid "Wait a minute before asking for another code."
 msgstr "Aguarde um minuto para pedir outro código."
 
-#: services/notice_emails.py:97
+#: services/notice_emails.py:99
 msgid "The code could not be sent now. Try again in a moment."
 msgstr "Não foi possível enviar o código agora. Tente de novo em instantes."
 
-#: services/notice_emails.py:115
+#: services/notice_emails.py:117
 msgid "Ask for a new code."
 msgstr "Peça um código novo."
 
-#: services/notice_emails.py:117
+#: services/notice_emails.py:119
 msgid "The code expired. Ask for a new one."
 msgstr "O código expirou. Peça um novo."
 
-#: services/notice_emails.py:119
+#: services/notice_emails.py:121
 msgid "Too many wrong attempts. Ask for a new code."
 msgstr "Muitas tentativas erradas. Peça um código novo."
 
-#: services/notice_emails.py:137
+#: services/notice_emails.py:139
 msgid "Wrong code. Ask for a new code."
 msgstr "Código incorreto. Peça um código novo."
 
-#: services/notice_emails.py:139
+#: services/notice_emails.py:141
 #, python-format
 msgid "Wrong code. %(count)d attempt left."
 msgid_plural "Wrong code. %(count)d attempts left."
@@ -376,7 +376,7 @@ msgstr ""
 msgid "The screen crop was not stored: encryption became unavailable."
 msgstr "O recorte não foi guardado: a criptografia ficou indisponível."
 
-#: services/trusted_domains.py:38
+#: services/trusted_domains.py:40
 #, python-format
 msgid "The limit of %(limit)d domains was reached."
 msgstr "Limite de %(limit)d domínios atingido."

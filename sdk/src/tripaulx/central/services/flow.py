@@ -35,7 +35,7 @@ from . import (
     sessions,
     unlock,
 )
-from .emails import normalize_email
+from .emails import email_index, normalize_email
 from .errors import CentralLocked, CentralUnauthorized, PasswordRequired
 
 Opened = tuple[CentralSession, str]
@@ -53,12 +53,15 @@ def start(
         )
     target = normalize_email(email)
     if devices.recognize(target, device_token):
-        return sessions.open_session(request, target)
+        return sessions.open_session(request, email_index(target))
     return challenge.start(target, deliver=lambda code: mailer.deliver(target, code))
 
 
 def prove(request: HttpRequest, ticket: str, code: str) -> Opened:
-    """Check the code and open the central session of the proven e-mail."""
+    """Check the code and open the central session of the proven e-mail.
+
+    The session keeps the global blind index of the address, never the address.
+    """
     return sessions.open_session(request, challenge.verify(ticket, code))
 
 
@@ -73,16 +76,16 @@ def workspaces(request: HttpRequest, session: CentralSession) -> list[dict[str, 
             "passkey": passkey_unlock.available(request, link),
             "role": directory.role_of(link),
         }
-        for link in directory.proven_workspaces(session.email)
+        for link in directory.proven_workspaces(session.email_index)
     ]
 
 
 def _not_locked(session: CentralSession) -> None:
     """Refuse while the e-mail used up its failed unlocks."""
-    if limits.password_locked(session.email):
+    if limits.password_locked(session.email_index):
         raise CentralLocked(
             _("Too many attempts. Wait a few minutes and try again."),
-            retry_after=limits.password_retry_after(session.email),
+            retry_after=limits.password_retry_after(session.email_index),
         )
 
 
@@ -92,11 +95,11 @@ def unlock_workspace(session: CentralSession, workspace_id: Any, password: str) 
     A workspace that is not on the list fails exactly like a wrong password.
     """
     _not_locked(session)
-    link = directory.find(session.email, workspace_id)
+    link = directory.find(session.email_index, workspace_id)
     if link is None or not unlock.verify_password(session, link, password):
-        limits.register_password_failure(session.email)
+        limits.register_password_failure(session.email_index)
         raise CentralUnauthorized(_("Incorrect password."), code="invalid_password")
-    limits.clear_password_failures(session.email)
+    limits.clear_password_failures(session.email_index)
 
 
 def passkey_options(
@@ -104,7 +107,7 @@ def passkey_options(
 ) -> dict[str, Any]:
     """Start the passkey ceremony of one workspace (see :mod:`.passkey_unlock`)."""
     _not_locked(session)
-    link = directory.find(session.email, workspace_id)
+    link = directory.find(session.email_index, workspace_id)
     return passkey_unlock.options(request, session, link)
 
 
@@ -116,20 +119,20 @@ def unlock_with_passkey(
     A workspace that is not on the list fails exactly like a bad assertion.
     """
     _not_locked(session)
-    link = directory.find(session.email, workspace_id)
+    link = directory.find(session.email_index, workspace_id)
     if link is None or not passkey_unlock.verify(request, session, link, credential):
-        limits.register_password_failure(session.email)
+        limits.register_password_failure(session.email_index)
         raise CentralUnauthorized(
             _("The passkey could not be verified."), code="passkey_failed"
         )
-    limits.clear_password_failures(session.email)
+    limits.clear_password_failures(session.email_index)
 
 
 def enter(
     request: HttpRequest, session: CentralSession, workspace_id: Any
 ) -> dict[str, Any]:
     """Mint the entry pass of an unlocked workspace and say where to take it."""
-    link = directory.find(session.email, workspace_id)
+    link = directory.find(session.email_index, workspace_id)
     user = unlock.unlocked_user(session, link) if link is not None else None
     if link is None or user is None:
         raise PasswordRequired(

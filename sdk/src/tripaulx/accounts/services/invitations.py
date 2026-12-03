@@ -42,7 +42,7 @@ def hash_token(token: str) -> str:
 
 def _is_member(email: str) -> bool:
     """Whether a user with ``email`` already exists in this workspace."""
-    return get_user_model().objects.filter(email__iexact=email).exists()
+    return get_user_model().objects.by_email(email).exists()
 
 
 def pending() -> QuerySet[Invitation]:

@@ -1,4 +1,8 @@
-"""Browsers trusted to skip the second factor at login."""
+"""Browsers trusted to skip the second factor at login.
+
+The label, the IP and the user agent are personal data, encrypted with the
+key of the workspace.
+"""
 
 from __future__ import annotations
 
@@ -10,6 +14,7 @@ from django.utils import timezone
 from django.utils.translation import gettext_lazy as _
 
 from tripaulx.core.models import BaseModel
+from tripaulx.vault.pii.fields import PersonalIPField, PersonalTextField
 
 
 class TrustedDevice(BaseModel):
@@ -26,9 +31,9 @@ class TrustedDevice(BaseModel):
         verbose_name=_("user"),
     )
     token_hash = models.CharField(_("token hash"), max_length=64, unique=True)
-    device_label = models.CharField(_("device label"), max_length=120, blank=True)
-    ip_address = models.GenericIPAddressField(_("IP address"), null=True, blank=True)
-    user_agent = models.TextField(_("user agent"), blank=True)
+    device_label = PersonalTextField(_("device label"), max_length=120, blank=True)
+    ip_address = PersonalIPField(_("IP address"))
+    user_agent = PersonalTextField(_("user agent"), blank=True)
     expires_at = models.DateTimeField(_("expires at"), db_index=True)
     last_used_at = models.DateTimeField(_("last used at"), null=True, blank=True)
     is_active = models.BooleanField(_("active"), default=True, db_index=True)

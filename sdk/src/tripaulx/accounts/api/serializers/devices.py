@@ -10,6 +10,8 @@ from ...models import TrustedDevice, WebAuthnCredential
 class PasskeySerializer(serializers.ModelSerializer):
     """A passkey as listed to its owner; ``name`` is the only editable field."""
 
+    name = serializers.CharField(max_length=120, required=False)
+
     class Meta:
         model = WebAuthnCredential
         fields = ["id", "name", "created_at", "last_used_at"]
@@ -48,7 +50,15 @@ class PasskeyLoginCompleteSerializer(serializers.Serializer):
 
 
 class TrustedDeviceSerializer(serializers.ModelSerializer):
-    """A trusted device as listed to its owner (never the token)."""
+    """A trusted device as listed to its owner (never the token).
+
+    The label, IP and user agent are encrypted text columns: they are declared
+    here so the API keeps its types (``ip_address`` stays an IP).
+    """
+
+    device_label = serializers.CharField(read_only=True)
+    ip_address = serializers.IPAddressField(read_only=True, allow_null=True)
+    user_agent = serializers.CharField(read_only=True)
 
     class Meta:
         model = TrustedDevice

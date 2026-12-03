@@ -26,6 +26,7 @@ def test_rest_framework_defaults():
     assert expected == set(rates)
     assert config["DEFAULT_SCHEMA_CLASS"] == "drf_spectacular.openapi.AutoSchema"
     assert config["PAGE_SIZE"] == 20
+    assert config["NUM_PROXIES"] == 1
 
 
 def test_rest_framework_overrides_merge_dicts():

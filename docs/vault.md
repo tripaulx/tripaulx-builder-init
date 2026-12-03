@@ -41,9 +41,14 @@ Company.objects.filter(tax_id_index=blind_index("12345678000190"))
 
 - The field encrypts on save and decrypts on read with the key of the schema
   the connection is on. Use it in apps installed in the workspace schemas; the
-  public schema has no workspace key and refuses.
+  public schema has no workspace key and refuses. For personal data use the
+  fields of `tripaulx.vault.pii` instead: they also work in the public schema
+  (platform key) and compare lookups through their index ([privacy](privacy.md)).
 - The stored value is `tv1.<version>.<base64>`: AES-256-GCM with the workspace
   schema as associated data. It only decrypts in the workspace that wrote it.
+  With `context=` (`encrypt(value, context="table|column")`) the value is
+  `tv2` and the context joins the associated data: it only decrypts with the
+  same context. Personal fields bind every value to their table and column.
 - An encrypted column cannot be filtered on. Keep a blind index next to it:
   an HMAC-SHA256 of the **normalized** value under the workspace's pepper.
   Equal values match inside one workspace; nothing matches across workspaces.
@@ -62,6 +67,12 @@ uv run python manage.py rotate_workspace_key --schema acme
 
 A new version encrypts new values; older versions stay to decrypt what they
 encrypted. The pepper is kept, so blind indexes stay valid.
+`manage.py encrypt_personal_data --reencrypt --schema acme` rewrites the
+personal data of that schema under the new version, to retire a leaked key.
+
+The public schema's personal data uses a key of the reserved scope
+`@platform` (`@` is never valid in a schema name): rotate it with
+`rotate_workspace_key --schema @platform`.
 
 ## Changing the master key
 

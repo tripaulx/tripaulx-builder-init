@@ -29,12 +29,12 @@ from django_tenants.utils import (
 )
 
 from tripaulx.accounts.models import Role
-from tripaulx.accounts.services.trusted_devices import client_ip
 from tripaulx.tenants.services import audit
+from tripaulx.vault.pii.network import client_ip
 
 from ..conf import app_settings
 from ..models import EntryPass
-from .emails import normalize_email
+from .emails import email_index, normalize_email
 from .errors import CentralError
 
 CLAIM_ACTOR = "staff_actor"
@@ -61,7 +61,8 @@ def still_staff(email: str) -> bool:
     with schema_context(get_public_schema_name()):
         return (
             get_user_model()
-            .objects.filter(email__iexact=email, is_active=True, is_staff=True)
+            .objects.by_email(email)
+            .filter(is_active=True, is_staff=True)
             .exists()
         )
 
@@ -71,11 +72,8 @@ def account(schema: str) -> Any:
     if not enabled() or not schema_exists(schema):
         return None
     with schema_context(schema):
-        return (
-            get_user_model()
-            .objects.filter(email__iexact=support_email(), is_active=True)
-            .first()
-        )
+        users = get_user_model().objects
+        return users.by_email(support_email()).filter(is_active=True).first()
 
 
 def ensure_account(schema: str) -> tuple[Any, bool]:
@@ -85,7 +83,7 @@ def ensure_account(schema: str) -> tuple[Any, bool]:
     """
     with schema_context(schema):
         users = get_user_model().objects
-        existing = users.filter(email__iexact=support_email()).first()
+        existing = users.by_email(support_email()).first()
         if existing is not None:
             return existing, False
         created = users.create_user(
@@ -134,7 +132,7 @@ def issue(request: HttpRequest, workspace: Any) -> str:
         ttl=app_settings.CENTRAL_PASS_TTL_SECONDS,
         target_schema=workspace.schema_name,
         user_id=str(target.pk),
-        email=support_email(),
+        email_index=email_index(support_email()),
         kind=EntryPass.Kind.STAFF,
         actor_email=actor,
         issued_ip=client_ip(request),

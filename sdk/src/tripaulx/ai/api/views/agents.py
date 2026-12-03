@@ -9,12 +9,12 @@ from rest_framework.decorators import action
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.request import Request
 from rest_framework.response import Response
-from rest_framework.throttling import ScopedRateThrottle
 
 from tripaulx.ai.models import Agent
 from tripaulx.ai.services import agents as agent_service
 from tripaulx.ai.services import origins
 from tripaulx.ai.tasks import run as run_tasks
+from tripaulx.core.throttling import ScopedRateThrottle
 
 from ..permissions import IsAdminOrReadOnly
 from ..serializers import AgentSerializer, RunRequestSerializer

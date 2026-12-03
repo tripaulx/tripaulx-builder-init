@@ -1,4 +1,9 @@
-"""Invitations to join a workspace, accepted with a single-use token."""
+"""Invitations to join a workspace, accepted with a single-use token.
+
+The invitee's e-mail and name are encrypted with the key of the workspace;
+``email_index`` (the workspace's blind index) finds the pending invitations of
+an address.
+"""
 
 from __future__ import annotations
 
@@ -8,6 +13,11 @@ from django.utils import timezone
 from django.utils.translation import gettext_lazy as _
 
 from tripaulx.core.models import BaseModel
+from tripaulx.vault.pii.fields import (
+    BlindIndexField,
+    PersonalEmailField,
+    PersonalTextField,
+)
 
 from .roles import Role
 
@@ -21,8 +31,9 @@ class Invitation(BaseModel):
     Revoking an invitation soft-deletes it.
     """
 
-    email = models.EmailField(_("e-mail address"))
-    full_name = models.CharField(
+    email = PersonalEmailField(_("e-mail address"), index="email_index")
+    email_index = BlindIndexField(source="email", purpose="email", db_index=False)
+    full_name = PersonalTextField(
         _("full name"),
         max_length=FULL_NAME_MAX,
         blank=True,
@@ -48,7 +59,7 @@ class Invitation(BaseModel):
         verbose_name = _("invitation")
         verbose_name_plural = _("invitations")
         ordering = ("-created_at",)
-        indexes = [models.Index(fields=["email", "accepted_at"])]
+        indexes = [models.Index(fields=["email_index", "accepted_at"])]
 
     def __str__(self) -> str:
         return self.email

@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-02 16:02-0600\n"
+"POT-Creation-Date: 2026-12-02 18:52-0600\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: Portuguese (Brazil)\n"
@@ -18,23 +18,23 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=2; plural=(n > 1);\n"
 
-#: admin/user.py:22
+#: admin/user.py:30
 msgid "Personal info"
 msgstr "Informações pessoais"
 
-#: admin/user.py:23
+#: admin/user.py:41
 msgid "Workspace"
 msgstr "Workspace"
 
-#: admin/user.py:24
+#: admin/user.py:42
 msgid "Security"
 msgstr "Segurança"
 
-#: admin/user.py:26
+#: admin/user.py:44
 msgid "Permissions"
 msgstr "Permissões"
 
-#: admin/user.py:29
+#: admin/user.py:47
 msgid "Important dates"
 msgstr "Datas importantes"
 
@@ -42,27 +42,27 @@ msgstr "Datas importantes"
 msgid "Device not found."
 msgstr "Dispositivo não encontrado."
 
-#: api/views/email.py:43
+#: api/views/email.py:44
 msgid "If there is a pending account, we sent a new code."
 msgstr "Se houver uma conta pendente, enviamos um novo código."
 
-#: api/views/login.py:74
+#: api/views/login.py:75
 msgid "If the code expired, we sent a new one."
 msgstr "Se o código expirou, enviamos um novo."
 
-#: api/views/password.py:33
+#: api/views/password.py:34
 msgid "If the e-mail exists, we sent a recovery code."
 msgstr "Se o e-mail existir, enviamos um código de recuperação."
 
-#: api/views/password.py:50
+#: api/views/password.py:51
 msgid "Password reset."
 msgstr "Senha redefinida."
 
-#: api/views/password.py:71
+#: api/views/password.py:72
 msgid "Password changed."
 msgstr "Senha alterada."
 
-#: api/views/registration.py:34
+#: api/views/registration.py:35
 msgid "Registration is disabled."
 msgstr "O cadastro de conta está desativado."
 
@@ -128,8 +128,8 @@ msgstr "Redefinição de senha"
 msgid "Workspace invitation"
 msgstr "Convite para o workspace"
 
-#: models/email_code.py:32 models/passkey.py:22 models/recovery_code.py:23
-#: models/totp_device.py:28 models/trusted_device.py:26 models/user.py:46
+#: models/email_code.py:32 models/passkey.py:24 models/recovery_code.py:27
+#: models/totp_device.py:28 models/trusted_device.py:31 models/user.py:90
 msgid "user"
 msgstr "usuário"
 
@@ -137,11 +137,11 @@ msgstr "usuário"
 msgid "purpose"
 msgstr "finalidade"
 
-#: models/email_code.py:37 models/recovery_code.py:25
+#: models/email_code.py:37 models/recovery_code.py:29
 msgid "code hash"
 msgstr "hash do código"
 
-#: models/email_code.py:38 models/invitation.py:44 models/trusted_device.py:32
+#: models/email_code.py:38 models/invitation.py:55 models/trusted_device.py:37
 msgid "expires at"
 msgstr "expira em"
 
@@ -161,105 +161,105 @@ msgstr "código por e-mail"
 msgid "e-mail codes"
 msgstr "códigos por e-mail"
 
-#: models/invitation.py:24 models/user.py:21
+#: models/invitation.py:34 models/user.py:42
 msgid "e-mail address"
 msgstr "endereço de e-mail"
 
-#: models/invitation.py:26
+#: models/invitation.py:37
 msgid "full name"
 msgstr "nome completo"
 
-#: models/invitation.py:30
+#: models/invitation.py:41
 msgid "Name given by whoever invited; the invitee's own name wins."
 msgstr ""
 "Nome informado por quem convidou; o nome digitado pela pessoa convidada "
 "prevalece."
 
-#: models/invitation.py:33 models/user.py:36
+#: models/invitation.py:44 models/user.py:80
 msgid "role"
 msgstr "papel"
 
-#: models/invitation.py:35 models/trusted_device.py:28
+#: models/invitation.py:46 models/trusted_device.py:33
 msgid "token hash"
 msgstr "hash do token"
 
-#: models/invitation.py:42
+#: models/invitation.py:53
 msgid "invited by"
 msgstr "convidado por"
 
-#: models/invitation.py:45
+#: models/invitation.py:56
 msgid "accepted at"
 msgstr "aceito em"
 
-#: models/invitation.py:48
+#: models/invitation.py:59
 msgid "invitation"
 msgstr "convite"
 
-#: models/invitation.py:49
+#: models/invitation.py:60
 msgid "invitations"
 msgstr "convites"
 
-#: models/managers.py:21
+#: models/managers.py:49
 msgid "An e-mail address is required."
 msgstr "O e-mail é obrigatório."
 
-#: models/managers.py:43
+#: models/managers.py:71
 msgid "A superuser needs is_staff and is_superuser."
 msgstr "Um superusuário precisa de is_staff e is_superuser."
 
-#: models/passkey.py:25
+#: models/passkey.py:27
 msgid "credential ID"
 msgstr "ID da credencial"
 
-#: models/passkey.py:26
+#: models/passkey.py:28
 msgid "public key"
 msgstr "chave pública"
 
-#: models/passkey.py:27
+#: models/passkey.py:29
 msgid "signature counter"
 msgstr "contador de assinaturas"
 
-#: models/passkey.py:28
+#: models/passkey.py:30
 msgid "transports"
 msgstr "transportes"
 
-#: models/passkey.py:29
+#: models/passkey.py:31
 msgid "AAGUID"
 msgstr "AAGUID"
 
-#: models/passkey.py:30
+#: models/passkey.py:32
 msgid "name"
 msgstr "nome"
 
-#: models/passkey.py:31 models/totp_device.py:32 models/trusted_device.py:33
+#: models/passkey.py:33 models/totp_device.py:32 models/trusted_device.py:38
 msgid "last used at"
 msgstr "último uso em"
 
-#: models/passkey.py:34
+#: models/passkey.py:36
 msgid "passkey"
 msgstr "passkey"
 
-#: models/passkey.py:35
+#: models/passkey.py:37
 msgid "passkeys"
 msgstr "passkeys"
 
-#: models/recovery_code.py:28
+#: models/recovery_code.py:32
 msgid "prefix"
 msgstr "prefixo"
 
-#: models/recovery_code.py:29
+#: models/recovery_code.py:33
 msgid "label"
 msgstr "rótulo"
 
-#: models/recovery_code.py:30
+#: models/recovery_code.py:34
 msgid "used at"
 msgstr "usado em"
 
-#: models/recovery_code.py:33
+#: models/recovery_code.py:37
 msgid "recovery code"
 msgstr "código de recuperação"
 
-#: models/recovery_code.py:34
+#: models/recovery_code.py:38
 msgid "recovery codes"
 msgstr "códigos de recuperação"
 
@@ -295,43 +295,67 @@ msgstr "aplicativo autenticador"
 msgid "authenticator apps"
 msgstr "aplicativos autenticadores"
 
-#: models/trusted_device.py:29
+#: models/trusted_device.py:34
 msgid "device label"
 msgstr "nome do dispositivo"
 
-#: models/trusted_device.py:30
+#: models/trusted_device.py:35
 msgid "IP address"
 msgstr "endereço IP"
 
-#: models/trusted_device.py:31
+#: models/trusted_device.py:36
 msgid "user agent"
 msgstr "navegador (user agent)"
 
-#: models/trusted_device.py:34
+#: models/trusted_device.py:39
 msgid "active"
 msgstr "ativo"
 
-#: models/trusted_device.py:37
+#: models/trusted_device.py:42
 msgid "trusted device"
 msgstr "dispositivo confiável"
 
-#: models/trusted_device.py:38
+#: models/trusted_device.py:43
 msgid "trusted devices"
 msgstr "dispositivos confiáveis"
 
-#: models/user.py:23
+#: models/user.py:44
+msgid "first name"
+msgstr "nome"
+
+#: models/user.py:45
+msgid "last name"
+msgstr "sobrenome"
+
+#: models/user.py:49
+msgid "display name"
+msgstr "nome de exibição"
+
+#: models/user.py:52
+msgid "birth date"
+msgstr "data de nascimento"
+
+#: models/user.py:55
+msgid "tax id"
+msgstr "documento"
+
+#: models/user.py:63
+msgid "Document number of the person (letters and digits)."
+msgstr "Número do documento da pessoa (letras e dígitos)."
+
+#: models/user.py:67
 msgid "e-mail verified"
 msgstr "e-mail verificado"
 
-#: models/user.py:25
+#: models/user.py:69
 msgid "Confirmed through a verification code."
 msgstr "Confirmado por um código de verificação."
 
-#: models/user.py:28
+#: models/user.py:72
 msgid "passkey-only login"
 msgstr "entrar somente com passkey"
 
-#: models/user.py:31
+#: models/user.py:75
 msgid ""
 "Disables e-mail and password login. Only applies while the user has at least "
 "one passkey."
@@ -339,9 +363,13 @@ msgstr ""
 "Desativa o login por e-mail e senha. Só vale enquanto o usuário tiver ao "
 "menos uma passkey."
 
-#: models/user.py:47
+#: models/user.py:91
 msgid "users"
 msgstr "usuários"
+
+#: models/user.py:127 services/profiles.py:120
+msgid "This value is already in use."
+msgstr "Este valor já está em uso."
 
 #: services/admins.py:40
 #, python-format
@@ -381,7 +409,7 @@ msgstr "Código inválido."
 msgid "The two passwords do not match."
 msgstr "As duas senhas não conferem."
 
-#: services/invitations.py:66 services/members.py:68
+#: services/invitations.py:66 services/members.py:72
 msgid "Unknown role."
 msgstr "Papel desconhecido."
 
@@ -389,7 +417,7 @@ msgstr "Papel desconhecido."
 msgid "This person is already a member."
 msgstr "Esta pessoa já é membro."
 
-#: services/invitations.py:119 services/members.py:48
+#: services/invitations.py:119 services/members.py:52
 msgid "Only an owner can grant the owner role."
 msgstr "Só um proprietário pode conceder o papel de proprietário."
 
@@ -421,15 +449,15 @@ msgstr "Sua sessão expirou. Faça login novamente."
 msgid "This account is inactive."
 msgstr "Esta conta está inativa."
 
-#: services/members.py:37
+#: services/members.py:41
 msgid "Member not found."
 msgstr "Membro não encontrado."
 
-#: services/members.py:46
+#: services/members.py:50
 msgid "Only an owner can change another owner."
 msgstr "Só um proprietário pode alterar outro proprietário."
 
-#: services/members.py:62
+#: services/members.py:66
 msgid "The workspace needs at least one owner."
 msgstr "O workspace precisa de pelo menos um proprietário."
 
@@ -500,11 +528,11 @@ msgstr "Código inválido ou expirado. Solicite um novo."
 msgid "The current password is incorrect."
 msgstr "A senha atual está incorreta."
 
-#: services/profiles.py:85
+#: services/profiles.py:87
 msgid "Choose the kind of account."
 msgstr "Escolha o tipo de conta."
 
-#: services/profiles.py:127
+#: services/profiles.py:138
 msgid "This field is required."
 msgstr "Este campo é obrigatório."
 

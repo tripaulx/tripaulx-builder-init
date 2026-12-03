@@ -58,7 +58,8 @@ class AIEventViewSet(viewsets.ReadOnlyModelViewSet):
     lookup_field = "id"
     lookup_value_regex = UUID_URL
     filter_backends = [SearchFilter]
-    search_fields = ["agent_label", "reference", "error_message", "model_identifier"]
+    # ``error_message`` is encrypted (it may quote what a person typed).
+    search_fields = ["agent_label", "reference", "model_identifier"]
 
     def get_serializer_class(self) -> Any:
         """Content only on the detail, and only for admins."""

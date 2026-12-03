@@ -2,9 +2,10 @@
 
 Users live in each workspace schema and foreign keys cannot cross schemas, so
 the row stores ``(workspace_schema, user_id)``, which together identify the
-account where the proof happened. It keeps the e-mail that was proven and
-reads compare it with the account's current e-mail: changing the e-mail makes
-the proof stale with no hook at all.
+account where the proof happened. It keeps the global blind index of the
+e-mail that was proven (never the address) and reads compare it with the
+index of the account's current e-mail: changing the e-mail makes the proof
+stale with no hook at all.
 
 These rows are not ``BaseModel``: they are security records, replaced in
 place, with no soft delete.
@@ -29,8 +30,18 @@ class EmailProof(models.Model):
     email = models.CharField(
         _("e-mail"),
         max_length=254,
+        blank=True,
+        default="",
+        help_text=_("No longer written: only the index is kept."),
+    )
+    email_index = models.CharField(
+        _("e-mail index"),
+        max_length=64,
+        blank=True,
+        default="",
+        db_default="",
         db_index=True,
-        help_text=_("The proven address, normalized."),
+        help_text=_("Global blind index of the proven address."),
     )
     via = models.CharField(_("proven by"), max_length=32)
     verified_at = models.DateTimeField(_("verified at"), default=timezone.now)

@@ -55,7 +55,7 @@ def _remember(session: CentralSession, schema: str, user: Any) -> None:
 
 def _spread(session: CentralSession, password_hash: str, skip: str) -> None:
     """Unlock the other workspaces whose account holds the same record."""
-    for link in directory.proven_workspaces(session.email):
+    for link in directory.proven_workspaces(session.email_index):
         if link.schema == skip:
             continue
         for user in _usable(link):

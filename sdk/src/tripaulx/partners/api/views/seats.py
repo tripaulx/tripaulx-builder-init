@@ -23,9 +23,9 @@ class SeatsView(PartnerAPIView):
 
     @untyped
     def get(self, request: Request, workspace: str) -> Response:
-        """Return the active seats of the client."""
+        """Return the active seats of the client, by e-mail."""
         client = scope.client(self.partner, workspace)
-        found = seats.of_client(client)
+        found = sorted(seats.of_client(client), key=lambda seat: seat.email.casefold())
         return Response({"seats": [seat_payload(seat) for seat in found]})
 
     def post(self, request: Request, workspace: str) -> Response:

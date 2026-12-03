@@ -12,6 +12,7 @@ it out. ``start/`` and ``devices/forget/`` read it from there.
 
 from __future__ import annotations
 
+from datetime import timedelta
 from typing import Any
 
 from django.conf import settings
@@ -19,10 +20,11 @@ from django.http import HttpRequest, HttpResponse
 from django.utils import timezone
 
 from tripaulx.accounts.services import cookies
-from tripaulx.accounts.services.trusted_devices import client_ip
+from tripaulx.vault.pii.network import client_ip
 
 from ..conf import app_settings
 from ..models import CentralDevice, hash_token
+from .emails import email_candidates
 from .sessions import cookie_path
 
 
@@ -36,14 +38,19 @@ def max_age() -> int:
     return int(app_settings.CENTRAL_DEVICE_MAX_AGE)
 
 
-def trust(request: HttpRequest, email: str) -> str | None:
-    """Trust this browser for ``email``; return the raw token (``None`` if off)."""
+def trust(request: HttpRequest, index: str) -> str | None:
+    """Trust this browser for the e-mail of ``index``; return the raw token.
+
+    ``index`` is the global blind index the central session holds. ``None``
+    when trusted browsers are off.
+    """
     if not enabled():
         return None
-    CentralDevice.objects.filter(expires_at__lt=timezone.now()).delete()
+    retention = timedelta(days=app_settings.CENTRAL_RETENTION_DAYS)
+    CentralDevice.objects.filter(expires_at__lt=timezone.now() - retention).delete()
     return CentralDevice.trust(
         ttl=max_age(),
-        email=email,
+        email_index=index,
         issued_ip=client_ip(request),
         user_agent=request.META.get("HTTP_USER_AGENT", "")[:255],
     )
@@ -53,7 +60,7 @@ def recognize(email: str, raw: str) -> bool:
     """Whether ``raw`` is a trusted browser of ``email``; mark it as used."""
     if not enabled():
         return False
-    device = CentralDevice.find(raw, email)
+    device = CentralDevice.find(raw, email_candidates(email))
     if device is None:
         return False
     CentralDevice.objects.filter(pk=device.pk).update(last_used_at=timezone.now())

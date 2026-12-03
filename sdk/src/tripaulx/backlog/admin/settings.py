@@ -9,6 +9,7 @@ from django.http import HttpRequest
 
 from tripaulx.backlog.models import BacklogSettings, NoticeEmail
 from tripaulx.core.admin_scope import WorkspaceSchemaAdmin
+from tripaulx.vault.pii.admin import PersonalDataAdminMixin
 
 
 @admin.register(BacklogSettings)
@@ -34,11 +35,11 @@ class BacklogSettingsAdmin(WorkspaceSchemaAdmin, admin.ModelAdmin):
 
 
 @admin.register(NoticeEmail)
-class NoticeEmailAdmin(WorkspaceSchemaAdmin, admin.ModelAdmin):
+class NoticeEmailAdmin(PersonalDataAdminMixin, WorkspaceSchemaAdmin, admin.ModelAdmin):
     """Outside addresses: read and remove; adding needs the code flow."""
 
     list_display = ("email", "confirmed_at", "added_by", "created_at")
-    search_fields = ("email",)
+    pii_search = {"email": "email"}
 
     def get_readonly_fields(self, request: HttpRequest, obj: Any = None) -> list[str]:
         """Every field is read-only (the code is a hash and stays one)."""

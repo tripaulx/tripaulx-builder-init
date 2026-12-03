@@ -52,5 +52,10 @@ app_settings = AppSettings(
         "CENTRAL_SUPPORT_AUTOCREATE": False,
         # Workspaces read for one e-mail (people with seats in many of them).
         "CENTRAL_MAX_WORKSPACES": 200,
+        # --- Retention (``purge_personal_data``) ---
+        # Days an expired central session or trusted browser (with its
+        # encrypted IP and user agent) is kept for abuse investigation before
+        # it is deleted. 0 deletes it as soon as it expires.
+        "CENTRAL_RETENTION_DAYS": 0,
     }
 )

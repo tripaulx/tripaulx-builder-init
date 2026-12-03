@@ -3,6 +3,9 @@
 The screenshot lives ENCRYPTED in the bucket: a screen may show anything the
 workspace holds, and a readable image in a bucket is exactly what file
 encryption exists to prevent. Only the object key and its measures stay here.
+
+What the sender wrote, the page it came from, the technical context and the
+sender's name are personal data too: encrypted with the key of the workspace.
 """
 
 from __future__ import annotations
@@ -12,6 +15,7 @@ from django.db import models
 from django.utils.translation import gettext_lazy as _
 
 from tripaulx.core.models import BaseModel
+from tripaulx.vault.pii.fields import PersonalJSONField, PersonalTextField
 
 from .choices import RequestKind, RequestStatus
 
@@ -26,7 +30,7 @@ class BacklogItem(BaseModel):
         help_text=_("Short reference to talk about the request (#12)."),
     )
     kind = models.CharField(_("kind"), max_length=16, choices=RequestKind.choices)
-    description = models.TextField(_("description"))
+    description = PersonalTextField(_("description"))
     status = models.CharField(
         _("status"),
         max_length=16,
@@ -34,14 +38,14 @@ class BacklogItem(BaseModel):
         default=RequestStatus.NEW,
         db_index=True,
     )
-    reply = models.TextField(
+    reply = PersonalTextField(
         _("reply"), blank=True, help_text=_("Visible to whoever sent the request.")
     )
     closed_at = models.DateTimeField(_("closed at"), null=True, blank=True)
 
-    page_url = models.CharField(_("page"), max_length=2000, blank=True)
-    page_title = models.CharField(_("page title"), max_length=300, blank=True)
-    context = models.JSONField(
+    page_url = PersonalTextField(_("page"), max_length=2000, blank=True)
+    page_title = PersonalTextField(_("page title"), max_length=300, blank=True)
+    context = PersonalJSONField(
         _("technical context"),
         default=dict,
         blank=True,
@@ -58,7 +62,7 @@ class BacklogItem(BaseModel):
     )
     # The name AT THE TIME of sending: the item stays readable if the account
     # disappears.
-    created_by_label = models.CharField(_("sent by (name)"), max_length=300)
+    created_by_label = PersonalTextField(_("sent by (name)"), max_length=300)
 
     screenshot_key = models.CharField(_("screenshot key"), max_length=500, blank=True)
     screenshot_content_type = models.CharField(

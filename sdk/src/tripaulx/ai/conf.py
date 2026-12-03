@@ -39,5 +39,8 @@ app_settings = AppSettings(
         "AI_PRICE_OVERRIDES": {},
         # Timeout of the "test AI" call.
         "AI_TEST_TIMEOUT_S": 30,
+        # Hours a finished agent-run row stays in the database task queue
+        # (its content is sealed); purge_personal_data deletes it after. 0 keeps.
+        "AI_TASK_RESULT_RETENTION_HOURS": 24,
     }
 )

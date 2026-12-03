@@ -1,7 +1,9 @@
 """Read-only admin of the security records (codes, devices, passkeys).
 
 Secrets never show: codes and tokens are hashes, the TOTP secret is
-encrypted. Deleting a TOTP device is the way out for a user who lost both
+encrypted. Labels, names, IPs and user agents are encrypted personal data:
+shown in clear, never searched (search by the user's exact e-mail instead).
+Deleting a TOTP device is the way out for a user who lost both
 the phone and the recovery codes: the login falls back to e-mail codes.
 """
 
@@ -11,6 +13,8 @@ from typing import Any
 
 from django.contrib import admin
 from django.http import HttpRequest
+
+from tripaulx.vault.pii.admin import PersonalDataAdminMixin
 
 from ..models import (
     EmailCode,
@@ -22,8 +26,14 @@ from ..models import (
 )
 
 
-class ReadOnlyAdmin(admin.ModelAdmin):
-    """No add and no change; deletion stays available."""
+class ReadOnlyAdmin(PersonalDataAdminMixin, admin.ModelAdmin):
+    """No add and no change; deletion stays available.
+
+    The user's e-mail is encrypted: ``user__email`` is searched by the exact
+    address, through its blind index.
+    """
+
+    pii_search = {"user__email": "email"}
 
     def has_add_permission(self, request: HttpRequest) -> bool:
         """Refuse: records are created by the account flows only."""
@@ -50,7 +60,7 @@ class RecoveryCodeAdmin(ReadOnlyAdmin):
 
     list_display = ("prefix", "user", "label", "created_at", "used_at")
     list_filter = ("used_at",)
-    search_fields = ("user__email", "prefix", "label")
+    search_fields = ("user__email", "prefix")
     exclude = ("code_hash",)
 
 
@@ -59,7 +69,7 @@ class WebAuthnCredentialAdmin(ReadOnlyAdmin):
     """Passkeys."""
 
     list_display = ("name", "user", "sign_count", "created_at", "last_used_at")
-    search_fields = ("user__email", "name", "credential_id")
+    search_fields = ("user__email", "credential_id")
 
 
 @admin.register(TotpDevice)
@@ -78,7 +88,7 @@ class TrustedDeviceAdmin(ReadOnlyAdmin):
 
     list_display = ("user", "device_label", "ip_address", "expires_at", "is_active")
     list_filter = ("is_active",)
-    search_fields = ("user__email", "device_label")
+    search_fields = ("user__email",)
     exclude = ("token_hash",)
 
 
@@ -88,5 +98,5 @@ class InvitationAdmin(ReadOnlyAdmin):
 
     list_display = ("email", "role", "invited_by", "expires_at", "accepted_at")
     list_filter = ("role",)
-    search_fields = ("email",)
-    exclude = ("token_hash",)
+    pii_search = {"email": "email"}
+    exclude = ("token_hash", "email_index")

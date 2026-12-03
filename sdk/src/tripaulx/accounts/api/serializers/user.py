@@ -12,8 +12,15 @@ from ...services.login.second_factor import needs_strong_factor
 
 
 class UserSerializer(serializers.ModelSerializer):
-    """The authenticated user, as returned by login and ``/me/``."""
+    """The authenticated user, as returned by login and ``/me/``.
 
+    Personal fields are encrypted text columns: they are declared here so
+    the schema keeps ``format: email`` and plain strings.
+    """
+
+    email = serializers.EmailField(read_only=True)
+    first_name = serializers.CharField(read_only=True)
+    last_name = serializers.CharField(read_only=True)
     is_workspace_admin = serializers.BooleanField(read_only=True)
     mfa_setup_required = serializers.SerializerMethodField()
 
@@ -40,6 +47,10 @@ class UserSerializer(serializers.ModelSerializer):
 
 class MemberSerializer(serializers.ModelSerializer):
     """A member as listed to workspace admins."""
+
+    email = serializers.EmailField(read_only=True)
+    first_name = serializers.CharField(read_only=True)
+    last_name = serializers.CharField(read_only=True)
 
     class Meta:
         model = get_user_model()

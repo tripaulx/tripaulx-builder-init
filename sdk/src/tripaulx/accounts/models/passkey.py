@@ -1,6 +1,7 @@
 """Passkeys (WebAuthn / FIDO2 credentials).
 
-The WebAuthn challenge lives in the Django cache, not in the database.
+The WebAuthn challenge lives in the Django cache, not in the database. The
+name typed by the person is encrypted with the key of the workspace.
 """
 
 from __future__ import annotations
@@ -10,6 +11,7 @@ from django.db import models
 from django.utils.translation import gettext_lazy as _
 
 from tripaulx.core.models import BaseModel
+from tripaulx.vault.pii.fields import PersonalTextField
 
 
 class WebAuthnCredential(BaseModel):
@@ -27,7 +29,7 @@ class WebAuthnCredential(BaseModel):
     sign_count = models.BigIntegerField(_("signature counter"), default=0)
     transports = models.JSONField(_("transports"), default=list, blank=True)
     aaguid = models.CharField(_("AAGUID"), max_length=64, blank=True)
-    name = models.CharField(_("name"), max_length=120, default="Passkey")
+    name = PersonalTextField(_("name"), max_length=120, default="Passkey")
     last_used_at = models.DateTimeField(_("last used at"), null=True, blank=True)
 
     class Meta:

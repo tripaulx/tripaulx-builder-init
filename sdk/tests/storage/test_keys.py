@@ -15,7 +15,8 @@ class KeyTests(StorageTestCase):
 
         self.assertTrue(key.startswith(f"tenants/{self.tenant.schema_name}/"))
         self.assertIn("invoices/abc/", key)
-        self.assertTrue(key.endswith("-report.pdf"))
+        self.assertRegex(key.rsplit("/", 1)[-1], r"^[0-9a-f]{32}\.pdf$")
+        self.assertNotIn("report", key)
 
     def test_two_files_with_the_same_name_do_not_overwrite(self):
         first = storage.build_key("invoices", "x", name="report.pdf")
@@ -29,18 +30,20 @@ class KeyTests(StorageTestCase):
 
         self.assertTrue(key.startswith(f"tenants/{self.tenant.schema_name}/"))
         self.assertNotIn("..", key)
-        self.assertTrue(key.endswith("-passwd"))
+        self.assertNotIn("passwd", key)
 
     def test_name_with_accents_and_spaces_becomes_safe(self):
         key = storage.build_key("invoices", name="Relatório Médico (final).pdf")
 
         self.assertNotIn(" ", key)
-        self.assertRegex(key.rsplit("/", 1)[-1], r"^[A-Za-z0-9._-]+$")
+        self.assertNotIn("Relat", key)
+        self.assertRegex(key.rsplit("/", 1)[-1], r"^[0-9a-f]{32}\.pdf$")
 
     def test_key_without_parts_stays_in_the_tenant(self):
         key = storage.build_key(name="a.pdf")
 
-        self.assertRegex(key, rf"^tenants/{self.tenant.schema_name}/[0-9a-f]{{12}}-a")
+        prefix = f"tenants/{self.tenant.schema_name}/"
+        self.assertRegex(key, rf"^{prefix}[0-9a-f]{{32}}\.pdf$")
 
     def test_keys_of_another_tenant_are_refused(self):
         for key in (

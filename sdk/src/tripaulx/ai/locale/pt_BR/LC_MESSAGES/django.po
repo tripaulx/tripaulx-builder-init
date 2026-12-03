@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-10-06 19:49-0500\n"
+"POT-Creation-Date: 2026-12-02 18:52-0600\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: Portuguese (Brazil)\n"
@@ -51,8 +51,8 @@ msgstr "Publicada pelo admin."
 msgid "%(name)s: version %(number)s published."
 msgstr "%(name)s: versão %(number)s publicada."
 
-#: admin/settings.py:29 catalog/models/ai_model.py:46 models/event.py:66
-#: models/key.py:51 models/settings.py:35
+#: admin/settings.py:29 catalog/models/ai_model.py:46 models/event.py:70
+#: models/key.py:52 models/settings.py:35
 msgid "provider"
 msgstr "provedor"
 
@@ -186,12 +186,12 @@ msgstr "Escreva as instruções da skill."
 msgid "Enter a number of days between 1 and 365."
 msgstr "Informe um número de dias entre 1 e 365."
 
-#: api/views/events.py:48 api/views/events.py:103
+#: api/views/events.py:48 api/views/events.py:104
 #, python-format
 msgid "Use one of: %(choices)s."
 msgstr "Use um de: %(choices)s."
 
-#: api/views/executions.py:57
+#: api/views/executions.py:58
 msgid "Execution not found (the task backend keeps no results)."
 msgstr "Execução não encontrada (o backend de tarefas não guarda resultados)."
 
@@ -254,7 +254,7 @@ msgstr "Nome exato do modelo na API do provedor."
 msgid "label"
 msgstr "rótulo"
 
-#: catalog/models/ai_model.py:54 models/agent.py:41 models/skill.py:36
+#: catalog/models/ai_model.py:54 models/agent.py:41 models/skill.py:37
 msgid "description"
 msgstr "descrição"
 
@@ -290,8 +290,8 @@ msgstr "recomendado"
 msgid "Gets the “Recommended” badge."
 msgstr "Ganha o selo “Recomendado”."
 
-#: catalog/models/ai_model.py:81 models/agent.py:108 models/key.py:88
-#: models/skill.py:67
+#: catalog/models/ai_model.py:81 models/agent.py:108 models/key.py:89
+#: models/skill.py:68
 msgid "active"
 msgstr "ativo"
 
@@ -299,7 +299,7 @@ msgstr "ativo"
 msgid "Uncheck to hide the model without deleting it."
 msgstr "Desmarque para tirar o modelo da lista sem apagar o cadastro."
 
-#: catalog/models/ai_model.py:85 models/agent.py:109 models/skill.py:68
+#: catalog/models/ai_model.py:85 models/agent.py:109 models/skill.py:69
 #: models/team.py:21 models/team.py:51
 msgid "order"
 msgstr "ordem"
@@ -344,7 +344,7 @@ msgstr "opções do provedor"
 msgid "Provider-specific call options (see the AI docs)."
 msgstr "Opções de chamada específicas do provedor (veja a documentação de IA)."
 
-#: catalog/models/ai_model.py:113 models/event.py:93
+#: catalog/models/ai_model.py:113 models/event.py:97
 msgid "input price (USD/1M tokens)"
 msgstr "preço de entrada (USD/1M tokens)"
 
@@ -356,7 +356,7 @@ msgstr "preço de entrada em cache (USD/1M tokens)"
 msgid "Empty uses the input price."
 msgstr "Vazio usa o preço de entrada."
 
-#: catalog/models/ai_model.py:117 models/event.py:100
+#: catalog/models/ai_model.py:117 models/event.py:104
 msgid "output price (USD/1M tokens)"
 msgstr "preço de saída (USD/1M tokens)"
 
@@ -364,7 +364,7 @@ msgstr "preço de saída (USD/1M tokens)"
 msgid "prices updated on"
 msgstr "preços atualizados em"
 
-#: catalog/models/ai_model.py:119 models/event.py:40
+#: catalog/models/ai_model.py:119 models/event.py:44
 msgid "created at"
 msgstr "criado em"
 
@@ -407,11 +407,11 @@ msgstr "Campos desconhecidos em %(model)s: %(fields)s"
 msgid "Invalid price %(field)s in %(model)s."
 msgstr "Preço inválido %(field)s em %(model)s."
 
-#: models/agent.py:36 models/skill.py:31
+#: models/agent.py:36 models/skill.py:32
 msgid "name"
 msgstr "nome"
 
-#: models/agent.py:38 models/skill.py:33
+#: models/agent.py:38 models/skill.py:34
 msgid "slug"
 msgstr "slug"
 
@@ -419,7 +419,7 @@ msgstr "slug"
 msgid "role"
 msgstr "papel"
 
-#: models/agent.py:51 models/skill.py:117
+#: models/agent.py:51 models/skill.py:118
 msgid "instructions"
 msgstr "instruções"
 
@@ -436,7 +436,7 @@ msgstr "template da entrada"
 msgid "User message. Placeholders: {input} and {context}."
 msgstr "Mensagem do usuário. Placeholders: {input} e {context}."
 
-#: models/agent.py:60 models/settings.py:37 models/skill.py:43
+#: models/agent.py:60 models/settings.py:37 models/skill.py:44
 msgid "model"
 msgstr "modelo"
 
@@ -444,7 +444,7 @@ msgstr "modelo"
 msgid "Empty inherits the model of the workspace settings."
 msgstr "Vazio herda o modelo das configurações do workspace."
 
-#: models/agent.py:67 models/skill.py:50
+#: models/agent.py:67 models/skill.py:51
 msgid "reasoning effort"
 msgstr "esforço de raciocínio"
 
@@ -460,7 +460,7 @@ msgstr "temperatura"
 msgid "Sent only to models without reasoning."
 msgstr "Só enviada a modelos sem raciocínio."
 
-#: models/agent.py:89 models/skill.py:57
+#: models/agent.py:89 models/skill.py:58
 msgid "maximum output tokens"
 msgstr "máximo de tokens de saída"
 
@@ -488,11 +488,11 @@ msgstr "domínios da pesquisa"
 msgid "Only these sites (and subdomains). Empty means any site."
 msgstr "Só estes sites (e subdomínios). Vazio = qualquer site."
 
-#: models/agent.py:123 models/skill.py:71
+#: models/agent.py:123 models/skill.py:72
 msgid "created by"
 msgstr "criado por"
 
-#: models/agent.py:131 models/event.py:56
+#: models/agent.py:131 models/event.py:60
 msgid "agent"
 msgstr "agente"
 
@@ -552,167 +552,167 @@ msgstr "Excluída"
 msgid "Replaced by a new key"
 msgstr "Substituída por uma nova chave"
 
-#: models/event.py:41
+#: models/event.py:45
 msgid "execution"
 msgstr "execução"
 
-#: models/event.py:43
+#: models/event.py:47
 msgid "step"
 msgstr "etapa"
 
-#: models/event.py:48
+#: models/event.py:52
 msgid "position"
 msgstr "posição"
 
-#: models/event.py:49
+#: models/event.py:53
 msgid "origin"
 msgstr "origem"
 
-#: models/event.py:51
+#: models/event.py:55
 msgid "reference"
 msgstr "referência"
 
-#: models/event.py:53
+#: models/event.py:57
 msgid "operation"
 msgstr "operação"
 
-#: models/event.py:63
+#: models/event.py:67
 msgid "agent (name)"
 msgstr "agente (nome)"
 
-#: models/event.py:65 models/skill.py:80
+#: models/event.py:69 models/skill.py:81
 msgid "skills"
 msgstr "skills"
 
-#: models/event.py:68
+#: models/event.py:72
 msgid "requested model"
 msgstr "modelo pedido"
 
-#: models/event.py:71
+#: models/event.py:75
 msgid "responding model"
 msgstr "modelo que respondeu"
 
-#: models/event.py:74
+#: models/event.py:78
 msgid "status"
 msgstr "status"
 
-#: models/event.py:76
+#: models/event.py:80
 msgid "HTTP"
 msgstr "HTTP"
 
-#: models/event.py:78
+#: models/event.py:82
 msgid "error code"
 msgstr "código do erro"
 
-#: models/event.py:80
+#: models/event.py:84
 msgid "error message"
 msgstr "mensagem do erro"
 
-#: models/event.py:81
+#: models/event.py:85
 msgid "technical detail"
 msgstr "detalhe técnico"
 
-#: models/event.py:82
+#: models/event.py:86
 msgid "latency (ms)"
 msgstr "latência (ms)"
 
-#: models/event.py:83
+#: models/event.py:87
 msgid "input tokens"
 msgstr "tokens de entrada"
 
-#: models/event.py:84
+#: models/event.py:88
 msgid "output tokens"
 msgstr "tokens de saída"
 
-#: models/event.py:85
+#: models/event.py:89
 msgid "total tokens"
 msgstr "tokens no total"
 
-#: models/event.py:86
+#: models/event.py:90
 msgid "cached tokens"
 msgstr "tokens em cache"
 
-#: models/event.py:87
+#: models/event.py:91
 msgid "reasoning tokens"
 msgstr "tokens de raciocínio"
 
-#: models/event.py:88
+#: models/event.py:92
 msgid "web searches"
 msgstr "pesquisas na internet"
 
-#: models/event.py:90
+#: models/event.py:94
 msgid "cost (USD)"
 msgstr "custo (USD)"
 
-#: models/event.py:106
+#: models/event.py:110
 msgid "system prompt"
 msgstr "prompt de sistema"
 
-#: models/event.py:107
+#: models/event.py:111
 msgid "input"
 msgstr "entrada"
 
-#: models/event.py:108
+#: models/event.py:112
 msgid "output"
 msgstr "saída"
 
-#: models/event.py:109
+#: models/event.py:113
 msgid "raw response"
 msgstr "resposta bruta"
 
-#: models/event.py:112
+#: models/event.py:116
 msgid "user"
 msgstr "usuário"
 
-#: models/event.py:118
+#: models/event.py:122
 msgid "user (name)"
 msgstr "usuário (nome)"
 
-#: models/event.py:120
+#: models/event.py:124
 msgid "content purged at"
 msgstr "conteúdo purgado em"
 
-#: models/event.py:124
+#: models/event.py:128
 msgid "AI event"
 msgstr "evento de IA"
 
-#: models/event.py:125
+#: models/event.py:129
 msgid "AI events"
 msgstr "eventos de IA"
 
-#: models/key.py:53
+#: models/key.py:54
 msgid "added at"
 msgstr "cadastrada em"
 
-#: models/key.py:54
+#: models/key.py:55
 msgid "added by"
 msgstr "cadastrada por"
 
-#: models/key.py:58
+#: models/key.py:59
 msgid "added by (name)"
 msgstr "cadastrada por (nome)"
 
-#: models/key.py:60
+#: models/key.py:61
 msgid "closed at"
 msgstr "encerrada em"
 
-#: models/key.py:61
+#: models/key.py:62
 msgid "closed by"
 msgstr "encerrada por"
 
-#: models/key.py:63
+#: models/key.py:64
 msgid "closed by (name)"
 msgstr "encerrada por (nome)"
 
-#: models/key.py:66
+#: models/key.py:67
 msgid "reason"
 msgstr "motivo"
 
-#: models/key.py:76
+#: models/key.py:77
 msgid "AI API key"
 msgstr "chave de API de IA"
 
-#: models/key.py:77
+#: models/key.py:78
 msgid "AI API keys"
 msgstr "chaves de API de IA"
 
@@ -778,51 +778,51 @@ msgstr "Configurações de IA"
 msgid "“%(model)s” is not a catalog model of %(provider)s."
 msgstr "“%(model)s” não é um modelo do catálogo de %(provider)s."
 
-#: models/skill.py:39
+#: models/skill.py:40
 msgid "instructions (draft)"
 msgstr "instruções (rascunho)"
 
-#: models/skill.py:40
+#: models/skill.py:41
 msgid "Markdown. Used at runtime only after it is published."
 msgstr "Markdown. Só vale na execução depois de publicada."
 
-#: models/skill.py:47
+#: models/skill.py:48
 msgid "Overrides the agent's model while this skill is attached."
 msgstr "Sobrescreve o modelo do agente enquanto esta skill estiver anexada."
 
-#: models/skill.py:61
+#: models/skill.py:62
 msgid "published version"
 msgstr "versão publicada"
 
-#: models/skill.py:79
+#: models/skill.py:80
 msgid "skill"
 msgstr "skill"
 
-#: models/skill.py:116
+#: models/skill.py:117
 msgid "number"
 msgstr "número"
 
-#: models/skill.py:118
+#: models/skill.py:119
 msgid "note"
 msgstr "nota"
 
-#: models/skill.py:119
+#: models/skill.py:120
 msgid "published at"
 msgstr "publicada em"
 
-#: models/skill.py:122
+#: models/skill.py:123
 msgid "published by"
 msgstr "publicada por"
 
-#: models/skill.py:129
+#: models/skill.py:130
 msgid "published by (name)"
 msgstr "publicada por (nome)"
 
-#: models/skill.py:133
+#: models/skill.py:134
 msgid "skill version"
 msgstr "versão de skill"
 
-#: models/skill.py:134
+#: models/skill.py:135
 msgid "skill versions"
 msgstr "versões de skill"
 

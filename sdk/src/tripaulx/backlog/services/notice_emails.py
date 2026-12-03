@@ -3,7 +3,9 @@
 Flow: an admin adds the address, a 3-digit code goes to it, its owner passes
 the code back, the admin types it, and the address starts receiving.
 
-The code is kept as an HMAC (never in clear), expires in 15 minutes and
+The address is encrypted (see :class:`~..models.NoticeEmail`); comparing it
+goes through its blind index. The code is kept as an HMAC (never in clear),
+expires in 15 minutes and
 accepts at most 5 wrong attempts; after that only a new code works. With 3
 digits (1,000 combinations) that limit is what stops guessing. Resending has a
 minimum interval so it cannot be used to flood an inbox.

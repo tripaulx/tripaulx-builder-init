@@ -3,8 +3,9 @@
 Nothing here knows whether the address has a workspace: ``start`` behaves the
 same for everyone. The only difference, whether the e-mail really goes out, is
 decided by the ``deliver`` callable. The code is stored as an HMAC that
-includes the address, so a code never matches another address or any other
-kind of code in the system.
+includes the address's global blind index, so a code never matches another
+address or any other kind of code in the system. The address itself is not
+stored: rows keep its index (see :mod:`.emails`).
 """
 
 from __future__ import annotations
@@ -22,6 +23,7 @@ from django.utils.translation import gettext as _
 
 from ..conf import HOUR, app_settings
 from ..models import CentralCode
+from .emails import email_candidates, email_index
 from .errors import CentralError, CentralLocked
 
 Deliver = Callable[[str], bool]
@@ -36,17 +38,17 @@ class Started:
     resend_in: int
 
 
-def hash_code(email: str, code: str) -> str:
-    """Return the HMAC stored for ``code`` sent to ``email``."""
+def hash_code(index: str, code: str) -> str:
+    """Return the HMAC stored for ``code`` sent to the address of ``index``."""
     return salted_hmac(
-        "tripaulx.central.code", f"{email}:{code}", algorithm="sha256"
+        "tripaulx.central.code", f"{index}:{code}", algorithm="sha256"
     ).hexdigest()
 
 
-def _recent(email: str):
-    """Return the codes created for ``email`` in the last hour."""
+def _recent(indexes: list[str]):
+    """Return the codes created for the address of ``indexes`` in the last hour."""
     since = timezone.now() - timedelta(seconds=HOUR)
-    return CentralCode.objects.filter(email=email, created_at__gte=since)
+    return CentralCode.objects.filter(email_index__in=indexes, created_at__gte=since)
 
 
 def _started(code: CentralCode) -> Started:
@@ -68,13 +70,14 @@ def start(email: str, *, deliver: Deliver) -> Started:
     address used up its codes for this hour.
     """
     now = timezone.now()
+    target, keys = email_index(email), email_candidates(email)
     current = CentralCode.objects.filter(
-        email=email, consumed_at__isnull=True, expires_at__gt=now
+        email_index__in=keys, consumed_at__isnull=True, expires_at__gt=now
     ).first()
     cooldown = timedelta(seconds=app_settings.CENTRAL_CODE_RESEND_COOLDOWN)
     if current is not None and now - current.created_at < cooldown:
         return _started(current)
-    recent = _recent(email)
+    recent = _recent(keys)
     if recent.count() >= app_settings.CENTRAL_CODES_PER_EMAIL_PER_HOUR:
         oldest = recent.order_by("created_at").first()
         wait = HOUR - int((now - oldest.created_at).total_seconds()) if oldest else HOUR
@@ -87,13 +90,13 @@ def start(email: str, *, deliver: Deliver) -> Started:
         secrets.choice("0123456789") for _ in range(app_settings.CENTRAL_CODE_LENGTH)
     )
     delivered = bool(deliver(code))
-    CentralCode.objects.filter(email=email, consumed_at__isnull=True).update(
+    CentralCode.objects.filter(email_index__in=keys, consumed_at__isnull=True).update(
         consumed_at=now
     )
     CentralCode.objects.filter(expires_at__lt=now - timedelta(days=1)).delete()
     created = CentralCode.objects.create(
-        email=email,
-        code_hash=hash_code(email, code),
+        email_index=target,
+        code_hash=hash_code(target, code),
         delivered=delivered,
         expires_at=now + timedelta(seconds=app_settings.CENTRAL_CODE_TTL_SECONDS),
     )
@@ -105,7 +108,7 @@ def _invalid() -> CentralError:
 
 
 def verify(ticket: str, raw_code: str) -> str:
-    """Check the code, CONSUME it and return the proven e-mail.
+    """Check the code, CONSUME it and return the proven e-mail's global index.
 
     Raises :class:`CentralError` (wrong, expired, unknown ticket) or
     :class:`CentralLocked` (too many wrong codes).
@@ -116,7 +119,8 @@ def verify(ticket: str, raw_code: str) -> str:
         code = None
     if code is None or not code.is_active:
         raise _invalid()
-    failures = _recent(code.email).aggregate(total=Sum("attempts"))["total"] or 0
+    totals = _recent([code.email_index]).aggregate(total=Sum("attempts"))
+    failures = totals["total"] or 0
     if (
         code.attempts >= app_settings.CENTRAL_CODE_MAX_ATTEMPTS
         or failures >= app_settings.CENTRAL_CODE_FAILURES_PER_EMAIL_PER_HOUR
@@ -125,7 +129,7 @@ def verify(ticket: str, raw_code: str) -> str:
             _("Too many attempts. Request a new code."), code="code_locked"
         )
     digits = "".join(ch for ch in str(raw_code or "") if ch.isdigit())
-    if not constant_time_compare(hash_code(code.email, digits), code.code_hash):
+    if not constant_time_compare(hash_code(code.email_index, digits), code.code_hash):
         CentralCode.objects.filter(pk=code.pk).update(attempts=F("attempts") + 1)
         raise _invalid()
     claimed = CentralCode.objects.filter(pk=code.pk, consumed_at__isnull=True).update(
@@ -133,4 +137,4 @@ def verify(ticket: str, raw_code: str) -> str:
     )
     if claimed != 1:
         raise _invalid()
-    return str(code.email)
+    return str(code.email_index)

@@ -2,7 +2,7 @@
 
 Wrong passwords and failed passkeys share one counter per e-mail, so
 switching between the two never adds attempts. Keys use a digest of the
-e-mail, never the address. They are global on
+e-mail's global index and of the IP, never the address itself. They are global on
 purpose: there is one central login for the whole deploy. Like the DRF
 throttles, they need a cache shared by every process to hold in production.
 """
@@ -14,7 +14,7 @@ import time
 from django.core.cache import cache
 from django.http import HttpRequest
 
-from tripaulx.accounts.services.trusted_devices import client_ip
+from tripaulx.vault.pii.network import client_ip, ip_key
 
 from ..conf import HOUR, app_settings
 from .emails import email_key
@@ -43,7 +43,7 @@ def window_left() -> int:
 
 def start_allowed(request: HttpRequest) -> bool:
     """Count a code request from this IP; say whether it still fits this hour."""
-    key = f"tpsdk:central:starts:{client_ip(request) or 'unknown'}:{_window()}"
+    key = f"tpsdk:central:starts:{ip_key(client_ip(request))}:{_window()}"
     return _bump(key, HOUR) <= app_settings.CENTRAL_STARTS_PER_IP_PER_HOUR
 
 

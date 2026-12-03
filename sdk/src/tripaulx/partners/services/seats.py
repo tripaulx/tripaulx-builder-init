@@ -12,6 +12,9 @@ Granting a seat creates (or brings back) a user in the client schema with:
 
 All of this runs from inside the partner schema: the member is a user of that
 schema, and the seat is only ever given to one of its own active members.
+
+Seat e-mails are encrypted (platform key) and matched through their global
+blind index: ``filter(email=...)`` compares indexes, never addresses.
 """
 
 from __future__ import annotations
@@ -69,7 +72,7 @@ def check_member(partner: Partner, member: Any) -> None:
 def _account(member: Any, role: str, previous: PartnerSeat | None) -> Any:
     """Create or bring back the member's account in the current (client) schema."""
     users = get_user_model().objects
-    existing = users.filter(email__iexact=member.email).first()
+    existing = users.by_email(member.email).first()
     if existing is None:
         user = users.create_user(
             email=member.email,

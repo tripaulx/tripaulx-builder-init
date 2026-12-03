@@ -153,6 +153,7 @@ As dependências acompanham os últimos patches de segurança: o SDK exige Djang
 - **Parceiros e assentos** (`tripaulx.partners`). `manage.py make_partner --schema <slug>` deixa um workspace criar e operar workspaces de clientes; a equipe da plataforma cria um parceiro novo e convida o dono em um passo com `manage.py create_partner` ou `api/platform/partners/`. Seus membros recebem um **assento** pessoal em cada cliente, que usa a mesma senha e os acompanha: trocar a senha atualiza todos os assentos, desativar o membro revoga todos. Ver [partners](docs/pt-BR/partners.md).
 - **Trilha de auditoria.** Criar um workspace ou um cliente, conceder e revogar assentos e as entradas da equipe da plataforma ficam registrados, só por acréscimo, com quem fez.
 - **Um cofre por workspace** (`tripaulx.vault`). Cada workspace tem sua chave de dados e sua pimenta de busca, embrulhadas pela `VAULT_MASTER_KEY` (obrigatória em produção desde o 0.7). Um valor cifrado num workspace nunca abre em outro; as chaves giram sem perder os valores antigos. Ver [vault](docs/pt-BR/vault.md).
+- **Dados pessoais cifrados em repouso** (`tripaulx.vault.pii`). E-mails, nomes, documentos, datas de nascimento, IPs, user agents e textos digitados ficam cifrados (com a chave do workspace, ou uma chave da plataforma no schema público) e são encontrados por índices cegos; o login central guarda só um índice global do endereço. Os formatos da API não mudam. Regras de retenção e o `purge_personal_data` removem o que não é mais necessário, e a redação dos logs os mantém fora deles. Ver [privacidade](docs/pt-BR/privacy.md).
 
 ## Documentação
 
@@ -168,6 +169,7 @@ As dependências acompanham os últimos patches de segurança: o SDK exige Djang
 | Front end de navegador e o kit web | [front end](docs/pt-BR/frontend.md) | [frontend](docs/frontend.md) |
 | Parceiros, workspaces de clientes e assentos | [partners](docs/pt-BR/partners.md) | [partners](docs/partners.md) |
 | Vault: uma chave por workspace | [vault](docs/pt-BR/vault.md) | [vault](docs/vault.md) |
+| Dados pessoais: criptografia, índices, retenção | [privacidade](docs/pt-BR/privacy.md) | [privacy](docs/privacy.md) |
 | Deploy no CapRover | [deploy](docs/pt-BR/deployment.md) | [deployment](docs/deployment.md) |
 
 ## Roadmap

@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-10-02 22:02-0500\n"
+"POT-Creation-Date: 2026-12-02 17:55-0600\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: Portuguese (Brazil)\n"
@@ -87,7 +87,7 @@ msgstr "Falha ao gerar o link do arquivo: %(error)s"
 msgid "Failed to delete the file: %(error)s"
 msgstr "Falha ao apagar o arquivo: %(error)s"
 
-#: services/keys.py:65
+#: services/keys.py:79
 msgid "The file is outside this tenant's scope."
 msgstr "O arquivo está fora do escopo deste workspace."
 

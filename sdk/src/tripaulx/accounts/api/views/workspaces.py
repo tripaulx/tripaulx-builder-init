@@ -8,8 +8,8 @@ from django_tenants.utils import get_public_schema_name
 from rest_framework.permissions import AllowAny
 from rest_framework.request import Request
 from rest_framework.response import Response
-from rest_framework.throttling import ScopedRateThrottle
 
+from tripaulx.core.throttling import ScopedRateThrottle
 from tripaulx.tenants.services.domains import workspace_url
 from tripaulx.tenants.services.lookup import slug_status
 

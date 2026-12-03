@@ -67,6 +67,8 @@ class AIEventContentSerializer(AIEventSerializer):
     """Metadata plus content and price snapshots (workspace admins only)."""
 
     data = serializers.SerializerMethodField()
+    # Encrypted text column: declared so the API keeps its JSON type.
+    raw_response = serializers.JSONField(read_only=True, allow_null=True)
     input_price_usd_1m = serializers.DecimalField(
         max_digits=10, decimal_places=4, coerce_to_string=False, read_only=True
     )

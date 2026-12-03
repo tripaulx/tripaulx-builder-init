@@ -52,7 +52,7 @@ def _refuse_existing(email: str) -> None:
     A pending (unverified) account gets a fresh code and an answer that sends
     the person to the code screen, instead of a dead end.
     """
-    existing = get_user_model().objects.filter(email__iexact=email).first()
+    existing = get_user_model().objects.by_email(email).first()
     if existing is None:
         return
     pending = existing.is_active and not existing.email_verified

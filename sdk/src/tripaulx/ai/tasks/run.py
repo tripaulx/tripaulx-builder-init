@@ -6,9 +6,12 @@ the request's ``search_path``) and returns a JSON dict, the same body the API
 answers. :func:`enqueue_run` and :func:`get_result` are the two doors the
 views use; tests replace both.
 
-Runs without stored content (``store_content=False``): with a database queue
-the arguments and the result sit in a public-schema row. :func:`discard_result`
-deletes it once the final result is delivered.
+With a database queue the arguments and the result sit in a public-schema
+row: the input, context, overlay and result travel sealed with the workspace
+key (:mod:`.sealing`). Runs without stored content (``store_content=False``)
+have the row deleted by :func:`discard_result` once the final result is
+delivered; the others go after ``AI_TASK_RESULT_RETENTION_HOURS``
+(``purge_personal_data``).
 """
 
 from __future__ import annotations
@@ -30,6 +33,8 @@ from rest_framework.renderers import JSONRenderer
 from tripaulx.ai.models import Agent
 from tripaulx.ai.services import execution
 
+from .sealing import seal, seal_body, unseal
+
 
 def _as_json(data: Any) -> dict:
     """Return the body as native JSON (UUID and Decimal converted)."""
@@ -50,7 +55,7 @@ def run_agent(
     execution_id: str | None = None,
     store_content: bool = True,
 ) -> dict:
-    """Run :func:`execution.run` inside the tenant schema; return the result."""
+    """Run :func:`execution.run` inside the tenant schema; return it sealed."""
     from tripaulx.ai.api.serializers import RunResultSerializer
 
     with schema_context(schema):
@@ -58,16 +63,16 @@ def run_agent(
         user = get_user_model().objects.filter(pk=user_id).first() if user_id else None
         result = execution.run(
             agent,
-            text,
+            unseal(text, schema),
             origin=origin,
             reference=reference,
             user=user,
-            context=context,
-            overlay=overlay,
+            context=unseal(context, schema),
+            overlay=unseal(overlay, schema),
             execution_id=execution_id,
             store_content=store_content,
         )
-        return _as_json(RunResultSerializer(result).data)
+        return seal_body(_as_json(RunResultSerializer(result).data), schema)
 
 
 def enqueue_run(
@@ -82,20 +87,24 @@ def enqueue_run(
     overlay: str = "",
     store_content: bool = True,
 ) -> Any:
-    """Enqueue the run; return the ``TaskResult`` (finished when immediate)."""
+    """Enqueue the run (texts sealed); return the ``TaskResult``.
+
+    The result is finished when the backend is immediate; its return value is
+    sealed too (open it with :func:`.sealing.open_body`).
+    """
     kwargs: dict[str, Any] = {
         "schema": schema,
         "origin": origin,
         "user_id": getattr(user, "pk", None),
-        "context": context,
+        "context": seal(context, schema),
     }
     if reference:
         kwargs["reference"] = reference
     if overlay:
-        kwargs["overlay"] = overlay
+        kwargs["overlay"] = seal(overlay, schema)
     if not store_content:
         kwargs["store_content"] = False
-    return run_agent.enqueue(str(agent.pk), text, **kwargs)
+    return run_agent.enqueue(str(agent.pk), seal(text, schema), **kwargs)
 
 
 def get_result(task_id: str) -> Any:

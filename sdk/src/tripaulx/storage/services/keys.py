@@ -4,6 +4,10 @@ TENANT ISOLATION: every key starts with ``tenants/<schema>/`` and the schema
 always comes from the active connection (``connection.schema_name``), never
 from anything the client sends. A tenant cannot name an object inside another
 tenant's prefix, by accident or on purpose.
+
+A key never carries the file name (often personal: "Ana Souza - medical
+report.pdf"), only a random id and the extension. The name a download should
+have travels in ``download_name``, from the caller's own (encrypted) column.
 """
 
 from __future__ import annotations
@@ -21,8 +25,11 @@ from ..exceptions import StorageError
 #: Characters kept in a file name inside a key; anything else becomes "-".
 _UNSAFE = re.compile(r"[^A-Za-z0-9._-]+")
 
-#: Longest file name kept in a key.
+#: Longest file name kept (``Content-Disposition``).
 MAX_NAME_LENGTH = 120
+
+#: An extension kept in a key: letters and digits, up to 10 of them.
+_EXTENSION = re.compile(r"^[a-z0-9]{1,10}$")
 
 
 def tenant_prefix() -> str:
@@ -43,15 +50,22 @@ def clean_name(name: str) -> str:
     return base[:MAX_NAME_LENGTH]
 
 
+def extension(name: str) -> str:
+    """Return the safe, lower-case extension of ``name`` (``".pdf"``), or ``""``."""
+    suffix = PurePosixPath(clean_name(name)).suffix.lstrip(".").lower()
+    return f".{suffix}" if _EXTENSION.match(suffix) else ""
+
+
 def build_key(*parts: str, name: str) -> str:
     """Build the full key of an object, always inside the current tenant.
 
-    A random id precedes the name so two files with the same name never
-    overwrite each other.
+    The object is named by a random id plus the extension of ``name``: two
+    files never overwrite each other, and the file name (personal data) never
+    shows in a key listing.
     """
     path = "/".join(_UNSAFE.sub("-", part.strip("/")) for part in parts if part)
     prefix = f"{tenant_prefix()}/{path}" if path else tenant_prefix()
-    return f"{prefix}/{uuid.uuid4().hex[:12]}-{clean_name(name)}"
+    return f"{prefix}/{uuid.uuid4().hex}{extension(name)}"
 
 
 def ensure_tenant_key(key: str) -> None:

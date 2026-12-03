@@ -22,5 +22,12 @@ app_settings = AppSettings(
         "WORKSPACE_PATH_PREFIX": "w",
         # Hostname that serves path-routed workspaces. Empty means BASE_DOMAIN.
         "APP_HOST": "",
+        # --- Retention of the audit trail (``purge_personal_data``) ---
+        # Days the encrypted IP address of an event is kept; 0 keeps it.
+        "AUDIT_IP_RETENTION_DAYS": 180,
+        # Days the encrypted actor e-mail and detail of an event are kept; 0
+        # keeps them. The actor's index stays: one person's trail can still
+        # be found by their exact address, but no longer read.
+        "AUDIT_ACTOR_RETENTION_DAYS": 0,
     }
 )

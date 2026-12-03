@@ -4,6 +4,9 @@ A row exists for every address that asked for a code, whether or not it has
 a workspace and whether or not the e-mail was actually sent: the answer of the
 first step has the same shape for everyone. The row's id is the ticket the
 client sends back with the code.
+
+The address itself is not stored: only its global blind index
+(``email_index``), which is all the rate limits and the code HMAC need.
 """
 
 from __future__ import annotations
@@ -19,7 +22,21 @@ class CentralCode(models.Model):
     """One code for one address; a newer code consumes the older ones."""
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
-    email = models.CharField(_("e-mail"), max_length=254, db_index=True)
+    email = models.CharField(
+        _("e-mail"),
+        max_length=254,
+        blank=True,
+        default="",
+        help_text=_("No longer written: only the index is kept."),
+    )
+    email_index = models.CharField(
+        _("e-mail index"),
+        max_length=64,
+        blank=True,
+        default="",
+        db_default="",
+        db_index=True,
+    )
     code_hash = models.CharField(max_length=64)
     delivered = models.BooleanField(_("e-mail sent"), default=False)
     attempts = models.PositiveSmallIntegerField(_("wrong attempts"), default=0)

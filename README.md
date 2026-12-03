@@ -151,6 +151,7 @@ Dependencies follow the latest security patches: the SDK requires Django 6.0.10+
 - **Partners and seats** (`tripaulx.partners`). `manage.py make_partner --schema <slug>` lets a workspace create and operate client workspaces; platform staff create a new partner and invite its owner in one step with `manage.py create_partner` or `api/platform/partners/`. Its members get a personal **seat** in each client that shares their password and follows them: changing the password updates every seat, deactivating the member revokes them all. See [partners](docs/partners.md).
 - **Audit trail.** Creating a workspace or a client, granting and revoking seats and platform staff entries are recorded, append-only, with the actor.
 - **A vault per workspace** (`tripaulx.vault`). Each workspace has its own data key and search pepper, wrapped by `VAULT_MASTER_KEY` (required in production since 0.7). A value encrypted in one workspace never decrypts in another; keys rotate without losing old values. See [vault](docs/vault.md).
+- **Personal data encrypted at rest** (`tripaulx.vault.pii`). E-mails, names, tax ids, birth dates, IPs, user agents and typed text are stored encrypted (the workspace key, or a platform key in the public schema) and found through blind indexes; the central login keeps only a global index of the address. API shapes do not change. Retention rules and `purge_personal_data` remove what is no longer needed, and log redaction keeps it out of logs. See [privacy](docs/privacy.md).
 
 ## Documentation
 
@@ -166,6 +167,7 @@ Dependencies follow the latest security patches: the SDK requires Django 6.0.10+
 | Browser front end and the web kit | [frontend](docs/frontend.md) | [front end](docs/pt-BR/frontend.md) |
 | Partners, client workspaces and seats | [partners](docs/partners.md) | [partners](docs/pt-BR/partners.md) |
 | Vault: a key per workspace | [vault](docs/vault.md) | [vault](docs/pt-BR/vault.md) |
+| Personal data: encryption, indexes, retention | [privacy](docs/privacy.md) | [privacidade](docs/pt-BR/privacy.md) |
 | Deploy to CapRover | [deployment](docs/deployment.md) | [deploy](docs/pt-BR/deployment.md) |
 
 ## Roadmap

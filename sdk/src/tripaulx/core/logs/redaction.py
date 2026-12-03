@@ -1,46 +1,23 @@
 """Logging filter that masks secrets and personal data before output.
 
 Production logs go to the CapRover console with no retention control. This
-filter rewrites every formatted message, replacing e-mails, bearer tokens,
-JWTs, API keys (``sk-``), authorization headers and one-time codes that appear
-next to an OTP keyword. It is a safety net, not a licence to log content.
+filter rewrites every record, replacing e-mails, document numbers (CPF,
+CNPJ), IP addresses, bearer tokens, JWTs, API keys (``sk-``), authorization
+headers, tokens in links and one-time codes next to an OTP keyword. It covers
+the message **and** the formatted exception and stack (an SMTP error carrying
+the recipient, for instance).
+
+Names cannot be matched by a pattern: never log a user object, a name or a
+request body. This is a safety net, not a licence to log content.
 """
 
 from __future__ import annotations
 
-from collections.abc import Callable
 import logging
-import re
 
-MASK = "[redacted]"
+from .patterns import MASK, PATTERNS
 
-Replacement = str | Callable[[re.Match[str]], str]
-
-
-def _header(match: re.Match[str]) -> str:
-    """Keep the header name and scheme, mask the credential."""
-    scheme = f"{match.group(3)} " if match.group(3) else ""
-    return f"{match.group(1)}{match.group(2)}{scheme}{MASK}"
-
-
-PATTERNS: list[tuple[re.Pattern[str], Replacement]] = [
-    (
-        re.compile(
-            r"(?i)(authorization|http_authorization)"
-            r"(\s*[:=]\s*)(?:(bearer|token|basic)\s+)?\S+"
-        ),
-        _header,
-    ),
-    (re.compile(r"(?i)\bbearer\s+[A-Za-z0-9._~+/=-]+"), f"Bearer {MASK}"),
-    (re.compile(r"\beyJ[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\b"), MASK),
-    (re.compile(r"\bsk-[A-Za-z0-9_-]{8,}"), f"sk-{MASK}"),
-    # E-mails keep only the domain, which is still useful for investigation.
-    (re.compile(r"\b[\w.+-]+@([\w-]+\.)+[\w-]{2,}\b"), f"{MASK}@..."),
-    (
-        re.compile(r"(?i)\b(c[oó]digo|code|otp|token)(\s*[:=]?\s*)\d{6}\b"),
-        rf"\1\2{MASK}",
-    ),
-]
+__all__ = ["MASK", "PATTERNS", "RedactSecretsFilter", "redact"]
 
 
 def redact(text: str) -> str:
@@ -50,11 +27,25 @@ def redact(text: str) -> str:
     return text
 
 
+def _redact_exception(record: logging.LogRecord) -> None:
+    """Format the exception and the stack now, with personal data masked.
+
+    ``Formatter.format`` keeps an ``exc_text`` that is already set, so the
+    clear traceback is never rendered.
+    """
+    if record.exc_info and not record.exc_text:
+        record.exc_text = logging.Formatter().formatException(record.exc_info)
+    if record.exc_text:
+        record.exc_text = redact(record.exc_text)
+    if record.stack_info:
+        record.stack_info = redact(record.stack_info)
+
+
 class RedactSecretsFilter(logging.Filter):
-    """Rewrite ``record.msg`` with secrets masked; never drops a record."""
+    """Rewrite a record with secrets masked; never drops a record."""
 
     def filter(self, record: logging.LogRecord) -> bool:
-        """Redact the formatted message in place."""
+        """Redact the formatted message, the exception and the stack in place."""
         try:
             message = record.getMessage()
         except Exception:  # noqa: BLE001 - malformed args: leave untouched
@@ -63,4 +54,5 @@ class RedactSecretsFilter(logging.Filter):
         if redacted != message:
             record.msg = redacted
             record.args = ()
+        _redact_exception(record)
         return True

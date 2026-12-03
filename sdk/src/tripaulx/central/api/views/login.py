@@ -78,7 +78,7 @@ class CodeView(CentralAPIView):
         session, token = flow.prove(request, data["ticket"], data["code"])
         body = opened(request, session, token)
         if data["trust_device"]:
-            device_token = devices.trust(request, session.email)
+            device_token = devices.trust(request, session.email_index)
             if device_token is not None:
                 body["device_token"] = device_token
                 body["device_token_max_age"] = devices.max_age()

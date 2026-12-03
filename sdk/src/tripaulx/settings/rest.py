@@ -80,10 +80,14 @@ def rest_framework(**overrides: Any) -> dict[str, Any]:
         ],
         "DEFAULT_AUTHENTICATION_CLASSES": [JWT_AUTHENTICATION],
         "DEFAULT_THROTTLE_CLASSES": [
-            "rest_framework.throttling.AnonRateThrottle",
-            "rest_framework.throttling.UserRateThrottle",
+            "tripaulx.core.throttling.AnonRateThrottle",
+            "tripaulx.core.throttling.UserRateThrottle",
         ],
         "DEFAULT_THROTTLE_RATES": dict(THROTTLE_RATES),
+        # One reverse proxy in front (CapRover's nginx appends the client to
+        # X-Forwarded-For): throttles key clients by the address it added.
+        # Behind more proxies (a CDN too), pass NUM_PROXIES=2.
+        "NUM_PROXIES": 1,
         "DEFAULT_SCHEMA_CLASS": "drf_spectacular.openapi.AutoSchema",
         "DEFAULT_PAGINATION_CLASS": "rest_framework.pagination.PageNumberPagination",
         "PAGE_SIZE": 20,

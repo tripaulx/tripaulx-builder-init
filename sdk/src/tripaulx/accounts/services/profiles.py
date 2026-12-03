@@ -29,6 +29,8 @@ PROTECTED_FIELDS = frozenset(
         "id",
         "pk",
         "email",
+        "email_index",
+        "tax_id_index",
         "password",
         "role",
         "first_name",
@@ -103,11 +105,20 @@ def all_field_names() -> tuple[str, ...]:
 
 
 def _clean_value(name: str, raw: Any) -> Any:
-    """Validate ``raw`` with the model field ``name``."""
+    """Validate ``raw`` with the model field ``name``.
+
+    A personal field with a blind index (e.g. ``tax_id``) is unique per
+    schema: a value another account already holds is refused here.
+    """
+    field = _model_field(name)
     try:
-        return _model_field(name).clean(raw, None)
+        value = field.clean(raw, None)
     except ValidationError as exc:
         raise SignupError(" ".join(exc.messages), field=name) from exc
+    if getattr(field, "index_field_name", None) and value:
+        if get_user_model()._default_manager.value_taken(name, value):
+            raise SignupError(_("This value is already in use."), field=name)
+    return value
 
 
 def clean_extra(profile: str, data: Mapping[str, Any]) -> dict[str, Any]:

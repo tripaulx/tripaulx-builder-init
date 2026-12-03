@@ -2,7 +2,7 @@
 name: update-project
 description: Update an existing tripaulx-builders project to the latest tripaulx-builder-init template and tripaulx-sdk release (copier update, uv lock upgrade, migrations, tests). Use when the user wants to upgrade, update or sync a project that was created from the tripaulx template or depends on tripaulx-sdk.
 argument-hint: "[template-version, e.g. v0.8.0]"
-allowed-tools: Bash(git status*) Bash(git diff*) Bash(git ls-remote *) Bash(uvx copier *) Bash(uv lock *) Bash(uv sync*) Bash(./start *) Bash(uv run python manage.py makemigrations --check*) Bash(uv run python manage.py generate_vault_key)
+allowed-tools: Bash(git status*) Bash(git diff*) Bash(git ls-remote *) Bash(uvx copier *) Bash(uv lock *) Bash(uv sync*) Bash(./start *) Bash(uv run python manage.py makemigrations --check*) Bash(uv run python manage.py generate_vault_key) Bash(uv run python manage.py generate_pii_pepper) Bash(uv run python manage.py encrypt_personal_data --check)
 ---
 
 # Update a tripaulx-builders project
@@ -56,10 +56,11 @@ Summarise what changed (template files, SDK version from → to, new environment
 variables to add in CapRover, on **both** the web and the worker app). Offer to
 commit, with the message `chore: update from tripaulx-builder-init <version>`.
 
-## Upgrade notes (0.4 → 0.8)
+## Upgrade notes (0.4 and later)
 
-Each of these minors is additive: with the default settings a project behaves as it
-did before. Every one adds migrations, so `migrate_schemas` must run (step 4).
+0.4 to 0.9 are additive: with the default settings a project behaves as it did
+before. The personal-data release after 0.9 is not (encrypted columns, a new
+required secret). Every one adds migrations, so `migrate_schemas` must run (step 4).
 
 - **0.4, backlog.** `tripaulx.backlog` with its route at `/api/v1/backlog/`. A request with a screen crop needs `APP_FILE_ENCRYPTION_KEY` (storage); without it only text requests go through.
 - **0.5, routing and central login.**
@@ -75,3 +76,8 @@ did before. Every one adds migrations, so `migrate_schemas` must run (step 4).
   - Path mode needs nothing. Subdomain mode offers it only with `APP_WEBAUTHN_RP_ID` pinned to the parent domain.
   - **Pinning `APP_WEBAUTHN_RP_ID` on a project that already has passkeys invalidates them in every workspace**, its own passkey login included. Ask the user first. If they pin it, passkey-only accounts must turn password login back on before the deploy, and everyone re-registers their passkeys. Otherwise leave it unset (`passkey: false` at the central login).
   - A central front end on another origin must also be listed in `APP_WEBAUTHN_ORIGINS`.
+- **After 0.9, personal data encrypted at rest: production needs a new secret, and data migrations run.** Follow the upgrade section of the changelog entry.
+  - `APP_PII_INDEX_PEPPER` is **required** in production. Generate it (`uv run python manage.py generate_pii_pepper`) and set it on the web and the worker app **before** the deploy that migrates: the migrations compute indexes with it. Locally `./start setup` fills it in `.env.local`. Keep it in a password manager too.
+  - The project's own `users` app needs the two migrations of the template (`users/migrations/0002_personal_data.py` and `0003_encrypt_personal_data.py`): Copier brings them; if the project already has a `0002`, rename them after its latest migration and fix their `dependencies`.
+  - Search the project's code for lookups the encrypted fields refuse: `email__icontains`/`startswith`, `order_by("email")`/`order_by("first_name")`, raw SQL on those columns. Replace them with exact lookups and sorting in Python before migrating.
+  - After the deploy, `uv run python manage.py encrypt_personal_data --check` must report nothing left; the entrypoint already runs `--pending`. Add `purge_personal_data` to the daily cron (see `docs/deployment.md`).

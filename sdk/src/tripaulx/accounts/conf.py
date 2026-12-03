@@ -31,6 +31,12 @@ app_settings = AppSettings(
         "REFRESH_COOKIE_NAME": "tpsdk_refresh",
         # --- Trusted devices ("trust this device" skips the 2FA) ---
         "TRUSTED_DEVICE_MAX_AGE": 30 * DAY,
+        # Days an expired or removed trusted device (encrypted label, IP and
+        # user agent) is kept before ``purge_personal_data`` deletes it.
+        "TRUSTED_DEVICE_RETENTION_DAYS": 30,
+        # Days an accepted, revoked or expired invitation (encrypted e-mail
+        # and name) is kept before ``purge_personal_data`` deletes it.
+        "INVITATION_RETENTION_DAYS": 90,
         # --- Recovery codes ---
         "RECOVERY_CODES_QUANTITY": 9,
         # --- Authenticator app (TOTP); empty issuer means APP_NAME ---

@@ -147,3 +147,19 @@ traz a mesma conta de volta.
 - Criar um cliente e dar ou revogar um assento vão para a trilha de auditoria
   do cliente (`WorkspaceEvent`), com o e-mail e o schema de quem fez.
 - O admin do schema público lista clientes e assentos, somente leitura.
+
+## Dados pessoais
+
+- Os e-mails do assento (`email`, `granted_by_email`, `revoked_by_email`) e o
+  `created_by_email` do cliente são cifrados com a chave da plataforma.
+  `email` e `created_by_email` têm um índice cego global
+  (`APP_PII_INDEX_PEPPER`): um assento ativo por cliente é único em
+  `(client, email_index)`, então dois endereços que diferem só em maiúsculas
+  são o mesmo assento.
+- As listas de assentos e os donos pendentes são ordenados por e-mail em
+  Python; o admin encontra um assento pelo endereço exato.
+- A trilha de auditoria guarda o e-mail de quem fez, o detalhe e o IP
+  cifrados; o `purge_personal_data` esvazia o IP depois de
+  `AUDIT_IP_RETENTION_DAYS` (180) e, quando `AUDIT_ACTOR_RETENTION_DAYS` está
+  definido, o autor e o detalhe (o índice do autor fica). Ver
+  [privacidade](privacy.md).

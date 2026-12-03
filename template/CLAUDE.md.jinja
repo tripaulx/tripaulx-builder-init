@@ -26,6 +26,10 @@ workspace, served at `<slug>.{{ base_domain }}`. Deploys go to CapRover.
   - API tests use `tripaulx.core.testing.TenantAPITestCase` (`api_client(user)`, `anon_api_client()`).
 - Secrets stored in the database are encrypted with `tripaulx.core.crypto` (`APP_FIELD_ENCRYPTION_KEY`).
 - Data that belongs to a workspace (documents, bank details) uses `tripaulx.vault.fields.EncryptedTextField` (a key per workspace, `APP_VAULT_MASTER_KEY`), with a blind index column for lookups.
+- Personal data of a person (e-mail, name, document number, birth date, phone, IP, user agent, free text) is never stored in clear: use `tripaulx.vault.pii.fields` (`PersonalTextField`, `PersonalEmailField`, `PersonalDateField`, `PersonalIPField`, `PersonalJSONField`) and a `BlindIndexField` when it is looked up. See the SDK's `docs/privacy.md`.
+  - Lookups are exact only (`filter(email=...)`, `iexact`, `in`, through the index). Never `icontains`/`startswith`, `order_by` on a personal field (sort in Python) or raw SQL on those columns.
+  - Never log a user object, a name or a request body. `QuerySet.update()`/`bulk_update()` of a personal field must refresh its index.
+  - A migration that adds personal fields to existing rows ends with `RunPython(encrypt_model(...), decrypt_model(...))` (`tripaulx.vault.pii.migration_ops`). `manage.py encrypt_personal_data --check` reports anything left in clear.
 
 ## Front end
 - A browser front end uses the web kit `@tripaulx/sdk-web` (vendored under `frontend/vendor/sdk-web`, imported through an alias). See `docs/frontend.md`.

@@ -7,8 +7,9 @@ issues its own tokens. That is why the pass:
 - is valid for a single ``target_schema`` and for a few seconds;
 - stores only the hash of the token (the raw token never touches the
   database);
-- carries the user id **of the target schema** and the e-mail: both must
-  match on redemption (an id alone points at another person elsewhere);
+- carries the user id **of the target schema** and the e-mail (its global
+  blind index, never the address): both must match on redemption (an id
+  alone points at another person elsewhere);
 - is burned by a conditional ``UPDATE``: of two concurrent redemptions only
   one goes through;
 - has a kind, read from the database and never from the request: a member's
@@ -30,6 +31,12 @@ from typing import Any
 from django.db import models
 from django.utils import timezone
 from django.utils.translation import gettext_lazy as _
+
+from tripaulx.vault.pii.fields import (
+    BlindIndexField,
+    PersonalIPField,
+    PersonalTextField,
+)
 
 
 def hash_token(raw: str) -> str:
@@ -57,15 +64,29 @@ class EntryPass(models.Model):
     user_id = models.CharField(
         _("user id"), max_length=64, help_text=_("Primary key in the target schema.")
     )
-    email = models.CharField(_("e-mail"), max_length=254)
+    email = models.CharField(
+        _("e-mail"),
+        max_length=254,
+        blank=True,
+        default="",
+        help_text=_("No longer written: only the index is kept."),
+    )
+    email_index = models.CharField(
+        _("e-mail index"), max_length=64, blank=True, default="", db_default=""
+    )
     kind = models.CharField(
         _("kind"), max_length=16, choices=Kind.choices, default=Kind.MEMBER
     )
-    actor_email = models.CharField(
+    actor_email = PersonalTextField(
         _("requested by"),
         max_length=254,
         blank=True,
+        scope="platform",
+        index="actor_email_index",
         help_text=_("Staff member who asked for a staff pass."),
+    )
+    actor_email_index = BlindIndexField(
+        source="actor_email", purpose="email", scope="platform"
     )
     method = models.CharField(
         _("method"), max_length=16, choices=Method.choices, default=Method.PASSWORD
@@ -76,7 +97,7 @@ class EntryPass(models.Model):
         blank=True,
         help_text=_("Passkey that unlocked the workspace."),
     )
-    issued_ip = models.GenericIPAddressField(_("issued from"), null=True, blank=True)
+    issued_ip = PersonalIPField(_("issued from"), scope="platform")
     created_at = models.DateTimeField(_("created at"), default=timezone.now)
     expires_at = models.DateTimeField(_("expires at"), db_index=True)
     consumed_at = models.DateTimeField(_("consumed at"), null=True, blank=True)

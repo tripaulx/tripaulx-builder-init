@@ -7,6 +7,10 @@ checked again before it is listed:
 - the account exists there, is active and its **current** e-mail is the
   proven one.
 
+The e-mail is known here only by its global blind index (the central session
+holds nothing else). An account's current address is decrypted inside its
+workspace and indexed with the global pepper to compare.
+
 So deactivating a member, changing an e-mail or removing a workspace takes it
 off the list with nothing to synchronize. ``schema_context`` on a missing
 schema does not fail (it falls back to the public tables), which is why the
@@ -28,7 +32,7 @@ from django_tenants.utils import (
 
 from ..conf import app_settings
 from ..models import EmailProof
-from .emails import normalize_email
+from .emails import matches
 
 
 @dataclass(frozen=True)
@@ -44,13 +48,12 @@ class Link:
         return str(self.workspace.schema_name)
 
 
-def candidate_ids(email: str) -> dict[str, set[str]]:
-    """Return ``{schema: {user id}}`` of the proofs stored for ``email``."""
-    target = normalize_email(email)
+def candidate_ids(index: str) -> dict[str, set[str]]:
+    """Return ``{schema: {user id}}`` of the proofs stored for ``index``."""
     found: dict[str, set[str]] = {}
-    if not target:
+    if not index:
         return found
-    rows = EmailProof.objects.filter(email=target).values_list(
+    rows = EmailProof.objects.filter(email_index=index).values_list(
         "workspace_schema", "user_id"
     )
     for schema, user_id in rows[: app_settings.CENTRAL_MAX_WORKSPACES]:
@@ -58,19 +61,18 @@ def candidate_ids(email: str) -> dict[str, set[str]]:
     return found
 
 
-def accounts(schema: str, user_ids: set[str], email: str) -> tuple[Any, ...]:
-    """Return the active accounts of ``schema`` whose e-mail still is ``email``."""
+def accounts(schema: str, user_ids: set[str], index: str) -> tuple[Any, ...]:
+    """Return the active accounts of ``schema`` whose e-mail still is ``index``'s."""
     if not schema_exists(schema):
         return ()
     with schema_context(schema):
         users = list(get_user_model().objects.filter(pk__in=user_ids, is_active=True))
-    return tuple(user for user in users if normalize_email(user.email) == email)
+    return tuple(user for user in users if matches(index, user.email))
 
 
-def proven_workspaces(email: str) -> list[Link]:
-    """Return the workspaces where ``email`` is proven, ordered by name."""
-    target = normalize_email(email)
-    candidates = candidate_ids(target)
+def proven_workspaces(index: str) -> list[Link]:
+    """Return the workspaces where the e-mail of ``index`` is proven, by name."""
+    candidates = candidate_ids(index)
     if not candidates:
         return []
     workspaces = (
@@ -82,7 +84,7 @@ def proven_workspaces(email: str) -> list[Link]:
     links = []
     for workspace in workspaces:
         schema = workspace.schema_name
-        users = accounts(schema, candidates[schema], target)
+        users = accounts(schema, candidates[schema], index)
         if users:
             links.append(Link(workspace=workspace, users=users))
     return links
@@ -99,14 +101,14 @@ def role_of(link: Link) -> str:
     return min(roles, key=lambda role: ranks.get(role, 2)) if roles else "member"
 
 
-def has_workspace(email: str) -> bool:
-    """Whether ``email`` is listed in at least one workspace."""
-    return bool(proven_workspaces(email))
+def has_workspace(index: str) -> bool:
+    """Whether the e-mail of ``index`` is listed in at least one workspace."""
+    return bool(proven_workspaces(index))
 
 
-def find(email: str, public_id: Any) -> Link | None:
-    """Return the link of ``email`` to the workspace with that public id."""
-    for link in proven_workspaces(email):
+def find(index: str, public_id: Any) -> Link | None:
+    """Return the link of ``index``'s e-mail to the workspace with that id."""
+    for link in proven_workspaces(index):
         if str(link.workspace.public_id) == str(public_id):
             return link
     return None

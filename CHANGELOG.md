@@ -6,6 +6,121 @@ project follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+Personal data encrypted at rest (design: `docs/design/pii-encryption.md`, guide:
+`docs/privacy.md`). E-mails, names, tax ids, birth dates, IPs, user agents and typed
+text are encrypted with the vault (the workspace key, or the `@platform` key in the
+public schema) and found through blind indexes; the central login keeps only a global
+index of the address. API shapes do not change. **Not additive:** a new secret is
+required in production, data migrations rewrite existing rows, and some queries on
+personal fields stop working.
+
+### Upgrade (projects)
+
+1. **New secret, before the deploy.** Generate `APP_PII_INDEX_PEPPER` with
+   `manage.py generate_pii_pepper` and set it on the web and the worker app. The
+   template's `prod.py` refuses to start without it (`validate_index_pepper`), and the
+   migrations compute the global indexes with it: setting it later would leave rows
+   indexed under the development fallback. Keep it in a password manager, like
+   `APP_VAULT_MASTER_KEY`. Optional: `APP_PII_PREVIOUS_INDEX_PEPPERS` (rotation) and
+   `APP_PII_TAX_ID_VALIDATORS`. Template files: `.env.example`, `.env.prod.example`,
+   `config/settings/base_parts/tripaulx.py`, `config/settings/prod.py`, `Dockerfile`
+   (build-time dummy pepper), `entrypoint.sh`, `start`, `CLAUDE.md`,
+   `docs/deployment.md`. `manage.py check --deploy` reports a missing or malformed
+   pepper as `tripaulx.E002`, also in projects that keep their own `prod.py`.
+2. **Your code first.** Lookups other than `exact`, `iexact`, `in` and `isnull` on a
+   personal field raise `FieldError` (`email__icontains`, `startswith`...);
+   `order_by("email")` or `order_by("first_name")` sorts ciphertexts (sort in Python);
+   raw SQL, BI tools and `QuerySet.update()` of these columns see or write ciphertexts
+   (an `update()` of a source must also set its index). Check the user model, the
+   invitations, the audit `detail` (`detail__x` raises), the AI events and the
+   backlog. Central services now take an e-mail index: `directory.proven_workspaces`,
+   `find`, `has_workspace`, `sessions.open_session`, `devices.trust`
+   (`central.services.emails.email_index`); `CentralDevice.find` takes a list of
+   candidate indexes.
+3. **User migrations.** Copy `template/users/migrations/0002_personal_data.py`
+   (schema: encrypted text columns, new fields and indexes) and
+   `0003_encrypt_personal_data.py` (data) into `users/migrations/`; if the project
+   already has a `0002`, rename them after its latest migration and fix their
+   `dependencies`.
+4. **`migrate_schemas`** (shared, then every schema). The SDK data migrations
+   (`tpsdk_central 0006`, `tpsdk_tenants 0005`, `tpsdk_partners 0003`,
+   `tpsdk_accounts 0004`, `tpsdk_backlog 0003`, `tpsdk_ai 0003`, all
+   `encrypt_personal_data`) and the user one encrypt existing rows in batches of 500,
+   one transaction per batch (`atomic = False`): they resume where they stopped and
+   running them twice changes nothing. Two users of one schema whose e-mails differ
+   only by case (or two active seats of one client, or two outside notice addresses)
+   stop the migration before anything is written, with the ids of the rows: merge
+   them, then migrate again. The template's entrypoint then runs
+   `encrypt_personal_data --pending` for rows the previous release wrote during a
+   rolling deploy.
+5. **Check:** `manage.py encrypt_personal_data --check` reports nothing left.
+6. **Schedule** `manage.py purge_personal_data` daily (see `docs/deployment.md`).
+7. **Backups** taken before the upgrade still hold clear values: expire them.
+
+**Irreversible part:** the central tables (`CentralCode`, `CentralSession`,
+`CentralDevice`, `EmailProof`, `EntryPass`) keep only the index of the e-mail; the
+address is emptied and the reverse migration cannot bring it back (the column is kept,
+not dropped). Codes in flight when the deploy happens stop matching (their HMAC now
+takes the index): people ask for a new one. Every other data migration is reversible
+(it writes the clear values back before the reverse schema migration runs).
+
+### Added
+- `tripaulx.vault.pii`: the primitives for personal data.
+  - `normalize`: `normalize_email` (NFKC, trimmed, case folded; the domain as mail is delivered to it, IDNA, so a soft hyphen or a zero-width space does not make a second account), `email_domain`, `normalize_name`, `normalize_tax_id` (letters and digits, upper case). `tripaulx.central.services.emails.normalize_email` delegates here.
+  - `peppers`: the global index pepper of the public schema, `PII_INDEX_PEPPER` (32 bytes, url-safe base64; empty derives one from `SECRET_KEY`, development only) and `PII_PREVIOUS_INDEX_PEPPERS` for rotation; `validate_index_pepper(current, previous)` for production settings (a malformed previous pepper, or one equal to the current, stops the start); `manage.py generate_pii_pepper`.
+  - `scope`: workspace data uses the workspace key and pepper of the vault; public data uses the `@platform` vault key and the global pepper (`scope="auto"`), or always (`scope="platform"`).
+  - `index(value, purpose, scope)`: `HMAC-SHA256(pepper, purpose ‖ 0x1F ‖ normalized)`; `candidates(...)` also tries the previous global peppers.
+  - Fields (`tripaulx.vault.pii.fields`): `PersonalTextField`, `PersonalEmailField`, `PersonalDateField`, `PersonalJSONField` (encrypted on save, clear on read; a legacy clear value is read as is). Each ciphertext is bound to its table and column (vault format `tv2`): copied to another column, table or workspace it does not decrypt, and a `tv1` value (a secret of `EncryptedTextField`) is refused there. Saving always encrypts, even a value that looks like a ciphertext. `BlindIndexField(source=, purpose=, scope=, keep_without_source=)` (computed in `pre_save`; a database default `""`, so the previous release keeps inserting during a rolling deploy). `exact`, `iexact` and `in` on a personal field with `index=` compare on the index column; other lookups raise `FieldError`; `__is_clear=True` finds values not yet encrypted.
+  - `validators`: `validate_tax_id` (3 to 32 letters or digits, then the callables of `PII_TAX_ID_VALIDATORS`), `br_cpf` (off by default), `validate_birth_date`.
+  - `admin.PersonalDataAdminMixin`: exact search through the index (`pii_search`), personal columns not sortable, admin history written as `"<verbose name> #<pk>"`.
+  - `migration_ops.encrypt_model` / `decrypt_model` for `RunPython`: batches, idempotent, unique-index conflicts reported by ids only, reversible.
+- User: `display_name`, `birth_date`, `tax_id` (normalized to letters and digits, unique per schema through `tax_id_index`); registration profiles may accept them (`REGISTRATION_FIELDS`), and a tax id already used is refused (registration and `validate_unique`, so the admin form too). `display_name` and `tax_id` have a database default.
+- `User.objects.by_email(email)` and `User.objects.value_taken(name, value, exclude_pk)`.
+- `tripaulx.vault.services.cipher`: `encrypt`/`decrypt` take an optional `context`, which writes and requires the `tv2` format (associated data `schema|context`); `is_bound`; `is_ciphertext` checks the whole shape (prefix, version, base64url body), not only the prefix.
+- `tripaulx.core.logs.exceptions.describe`: an exception as class path and stack frames, without its message.
+- `tripaulx.vault.pii.fields.PersonalIPField`: an IP address encrypted at rest, validated and normalized (no mask, IPv6 compressed); a legacy `inet` text value is read without its `/32`.
+- `tripaulx.vault.pii.network`: `clean_ip`, `client_ip` (a forged `X-Forwarded-For` is no address) and `ip_key` (a short global blind index of an address, for cache keys).
+- `tripaulx.core.throttling`: `AnonRateThrottle`, `UserRateThrottle` and `ScopedRateThrottle` keyed by the hashed IP; `settings.rest` uses them by default and every SDK view uses them. A client is keyed by one address: DRF's `NUM_PROXIES` (now 1 in `rest_framework()`, CapRover's nginx), or the last valid hop of the `X-Forwarded-For` chain, else `REMOTE_ADDR`.
+- `PersonalDataAdminMixin.pii_index_search`: exact search on tables that keep an index only.
+- `migration_ops.strip_ip_masks` for the `GenericIPAddressField` to text migrations.
+- SDK migrations: `tpsdk_central 0005`, `tpsdk_tenants 0004`, `tpsdk_partners 0002`, `tpsdk_accounts 0003`, `tpsdk_backlog 0002`, `tpsdk_ai 0002` (all `personal_data`; schema only, values kept, nothing dropped).
+- Data migrations `encrypt_personal_data`: `tpsdk_central 0006`, `tpsdk_tenants 0005`, `tpsdk_partners 0003`, `tpsdk_accounts 0004`, `tpsdk_backlog 0003`, `tpsdk_ai 0003`; template `users 0003`.
+- `tripaulx.vault.pii.migration_ops` (now a package): `index_only_model` (copy a clear e-mail into its global index, then empty it), `reencrypt_rows`, `reindex_rows`, `count_pending`; the unique check also covers multi-column unique constraints with a condition (one active seat per client).
+- `tripaulx.vault.services.personal_data`: backfill, check, re-encrypt, reindex and purge, schema by schema. Apps declare index-only columns, retention rules and extra reindex steps in a `personal_data.py` module (`IndexOnly`, `Purge`, `Reindex`); models with personal fields are found by their fields, the project's own included.
+- `manage.py encrypt_personal_data [--pending | --check | --reencrypt] [--schema …]`: encrypt what is left in clear (and redact old admin history), report it (fails if anything is left), or rewrite every value under the active key version after `rotate_workspace_key` (`--schema @platform` is the public schema, whose vault key is `@platform`).
+- `manage.py reindex_personal_data [--global] [--schema …]`: recompute blind indexes after a pepper change; e-mail proofs are rebuilt from the account they point at.
+- `manage.py purge_personal_data [--dry-run] [--schema …]` and the task `tripaulx.vault.tasks.purge.purge_personal_data`: retention of personal data. New settings: `CENTRAL_RETENTION_DAYS` (0: expired central sessions and trusted browsers go at expiry, as before), `TRUSTED_DEVICE_RETENTION_DAYS` (30), `INVITATION_RETENTION_DAYS` (90), `BACKLOG_PENDING_NOTICE_RETENTION_DAYS` (30), `AUDIT_IP_RETENTION_DAYS` (180: the IP of an audit event is emptied, the event stays), `AUDIT_ACTOR_RETENTION_DAYS` (0, keep: the actor e-mail and detail are emptied, the actor's index stays, and `--check` and reindex leave it), `AI_TASK_RESULT_RETENTION_HOURS` (24: finished agent runs of the database task queue are deleted). AI content keeps its per-workspace retention.
+- Template: `APP_PII_INDEX_PEPPER`, `APP_PII_PREVIOUS_INDEX_PEPPERS`, `APP_PII_TAX_ID_VALIDATORS`; `prod.py` validates the pepper and the previous ones; `REST_FRAMEWORK = rest_framework(NUM_PROXIES=1)`; gunicorn's access log has no client address, user agent, referer or query string (`--access-logformat`); `./start setup` generates it (also into an existing `.env.local`) and runs `encrypt_personal_data --pending`; the entrypoint runs it after `migrate_schemas`; the deployment guide adds the pepper and a daily `purge_personal_data`.
+- Guide: [docs/privacy.md](docs/privacy.md) (+ pt-BR), with notes in `accounts`, `central`, `partners` and `vault`.
+
+### Changed
+- **User personal data is encrypted** (`email`, `first_name`, `last_name`, and the new fields). The e-mail is unique per schema **case-insensitively** through `email_index`. Lookups by e-mail go through the index; `email__icontains`, `startswith`, ordering by e-mail or name in the database, raw SQL and BI tools on these columns no longer work (`FieldError` for lookups).
+- Member list (`/api/workspace/members/`), the backlog people picker and the partner owner list are sorted in memory (case-insensitive), with the same order as before for ASCII.
+- `TripaulxUserAdmin`: ordered by join date; search finds a user by the exact e-mail or tax id; the e-mail column is not sortable; the history no longer stores the e-mail.
+- Admin of the security records (codes, passkeys, devices): `user__email` is searched by the exact address.
+- Serializers of the user declare `email` as `EmailField` (the OpenAPI schema keeps `format: email`).
+- **Central login** (public schema): `CentralCode`, `CentralSession`, `CentralDevice`, `EmailProof` and `EntryPass` keep the **global blind index** of the e-mail (`email_index`, global pepper) and no longer write the address (`email` is emptied by the data migration, not dropped). The code HMAC takes the index. `directory.proven_workspaces`/`find`/`has_workspace`, `sessions.open_session` and `devices.trust` take the index (`central.services.emails.email_index`). IPs and user agents are encrypted with the platform key. `EntryPass.actor_email` (staff) is encrypted with `actor_email_index`. The admin finds rows by the exact address.
+- **Audit trail** (`WorkspaceEvent`): `actor_email` (with `actor_email_index`), `detail` and `ip_address` encrypted with the platform key. `detail__…` queries no longer work (read it in Python); filtering by `actor_email` goes through the index.
+- **Partners**: `PartnerSeat.email` (with `email_index`; one active seat per client is unique on `(client, email_index)`), `granted_by_email`, `revoked_by_email` and `PartnerClient.created_by_email` (with `created_by_email_index`) encrypted with the platform key. Seats are listed sorted by e-mail in memory.
+- **Accounts**: `Invitation.email` (with `email_index`; index `(email_index, accepted_at)`) and `full_name`, `TrustedDevice.device_label`/`ip_address`/`user_agent`, `WebAuthnCredential.name` and `RecoveryCode.label` encrypted with the workspace key. The admin no longer searches labels and names. API types unchanged (serializers declare the fields).
+- **Backlog**: `BacklogItem.description`, `reply`, `page_url`, `page_title`, `context` and `created_by_label` encrypted; admin search by request number only. `NoticeEmail.email` encrypted, unique through `email_index`, removed by domain through `email_domain_index`.
+- **AI**: `AIEvent` content (`system_prompt`, `input_text`, `output_text`, `raw_response`), `error_message`, `error_detail` and `user_label`, and the actor labels of `AIKey` and `SkillVersion`, encrypted. The events API no longer searches `error_message`; the admin no longer searches `user_label`. The `run_agent` task gets its input, context and overlay sealed with the workspace key and returns its result sealed (`tripaulx.ai.tasks.sealing`): a database queue row holds no clear content; the API answers unchanged. Runtime failures are logged by class and frames, never by message. Agent and skill instructions and version notes stay clear (configuration).
+- **Storage**: new object keys are `<prefix>/<32 hex>.<ext>`: the file name (personal) no longer appears in a key. Existing keys are untouched; projects that parsed the name out of a key must keep it in their own column and pass `download_name`.
+- **Caches**: DRF throttle keys and the central start limit hold a hash of the IP, never the address; the central password lockout key derives from the e-mail index.
+- `WorkspaceEvent` is append-only except for the retention purge, which empties personal values of old events.
+- `vault.pii.migration_ops` became a package; its import path and names are unchanged.
+- **Logs**: `RedactSecretsFilter` also masks CPF/CNPJ (formatted or bare 11/14 digits), IPv4/IPv6 addresses and tokens in `key=value` pairs, and redacts the formatted exception and stack of a record (an SMTP error carrying the recipient). The e-mail pattern takes every RFC 5322 local-part character (`o'brien@…`).
+- `REST_FRAMEWORK["NUM_PROXIES"]` defaults to 1 in `rest_framework()`: behind more than one proxy, pass `NUM_PROXIES=2`.
+
+### Fixed
+
+- **Client address.** `tripaulx.vault.pii.network.client_ip` (central start limit,
+  audit trail, sessions, trusted devices, entry passes) took the first
+  `X-Forwarded-For` entry, which the client writes: anyone could pick the address
+  that was limited and recorded. It now follows DRF's `NUM_PROXIES` like the
+  throttles (the n-th hop from the end; `REMOTE_ADDR` with 0 or no header). Behind
+  more than one proxy, set `NUM_PROXIES` in `rest_framework(...)`.
+
 ## [0.9.0] - 2026-12-02
 
 Additive: existing clients keep working. Run `migrate_schemas`

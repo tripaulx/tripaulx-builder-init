@@ -68,18 +68,18 @@ def owners(workspace: Workspace) -> list[dict[str, Any]]:
     if not schema_exists(workspace.schema_name):
         return []
     with schema_context(workspace.schema_name):
-        joined = list(
+        joined = sorted(
             get_user_model()
             .objects.filter(role=Role.OWNER, is_active=True)
-            .order_by("email")
-            .values_list("email", flat=True)
+            .values_list("email", flat=True),
+            key=str.casefold,
         )
-        waiting = (
+        waiting = sorted(
             invitations.pending()
             .filter(role=Role.OWNER)
             .exclude(email__in=joined)
-            .order_by("email")
-            .values_list("email", flat=True)
+            .values_list("email", flat=True),
+            key=str.casefold,
         )
         return [{"email": email, "accepted": True} for email in joined] + [
             {"email": email, "accepted": False} for email in dict.fromkeys(waiting)

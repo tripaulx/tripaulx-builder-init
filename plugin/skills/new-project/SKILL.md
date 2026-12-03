@@ -86,7 +86,7 @@ lists them.
 ## 4. Set up and verify
 
 Run these from the new directory:
-1. `./start setup` creates `.env.local` with fresh keys (`SECRET_KEY`, `APP_FIELD_ENCRYPTION_KEY`, `APP_FILE_ENCRYPTION_KEY`, `APP_VAULT_MASTER_KEY`) and the database. It then migrates the public schema, creates the public and first-workspace domains, and migrates every workspace.
+1. `./start setup` creates `.env.local` with fresh keys (`SECRET_KEY`, `APP_FIELD_ENCRYPTION_KEY`, `APP_FILE_ENCRYPTION_KEY`, `APP_VAULT_MASTER_KEY`, `APP_PII_INDEX_PEPPER`) and the database. It then migrates the public schema, creates the public and first-workspace domains, and migrates every workspace.
 2. If the user chose `path` or `both`, edit `.env.local` (and later production's
    environment, see `.env.prod.example`) as described in
    [docs/routing.md](https://github.com/tripaulx/tripaulx-builder-init/blob/main/docs/routing.md):
@@ -167,12 +167,13 @@ Tell the user, briefly:
 - **Central login** (on by default, `APP_CENTRAL_LOGIN_ENABLED`): one login at `/api/central/` on the public host lists every workspace where the person proved their e-mail and enters one through a single-use pass; from SDK 0.8 a passkey also signs in there. Front ends on another origin go in `APP_CENTRAL_ORIGINS`; browser front ends can turn on `APP_REFRESH_COOKIE` and `APP_CENTRAL_SESSION_COOKIE`. `APP_SUPPORT_EMAIL` opens an audited entry for platform staff.
 - **Partners:** `uv run python manage.py make_partner --schema <workspace>` lets a workspace create client workspaces at `/api/partner/` and give its members personal seats in them. `manage.py create_partner --name N --owner-email e --owner-name n` (or `api/platform/partners/`, platform staff) creates a new partner and invites its owner in one step.
 - **Vault:** `APP_VAULT_MASTER_KEY` wraps each workspace's data key (`tripaulx.vault`: `EncryptedTextField`, blind indexes, `rotate_workspace_key`). `./start setup` generated it; back it up, because losing it loses every vault-encrypted value.
+- **Personal data:** e-mails, names, tax ids, IPs and user agents are encrypted at rest (`tripaulx.vault.pii`) and found through blind indexes; `APP_PII_INDEX_PEPPER` indexes the public schema. Lookups on personal fields are exact only; `purge_personal_data` applies the retention (schedule it daily). See the SDK's `docs/privacy.md`.
 - **Conventions:** the generated `CLAUDE.md` holds the code standards; follow it when writing the business apps:
   - English code with pt-BR translations;
   - files of about 150 lines (300 at most);
   - business logic in `services/`;
   - new apps in `PROJECT_TENANT_APPS`.
-- **Deploy:** read `docs/deployment.md` (CapRover). Subdomain and `both` modes need the wildcard DNS record and certificate it describes; **path mode needs neither**, only `APP_HOST` pointing at the web app. Production needs `SECRET_KEY`, `APP_FIELD_ENCRYPTION_KEY` and `APP_VAULT_MASTER_KEY` (`prod.py` refuses to start without them), on both the web and the worker app.
+- **Deploy:** read `docs/deployment.md` (CapRover). Subdomain and `both` modes need the wildcard DNS record and certificate it describes; **path mode needs neither**, only `APP_HOST` pointing at the web app. Production needs `SECRET_KEY`, `APP_FIELD_ENCRYPTION_KEY`, `APP_VAULT_MASTER_KEY` and `APP_PII_INDEX_PEPPER` (`prod.py` refuses to start without them), on both the web and the worker app.
 - **Updates later:** use the `update-project` skill of this plugin.
 
 See [reference.md](reference.md) for the generated layout and the environment

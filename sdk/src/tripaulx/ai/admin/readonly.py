@@ -72,6 +72,7 @@ class AIEventAdmin(ReadOnlyAdmin):
         "cost_usd",
     )
     list_filter = ("origin", "status", "provider", "error_code", "step")
-    search_fields = ("reference", "execution_id", "agent_label", "user_label")
+    # ``user_label`` is encrypted personal data: not searched.
+    search_fields = ("reference", "execution_id", "agent_label")
     date_hierarchy = "created_at"
     ordering = ("-created_at",)

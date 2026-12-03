@@ -1,9 +1,10 @@
 """The central session: who proved an e-mail in this client, and for how long.
 
 The client keeps an opaque token and sends it in the ``X-Central-Session``
-header. Everything else stays on the server: the e-mail, the expiry and the
-workspaces unlocked with the password. "Sign out" deletes the row, so nobody
-using the same client later walks into a workspace without the password.
+header. Everything else stays on the server: the e-mail (its global blind
+index), the expiry and the workspaces unlocked with the password. "Sign out"
+deletes the row, so nobody using the same client later walks into a workspace
+without the password.
 
 With ``CENTRAL_SESSION_COOKIE`` on, the token is not in the body: it goes in
 an ``HttpOnly``, ``SameSite=Strict`` cookie limited to the central endpoints,
@@ -21,7 +22,7 @@ from django.utils import timezone
 from django.utils.translation import gettext as _
 
 from tripaulx.accounts.services import cookies
-from tripaulx.accounts.services.trusted_devices import client_ip
+from tripaulx.vault.pii.network import client_ip
 
 from ..conf import app_settings
 from ..models import CentralSession
@@ -30,12 +31,15 @@ from .errors import CentralUnauthorized
 HEADER = "X-Central-Session"
 
 
-def open_session(request: HttpRequest, email: str) -> tuple[CentralSession, str]:
-    """Start a session for a just-proven ``email``; return it and its token."""
+def open_session(request: HttpRequest, index: str) -> tuple[CentralSession, str]:
+    """Start a session for a just-proven e-mail; return it and its token.
+
+    ``index`` is the global blind index of the address (see :mod:`.emails`).
+    """
     CentralSession.purge_expired()
     return CentralSession.open(
         ttl=app_settings.CENTRAL_SESSION_SECONDS,
-        email=email,
+        email_index=index,
         issued_ip=client_ip(request),
         user_agent=request.META.get("HTTP_USER_AGENT", "")[:255],
     )

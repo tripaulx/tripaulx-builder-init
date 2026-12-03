@@ -10,14 +10,21 @@ from __future__ import annotations
 import logging
 from typing import Any
 
+from django.db import connection
 from django.tasks import TaskResultStatus
 from django.urls import reverse
 from rest_framework import status
 from rest_framework.response import Response
 
 from tripaulx.ai.providers.errors import make
+from tripaulx.ai.tasks.sealing import open_body
 
 logger = logging.getLogger("tripaulx.ai")
+
+
+def failed_class(result: Any) -> str:
+    """Return the exception class path of a FAILED task (``""`` if unknown)."""
+    return result.errors[-1].exception_class_path if result.errors else ""
 
 
 def failed_task_body(agent: Any, result: Any) -> dict[str, Any]:
@@ -27,7 +34,7 @@ def failed_task_body(agent: Any, result: Any) -> dict[str, Any]:
     deleted meanwhile, wrong schema). The answer is still the diagnosis, in
     the same shape, never a 500.
     """
-    detail = result.errors[-1].exception_class_path if result.errors else ""
+    detail = failed_class(result)
     return {
         "ok": False,
         "execution_id": None,
@@ -53,9 +60,15 @@ def failed_task_body(agent: Any, result: Any) -> dict[str, Any]:
 def respond(agent: Any, result: Any) -> Response:
     """200 with the result (done or failed), or 202 with the queue receipt."""
     if result.status == TaskResultStatus.SUCCESSFUL:
-        return Response(result.return_value)
+        return Response(open_body(result.return_value, connection.schema_name))
     if result.status == TaskResultStatus.FAILED:
-        logger.error("Run task of agent %s failed: %s", agent.slug, result.errors)
+        # Class path only: the traceback may echo the input or the answer.
+        logger.error(
+            "Run task %s of agent %s failed: %s",
+            result.id,
+            agent.slug,
+            failed_class(result),
+        )
         return Response(failed_task_body(agent, result))
     return Response(
         {

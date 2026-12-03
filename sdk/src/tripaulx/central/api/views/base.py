@@ -7,9 +7,9 @@ from django.http import Http404
 from django_tenants.utils import get_public_schema_name
 from rest_framework.permissions import AllowAny
 from rest_framework.request import Request
-from rest_framework.throttling import ScopedRateThrottle
 
 from tripaulx.accounts.api.views.base import AccountsAPIView
+from tripaulx.core.throttling import ScopedRateThrottle
 
 from ...conf import app_settings
 

@@ -51,7 +51,7 @@ Use o `.env.prod.example` como lista. Defina-as em *App Configs > Environment
 Variables* de cada app, nunca no repositório nem na imagem.
 
 - **Nos dois apps:** `SECRET_KEY`, `APP_FIELD_ENCRYPTION_KEY`, `APP_VAULT_MASTER_KEY`,
-  `APP_BASE_DOMAIN={{ base_domain }}`, `DB_*`
+  `APP_PII_INDEX_PEPPER` (`manage.py generate_pii_pepper`), `APP_BASE_DOMAIN={{ base_domain }}`, `DB_*`
   (`DB_HOST=srv-captain--{{ app }}-db`), `REDIS_URL`, `MAIL_*`,
   `DEFAULT_FROM_EMAIL`, `DJANGO_TASKS_BACKEND`, `ADMIN_URL_PREFIX`.
 - **Só no web:** `APP_ROLE=web`, `RUN_MIGRATIONS=1`, `GUNICORN_WORKERS`,
@@ -139,8 +139,13 @@ cp .env.deploy.example .env.deploy   # preencha os App Tokens
 - Cada App Token vem da aba *Deployment* do app ("Enable App Token").
 - O `./deploy` roda antes o `scripts/check.sh` (ruff + pytest); `SKIP_CHECKS=1`
   pula. `./deploy prod web` e `./deploy prod worker` publicam um app só.
-- O container web roda `migrate_schemas --shared`, `bootstrap_workspace` e
-  `migrate_schemas` a cada start; os três são idempotentes.
+- O container web roda `migrate_schemas --shared`, `bootstrap_workspace`,
+  `migrate_schemas` e `encrypt_personal_data --pending` a cada start; os quatro
+  são idempotentes. O último criptografa os dados pessoais que a versão
+  anterior gravou em claro enquanto esta migrava.
+- Os dados pessoais (e-mails, nomes, IPs) ficam criptografados. Guarde
+  `APP_VAULT_MASTER_KEY` e `APP_PII_INDEX_PEPPER` também fora do servidor (um
+  gerenciador de senhas): sem a chave mestra ninguém entra de novo.
 
 Confira:
 
@@ -173,16 +178,28 @@ um com `--schema public` para o admin da plataforma em
 - Ponha o *Instance Count* do web em 2 ou mais (exige Redis): uma instância
   segue atendendo enquanto a outra reinicia. Mantenha o worker em 1.
 - As migrations precisam ser compatíveis com o código ainda no ar: adicione
-  campos primeiro e remova num deploy seguinte.
+  campos primeiro e remova num deploy seguinte. Uma coluna nova que o código
+  antigo não grava precisa de default no banco (`db_default`).
+- O log de acesso do gunicorn (`entrypoint.sh`) deixa de fora o endereço do
+  cliente, o user agent, o referer e a query string: são dados pessoais ou
+  tokens, e esse log não passa pela máscara do Django. Mantenha o
+  `--access-logformat` se mudar o comando.
+- Os throttles identificam o cliente pelo endereço que o proxy da frente
+  acrescenta (`NUM_PROXIES=1` em `config/settings/base_parts/rest.py`, o nginx
+  do CapRover). Atrás de uma CDN também, suba para 2.
 
 ## 7. Tarefas diárias de manutenção
 
 O CapRover não tem agendador próprio. Rode estes comandos uma vez por dia pelo cron do host:
 - `ai_purge_content` apaga os prompts e respostas de IA guardados além da retenção configurada em cada workspace;
-- `flushexpiredtokens`, rodado em cada workspace, remove os refresh tokens expirados.
+- `flushexpiredtokens`, rodado em cada workspace, remove os refresh tokens expirados;
+- `purge_personal_data` apaga ou esvazia os dados pessoais além da retenção
+  (dispositivos confiáveis expirados, convites antigos, os IPs da trilha de
+  auditoria, execuções de IA terminadas na fila de tasks...).
 
 ```cron
 # /etc/cron.d/{{ project_slug }} no host do CapRover
 15 3 * * * root docker exec $(docker ps -q -f name=srv-captain--{{ project_slug }}-worker | head -1) python manage.py ai_purge_content
 30 3 * * * root docker exec $(docker ps -q -f name=srv-captain--{{ project_slug }}-worker | head -1) python manage.py all_tenants_command flushexpiredtokens
+45 3 * * * root docker exec $(docker ps -q -f name=srv-captain--{{ project_slug }}-worker | head -1) python manage.py purge_personal_data
 ```

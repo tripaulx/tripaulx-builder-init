@@ -27,6 +27,12 @@ TRIPAULX = {
     # Master key of the vault (a data key per workspace); prod.py requires it.
     "VAULT_MASTER_KEY": get_env("APP_VAULT_MASTER_KEY", ""),
     "VAULT_PREVIOUS_MASTER_KEYS": tuple(get_env_list("APP_VAULT_PREVIOUS_MASTER_KEYS")),
+    # Personal data (docs: privacy). Global pepper of the blind indexes of the
+    # public schema; prod.py requires it. Previous peppers during a rotation.
+    "PII_INDEX_PEPPER": get_env("APP_PII_INDEX_PEPPER", ""),
+    "PII_PREVIOUS_INDEX_PEPPERS": tuple(get_env_list("APP_PII_PREVIOUS_INDEX_PEPPERS")),
+    # Tax id checks, e.g. tripaulx.vault.pii.validators.br_cpf (comma-separated).
+    "PII_TAX_ID_VALIDATORS": tuple(get_env_list("APP_PII_TAX_ID_VALIDATORS")),
     "EMAIL_LOGO_URL": get_env("APP_EMAIL_LOGO_URL", ""),
     "SIGNUP_ENABLED": get_env_bool("APP_SIGNUP_ENABLED", default=True),
     # Central login (api/central/): off answers its endpoints with 404.

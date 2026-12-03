@@ -20,6 +20,8 @@ import logging
 import time
 from typing import Any
 
+from tripaulx.core.logs.exceptions import describe
+
 from . import errors
 from .common import detail_of, parse_json_object
 from .errors import AIError
@@ -109,7 +111,10 @@ class ProviderClient(ABC):
         try:
             return self.parse(raw, request, latency_ms=elapsed())
         except Exception as exc:  # noqa: BLE001 - a parsing bug is not a 500
-            logger.exception("Could not parse the %s response", self.name)
+            # A parsing error may quote the answer: class and frames only.
+            logger.error(
+                "Could not parse the %s response: %s", self.name, describe(exc)
+            )
             return AIResponse(
                 ok=False,
                 latency_ms=elapsed(),

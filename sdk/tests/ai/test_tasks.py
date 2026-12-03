@@ -9,6 +9,7 @@ from django.db import connection
 from django.tasks import TaskResultStatus
 
 from tripaulx.ai.tasks import run as run_tasks
+from tripaulx.ai.tasks.sealing import open_body, unseal
 
 from .helpers import OPENAI_SEND, AITestCase, configure_ai, new_agent, openai_response
 
@@ -42,17 +43,23 @@ class ImmediateTaskTests(AITestCase):
                 self.url, {"input": "doc", "context": "c"}, format="json"
             )
         args, kwargs = fake.enqueue.call_args
-        assert args == (str(self.agent.pk), "doc")
-        assert kwargs["schema"] == connection.schema_name
-        assert (kwargs["origin"], kwargs["context"]) == ("playground", "c")
+        schema = connection.schema_name
+        assert args[0] == str(self.agent.pk) and "doc" not in args[1]
+        assert "c" != kwargs["context"] and unseal(kwargs["context"], schema) == "c"
+        assert unseal(args[1], schema) == "doc" and kwargs["schema"] == schema
+        assert kwargs["origin"] == "playground"
         assert kwargs["user_id"] == self.member.pk
 
-    def test_task_returns_native_json(self):
-        with mock.patch.object(*OPENAI_SEND, return_value=openai_response()):
-            result = run_tasks.run_agent.call(
-                str(self.agent.pk), "doc", schema=connection.schema_name, origin="api"
+    def test_task_returns_native_json_sealed(self):
+        schema = connection.schema_name
+        with mock.patch.object(*OPENAI_SEND, return_value=openai_response("secret")):
+            sealed = run_tasks.run_agent.call(
+                str(self.agent.pk), "doc", schema=schema, origin="api"
             )
-        assert result["ok"] and isinstance(result["execution_id"], str)
+        assert set(sealed) == {"sealed"} and "secret" not in sealed["sealed"]
+        result = open_body(sealed, schema)
+        assert result["ok"] and result["text"] == "secret"
+        assert isinstance(result["execution_id"], str)
         assert isinstance(result["cost_usd"], float)
 
     def test_crashed_task_is_ok_false_not_500(self):
@@ -87,7 +94,8 @@ class ImmediateTaskTests(AITestCase):
             )
         kwargs = fake.enqueue.call_args.kwargs
         assert kwargs["store_content"] is False
-        assert (kwargs["reference"], kwargs["overlay"]) == ("invoice:1", "rules")
+        assert kwargs["reference"] == "invoice:1"
+        assert unseal(kwargs["overlay"], "s") == "rules" != kwargs["overlay"]
 
 
 class QueuedTaskTests(AITestCase):

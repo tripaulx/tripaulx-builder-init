@@ -69,7 +69,7 @@ def password_login(
     request: HttpRequest, email: str, password: str, device_token: str = ""
 ) -> LoginOutcome:
     """First step: check the password, then trusted device or second factor."""
-    candidate = get_user_model().objects.filter(email__iexact=email).first()
+    candidate = get_user_model().objects.by_email(email).first()
     username = candidate.email if candidate is not None else email
     user = authenticate(request, username=username, password=password)
     if user is None:
@@ -132,7 +132,7 @@ def resend_code(ticket: str) -> None:
 def passkey_begin(request: HttpRequest, email: str = "") -> tuple[str, dict]:
     """Start a passkey login; without an e-mail any passkey may answer."""
     model = get_user_model()
-    user = model.objects.filter(email__iexact=email).first() if email else None
+    user = model.objects.by_email(email).first()
     return passkeys.authentication_options(user, request=request)
 
 

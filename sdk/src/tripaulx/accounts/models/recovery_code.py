@@ -1,4 +1,7 @@
-"""Single-use recovery codes: the way in when the second factor is lost."""
+"""Single-use recovery codes: the way in when the second factor is lost.
+
+The label typed by staff is encrypted with the key of the workspace.
+"""
 
 from __future__ import annotations
 
@@ -7,6 +10,7 @@ from django.db import models
 from django.utils.translation import gettext_lazy as _
 
 from tripaulx.core.models import BaseModel
+from tripaulx.vault.pii.fields import PersonalTextField
 
 
 class RecoveryCode(BaseModel):
@@ -26,7 +30,7 @@ class RecoveryCode(BaseModel):
     # First characters in clear text: they tell which code of the printed list
     # was used without making it guessable.
     prefix = models.CharField(_("prefix"), max_length=8, blank=True)
-    label = models.CharField(_("label"), max_length=120, blank=True)
+    label = PersonalTextField(_("label"), max_length=120, blank=True)
     used_at = models.DateTimeField(_("used at"), null=True, blank=True)
 
     class Meta:

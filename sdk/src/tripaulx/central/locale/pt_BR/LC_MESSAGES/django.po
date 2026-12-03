@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-02 16:02-0600\n"
+"POT-Creation-Date: 2026-12-02 18:52-0600\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: Portuguese (Brazil)\n"
@@ -30,172 +30,184 @@ msgstr "Workspace não encontrado."
 msgid "Central login"
 msgstr "Login central"
 
-#: models/central_code.py:22 models/central_device.py:25
-#: models/central_session.py:30 models/email_proof.py:30
-#: models/entry_pass.py:60
+#: models/central_code.py:26 models/central_device.py:30
+#: models/central_session.py:33 models/email_proof.py:31
+#: models/entry_pass.py:68
 msgid "e-mail"
 msgstr "e-mail"
 
-#: models/central_code.py:24
+#: models/central_code.py:30 models/central_device.py:34
+#: models/central_session.py:37 models/email_proof.py:35
+#: models/entry_pass.py:72
+msgid "No longer written: only the index is kept."
+msgstr "Não é mais gravado: só o índice é mantido."
+
+#: models/central_code.py:33 models/central_device.py:37
+#: models/central_session.py:40 models/email_proof.py:38
+#: models/entry_pass.py:75
+msgid "e-mail index"
+msgstr "índice do e-mail"
+
+#: models/central_code.py:41
 msgid "e-mail sent"
 msgstr "e-mail enviado"
 
-#: models/central_code.py:25
+#: models/central_code.py:42
 msgid "wrong attempts"
 msgstr "tentativas erradas"
 
-#: models/central_code.py:27 models/central_device.py:28
-#: models/central_session.py:34 models/entry_pass.py:80
+#: models/central_code.py:44 models/central_device.py:48
+#: models/central_session.py:52 models/entry_pass.py:101
 msgid "created at"
 msgstr "criado em"
 
-#: models/central_code.py:29 models/central_device.py:29
-#: models/central_session.py:35 models/entry_pass.py:81
+#: models/central_code.py:46 models/central_device.py:49
+#: models/central_session.py:53 models/entry_pass.py:102
 msgid "expires at"
 msgstr "expira em"
 
-#: models/central_code.py:30 models/entry_pass.py:82
+#: models/central_code.py:47 models/entry_pass.py:103
 msgid "consumed at"
 msgstr "usado em"
 
-#: models/central_code.py:33
+#: models/central_code.py:50
 msgid "central login code"
 msgstr "código do login central"
 
-#: models/central_code.py:34
+#: models/central_code.py:51
 msgid "central login codes"
 msgstr "códigos do login central"
 
-#: models/central_device.py:26 models/central_session.py:32
-#: models/entry_pass.py:79
+#: models/central_device.py:44 models/central_session.py:48
+#: models/entry_pass.py:100
 msgid "issued from"
 msgstr "emitido de"
 
-#: models/central_device.py:27 models/central_session.py:33
+#: models/central_device.py:46 models/central_session.py:50
 msgid "user agent"
 msgstr "navegador"
 
-#: models/central_device.py:30
+#: models/central_device.py:50
 msgid "last used at"
 msgstr "último uso em"
 
-#: models/central_device.py:33
+#: models/central_device.py:53
 msgid "trusted browser"
 msgstr "navegador confiável"
 
-#: models/central_device.py:34
+#: models/central_device.py:54
 msgid "trusted browsers"
 msgstr "navegadores confiáveis"
 
-#: models/central_session.py:31
+#: models/central_session.py:47
 msgid "unlocked workspaces"
 msgstr "workspaces destravados"
 
-#: models/central_session.py:38
+#: models/central_session.py:56
 msgid "central session"
 msgstr "sessão central"
 
-#: models/central_session.py:39
+#: models/central_session.py:57
 msgid "central sessions"
 msgstr "sessões centrais"
 
-#: models/email_proof.py:23
+#: models/email_proof.py:24
 msgid "workspace schema"
 msgstr "schema do workspace"
 
-#: models/email_proof.py:25 models/entry_pass.py:58
+#: models/email_proof.py:26 models/entry_pass.py:65
 msgid "user id"
 msgstr "id do usuário"
 
-#: models/email_proof.py:27
+#: models/email_proof.py:28
 msgid "Primary key of the user inside that workspace schema."
 msgstr "Chave primária do usuário dentro do schema daquele workspace."
 
-#: models/email_proof.py:33
-msgid "The proven address, normalized."
-msgstr "O endereço comprovado, normalizado."
+#: models/email_proof.py:44
+msgid "Global blind index of the proven address."
+msgstr "Índice cego global do endereço comprovado."
 
-#: models/email_proof.py:35
+#: models/email_proof.py:46
 msgid "proven by"
 msgstr "comprovado por"
 
-#: models/email_proof.py:36
+#: models/email_proof.py:47
 msgid "verified at"
 msgstr "comprovado em"
 
-#: models/email_proof.py:39
+#: models/email_proof.py:50
 msgid "e-mail proof"
 msgstr "prova de e-mail"
 
-#: models/email_proof.py:40
+#: models/email_proof.py:51
 msgid "e-mail proofs"
 msgstr "provas de e-mail"
 
-#: models/entry_pass.py:46
+#: models/entry_pass.py:53
 msgid "The person's own account"
 msgstr "A conta da própria pessoa"
 
-#: models/entry_pass.py:47
+#: models/entry_pass.py:54
 msgid "Platform staff, in the support account"
 msgstr "Equipe da plataforma, na conta de suporte"
 
-#: models/entry_pass.py:52
+#: models/entry_pass.py:59
 msgid "Password"
 msgstr "Senha"
 
-#: models/entry_pass.py:53
+#: models/entry_pass.py:60
 msgid "Passkey"
 msgstr "Passkey"
 
-#: models/entry_pass.py:56
+#: models/entry_pass.py:63
 msgid "target schema"
 msgstr "schema de destino"
 
-#: models/entry_pass.py:58
+#: models/entry_pass.py:65
 msgid "Primary key in the target schema."
 msgstr "Chave primária no schema de destino."
 
-#: models/entry_pass.py:62
+#: models/entry_pass.py:78
 msgid "kind"
 msgstr "tipo"
 
-#: models/entry_pass.py:65
+#: models/entry_pass.py:81
 msgid "requested by"
 msgstr "pedido por"
 
-#: models/entry_pass.py:68
+#: models/entry_pass.py:86
 msgid "Staff member who asked for a staff pass."
 msgstr "Pessoa da equipe que pediu o passe."
 
-#: models/entry_pass.py:71
+#: models/entry_pass.py:92
 msgid "method"
 msgstr "método"
 
-#: models/entry_pass.py:74
+#: models/entry_pass.py:95
 msgid "credential ID"
 msgstr "ID da credencial"
 
-#: models/entry_pass.py:77
+#: models/entry_pass.py:98
 msgid "Passkey that unlocked the workspace."
 msgstr "Passkey que destravou o workspace."
 
-#: models/entry_pass.py:85
+#: models/entry_pass.py:106
 msgid "entry pass"
 msgstr "passe de entrada"
 
-#: models/entry_pass.py:86
+#: models/entry_pass.py:107
 msgid "entry passes"
 msgstr "passes de entrada"
 
-#: services/challenge.py:82 services/flow.py:50
+#: services/challenge.py:85 services/flow.py:50
 msgid "Too many codes requested. Try again later."
 msgstr "Muitos códigos pedidos. Tente de novo mais tarde."
 
-#: services/challenge.py:104
+#: services/challenge.py:107
 msgid "Invalid or expired code."
 msgstr "Código inválido ou expirado."
 
-#: services/challenge.py:125
+#: services/challenge.py:129
 msgid "Too many attempts. Request a new code."
 msgstr "Muitas tentativas. Peça um código novo."
 
@@ -203,23 +215,23 @@ msgstr "Muitas tentativas. Peça um código novo."
 msgid "Could not complete the sign-in. Sign in again."
 msgstr "Não foi possível concluir a entrada. Entre de novo."
 
-#: services/flow.py:84
+#: services/flow.py:87
 msgid "Too many attempts. Wait a few minutes and try again."
 msgstr "Muitas tentativas. Aguarde alguns minutos e tente de novo."
 
-#: services/flow.py:98
+#: services/flow.py:101
 msgid "Incorrect password."
 msgstr "Senha incorreta."
 
-#: services/flow.py:123
+#: services/flow.py:126
 msgid "The passkey could not be verified."
 msgstr "Não foi possível confirmar a passkey."
 
-#: services/flow.py:136
+#: services/flow.py:139
 msgid "Type the password of this workspace."
 msgstr "Digite a senha deste workspace."
 
-#: services/mailer.py:25 templates/tripaulx/mail/central_code.html:2
+#: services/mailer.py:26 templates/tripaulx/mail/central_code.html:2
 #: templates/tripaulx/mail/central_code.html:3
 msgid "Your access code"
 msgstr "Seu código de acesso"
@@ -228,11 +240,11 @@ msgstr "Seu código de acesso"
 msgid "This workspace cannot be unlocked with a passkey here."
 msgstr "Este workspace não pode ser destravado com passkey aqui."
 
-#: services/sessions.py:89
+#: services/sessions.py:93
 msgid "Your session expired. Sign in again."
 msgstr "Sua sessão expirou. Entre de novo."
 
-#: services/support.py:123
+#: services/support.py:121
 msgid "This workspace has no active support account."
 msgstr "Este workspace não tem conta de suporte ativa."
 

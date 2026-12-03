@@ -3,6 +3,7 @@
 The platform operator decides which workspace is a partner here. Clients and
 seats are shown read-only: they are created and revoked by the partner itself,
 through its API, so every change goes through the rules and the audit trail.
+E-mails are encrypted: shown in clear, searched by the exact address.
 """
 
 from __future__ import annotations
@@ -13,6 +14,7 @@ from django.contrib import admin
 from django.http import HttpRequest
 
 from tripaulx.core.admin_scope import PublicSchemaAdmin
+from tripaulx.vault.pii.admin import PersonalDataAdminMixin
 
 from ..models import Partner, PartnerClient, PartnerSeat
 
@@ -28,7 +30,7 @@ class PartnerAdmin(PublicSchemaAdmin, admin.ModelAdmin):
     readonly_fields = ("created_at",)
 
 
-class _ReadOnlyAdmin(PublicSchemaAdmin, admin.ModelAdmin):
+class _ReadOnlyAdmin(PersonalDataAdminMixin, PublicSchemaAdmin, admin.ModelAdmin):
     """Rows that only the partner's own flows may write."""
 
     def has_add_permission(self, request: HttpRequest, *args: Any) -> bool:
@@ -51,6 +53,8 @@ class PartnerClientAdmin(_ReadOnlyAdmin):
     list_display = ("workspace", "partner", "created_by_email", "created_at")
     list_filter = ("partner",)
     search_fields = ("workspace__name", "workspace__schema_name")
+    pii_search = {"created_by_email": "email"}
+    exclude = ("created_by_email_index",)
 
 
 @admin.register(PartnerSeat)
@@ -59,4 +63,5 @@ class PartnerSeatAdmin(_ReadOnlyAdmin):
 
     list_display = ("email", "client", "role", "created_at", "revoked_at")
     list_filter = ("client__partner", "role")
-    search_fields = ("email",)
+    pii_search = {"email": "email"}
+    exclude = ("email_index",)

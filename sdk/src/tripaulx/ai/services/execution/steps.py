@@ -9,6 +9,7 @@ from typing import Any
 from tripaulx.ai.conf import app_settings
 from tripaulx.ai.providers import AIError, AIRequest, ProviderClient
 from tripaulx.ai.providers.errors import make
+from tripaulx.core.logs.exceptions import describe
 
 from .. import events, prompt
 from . import params as resolution
@@ -142,12 +143,20 @@ def run_member(
             sources=response.sources,
         )
     except Exception as exc:  # noqa: BLE001 - the runtime never breaks a request
-        logger.exception("Unexpected failure running agent %s", target.slug)
+        # The message may echo the input or the answer: it goes encrypted
+        # into the event (error detail), the log keeps class and frames only.
+        logger.error(
+            "Unexpected failure running agent %s: %s", target.slug, describe(exc)
+        )
         error = make("unexpected_error", detail=str(exc)[:2000])
         try:
             return _failed(target, step, position, error, ctx, run)
-        except Exception:  # noqa: BLE001 - not even recording may break it
-            logger.exception("Could not record the failure of agent %s", target.slug)
+        except Exception as failure:  # noqa: BLE001 - not even recording may break it
+            logger.error(
+                "Could not record the failure of agent %s: %s",
+                target.slug,
+                describe(failure),
+            )
             return StepResult(
                 position=position, step=step, agent=target, ok=False, error=error
             )

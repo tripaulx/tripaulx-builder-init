@@ -186,7 +186,9 @@ All in `TRIPAULX`, with the defaults in `tripaulx/central/conf.py`:
 `CENTRAL_STARTS_PER_IP_PER_HOUR`, `CENTRAL_UNKNOWN_SENDS_PER_HOUR`,
 `CENTRAL_SESSION_SECONDS`, `CENTRAL_PASSWORD_MAX_FAILURES`,
 `CENTRAL_PASSWORD_WINDOW_SECONDS`, `CENTRAL_PASS_TTL_SECONDS`,
-`CENTRAL_ENTER_PATH`, `CENTRAL_ORIGINS` and `CENTRAL_MAX_WORKSPACES`. The
+`CENTRAL_ENTER_PATH`, `CENTRAL_ORIGINS`, `CENTRAL_MAX_WORKSPACES` and
+`CENTRAL_RETENTION_DAYS` (days an expired session or trusted browser is kept
+before it is deleted; 0, the default, deletes it at expiry). The
 passkey step also reads `WEBAUTHN_RP_ID`, `WEBAUTHN_ORIGINS` and
 `WEBAUTHN_CHALLENGE_TTL` of `tripaulx.accounts`.
 
@@ -252,6 +254,26 @@ Proofs, sessions, trusted browsers and passes are listed in the Django admin
 of the **public schema only**, read-only. Deleting a row revokes it. They never
 show up in the admin of a workspace, since the tables hold every workspace's
 rows.
+
+## Personal data
+
+These tables never store the address: only its **global blind index**
+(`email_index`, under `APP_PII_INDEX_PEPPER`), which is all the limits, the
+code HMAC and the directory need. The account's e-mail is decrypted inside its
+own workspace and compared with that index. IPs, user agents and the staff
+actor of a pass are encrypted with the platform key. The admin finds a row by
+the exact address.
+
+- After the global pepper changes, run `reindex_personal_data --global` right
+  after the deploy: proofs are matched by the current index only, and the
+  command rebuilds them from the account they point at.
+- `purge_personal_data` deletes expired codes, passes, sessions and trusted
+  browsers (`CENTRAL_RETENTION_DAYS`).
+- The service functions take the index, not the address:
+  `directory.proven_workspaces(index)`, `sessions.open_session(request, index)`,
+  `devices.trust(request, index)` (`central.services.emails.email_index`).
+
+See [privacy](privacy.md).
 
 ## Platform staff entering a workspace
 

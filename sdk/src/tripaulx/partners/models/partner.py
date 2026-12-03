@@ -3,6 +3,7 @@
 Both rows point at workspaces and live in the public schema. They are plain
 models, not ``BaseModel``: a partner is switched off with ``is_active``, and a
 client row is never soft-deleted behind the back of the workspace it names.
+Who created a client is kept encrypted (platform key) with a global index.
 """
 
 from __future__ import annotations
@@ -10,6 +11,8 @@ from __future__ import annotations
 from django.db import models
 from django.utils import timezone
 from django.utils.translation import gettext_lazy as _
+
+from tripaulx.vault.pii.fields import BlindIndexField, PersonalTextField
 
 
 class Partner(models.Model):
@@ -48,7 +51,16 @@ class PartnerClient(models.Model):
         related_name="operated_by",
         verbose_name=_("workspace"),
     )
-    created_by_email = models.CharField(_("created by"), max_length=254, blank=True)
+    created_by_email = PersonalTextField(
+        _("created by"),
+        max_length=254,
+        blank=True,
+        scope="platform",
+        index="created_by_email_index",
+    )
+    created_by_email_index = BlindIndexField(
+        source="created_by_email", purpose="email", scope="platform"
+    )
     created_at = models.DateTimeField(_("created at"), default=timezone.now)
 
     class Meta:

@@ -8,13 +8,13 @@ from django.shortcuts import get_object_or_404
 from drf_spectacular.utils import extend_schema
 from rest_framework.request import Request
 from rest_framework.response import Response
-from rest_framework.throttling import ScopedRateThrottle
 from rest_framework.views import APIView
 
 from tripaulx.accounts.api.permissions import IsWorkspaceAdmin
 from tripaulx.backlog.models import NoticeEmail
 from tripaulx.backlog.services import notice_emails
 from tripaulx.backlog.services.errors import NoticeEmailError
+from tripaulx.core.throttling import ScopedRateThrottle
 
 from ..serializers import (
     AddNoticeEmailSerializer,

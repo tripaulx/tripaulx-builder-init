@@ -8,10 +8,11 @@ from rest_framework import status
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.request import Request
 from rest_framework.response import Response
-from rest_framework.throttling import ScopedRateThrottle
 from rest_framework_simplejwt.exceptions import InvalidToken, TokenError
 from rest_framework_simplejwt.serializers import TokenRefreshSerializer
 from rest_framework_simplejwt.views import TokenRefreshView as BaseRefreshView
+
+from tripaulx.core.throttling import ScopedRateThrottle
 
 from ...services import cookies
 from ...services.tokens import TenantRefreshToken

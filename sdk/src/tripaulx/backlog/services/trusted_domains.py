@@ -10,6 +10,8 @@ from __future__ import annotations
 from django.db import transaction
 from django.utils.translation import gettext as _
 
+from tripaulx.vault.pii.index import candidates
+
 from ..conf import app_settings
 from ..models import SINGLETON_PK, BacklogSettings, NoticeEmail
 from .errors import DomainError
@@ -48,4 +50,6 @@ def remove(domain: str) -> None:
             item for item in (settings.trusted_domains or []) if item != domain
         ]
         settings.save()
-        NoticeEmail.objects.filter(email__iendswith=f"@{domain}").delete()
+        NoticeEmail.objects.filter(
+            email_domain_index__in=candidates(domain, "email_domain")
+        ).delete()

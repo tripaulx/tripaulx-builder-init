@@ -13,7 +13,6 @@ from typing import Any
 from django.contrib.auth import get_user_model
 from django.core.exceptions import ValidationError
 from django.db import transaction
-from django.db.models import QuerySet
 from django.utils.translation import gettext as _
 
 from ..models import Role
@@ -22,15 +21,20 @@ from . import passwords
 from .errors import MembershipError, MembershipForbidden, NotFound
 
 
-def members() -> QuerySet:
-    """Every user of the workspace (active or not), ordered by e-mail."""
-    return get_user_model().objects.order_by("email")
+def members() -> list[Any]:
+    """Every user of the workspace (active or not), ordered by e-mail.
+
+    E-mails are encrypted, so the database cannot order them: the list is
+    sorted in memory (case-insensitive), which is fast for any workspace.
+    """
+    users = get_user_model().objects.all()
+    return sorted(users, key=lambda user: (user.email.casefold(), user.pk))
 
 
 def get_member(pk: Any) -> Any:
     """Return the member ``pk`` or raise :class:`NotFound`."""
     try:
-        member = members().filter(pk=pk).first()
+        member = get_user_model().objects.filter(pk=pk).first()
     except (ValueError, ValidationError):
         member = None
     if member is None:

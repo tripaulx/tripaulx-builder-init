@@ -20,6 +20,7 @@ from django.db.models.functions import Lower
 from django.utils.translation import gettext_lazy as _
 
 from tripaulx.core.models import BaseModel
+from tripaulx.vault.pii.fields import PersonalTextField
 
 from .choices import Effort
 from .slug import unique_slug
@@ -125,7 +126,7 @@ class SkillVersion(models.Model):
         on_delete=models.SET_NULL,
         related_name="+",
     )
-    published_by_label = models.CharField(
+    published_by_label = PersonalTextField(
         _("published by (name)"), max_length=254, blank=True, default=""
     )
 

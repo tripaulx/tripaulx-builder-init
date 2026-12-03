@@ -23,5 +23,8 @@ app_settings = AppSettings(
         # How many trusted domains and outside addresses a workspace may keep.
         "BACKLOG_MAX_TRUSTED_DOMAINS": 20,
         "BACKLOG_MAX_NOTICE_EMAILS": 50,
+        # Days an outside address that was never confirmed is kept before
+        # ``purge_personal_data`` deletes it.
+        "BACKLOG_PENDING_NOTICE_RETENTION_DAYS": 30,
     }
 )

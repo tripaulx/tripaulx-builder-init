@@ -52,15 +52,32 @@ ensure_vault_key() {
   mv .env.local.tmp .env.local
 }
 
+# Fill an empty APP_PII_INDEX_PEPPER in .env.local (personal data indexes).
+# An older .env.local without the line gets it appended.
+ensure_pii_pepper() {
+  grep -qE '^APP_PII_INDEX_PEPPER=.+' .env.local && return 0
+  log "generating APP_PII_INDEX_PEPPER in .env.local (back it up)"
+  local pepper
+  pepper="$(uv run python -c 'import base64, os; print(base64.urlsafe_b64encode(os.urandom(32)).decode())')"
+  if grep -qE '^APP_PII_INDEX_PEPPER=$' .env.local; then
+    sed "s|^APP_PII_INDEX_PEPPER=$|APP_PII_INDEX_PEPPER=$pepper|" .env.local > .env.local.tmp
+    mv .env.local.tmp .env.local
+  else
+    echo "APP_PII_INDEX_PEPPER=$pepper" >> .env.local
+  fi
+}
+
 setup() {
   uv sync --quiet
   ensure_env_file
   ensure_file_key
   ensure_vault_key
+  ensure_pii_pepper
   ./pg ensure
   uv run python manage.py migrate_schemas --shared
   uv run python manage.py bootstrap_workspace
   uv run python manage.py migrate_schemas
+  uv run python manage.py encrypt_personal_data --pending
   onboard_owner
 }
 

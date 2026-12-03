@@ -14,7 +14,6 @@ from drf_spectacular.utils import extend_schema
 from rest_framework import status
 from rest_framework.request import Request
 from rest_framework.response import Response
-from rest_framework.throttling import ScopedRateThrottle
 from rest_framework.views import APIView
 
 from tripaulx.accounts.api.permissions import IsWorkspaceAdmin
@@ -22,6 +21,7 @@ from tripaulx.ai import providers
 from tripaulx.ai.catalog import services as catalog
 from tripaulx.ai.models import AISettings
 from tripaulx.ai.services import dashboard, probe
+from tripaulx.core.throttling import ScopedRateThrottle
 
 from ..permissions import IsAdminOrReadOnly
 from ..serializers import (

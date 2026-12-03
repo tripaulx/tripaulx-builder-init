@@ -20,6 +20,8 @@ class BacklogItemSerializer(serializers.ModelSerializer):
     kind_label = serializers.CharField(source="get_kind_display", read_only=True)
     status_label = serializers.CharField(source="get_status_display", read_only=True)
     has_screenshot = serializers.BooleanField(read_only=True)
+    # Encrypted text columns: declared so the API keeps its types.
+    context = serializers.JSONField(read_only=True)
 
     class Meta:
         model = BacklogItem

@@ -4,7 +4,6 @@ from __future__ import annotations
 
 from typing import Any
 
-from django.db.models import QuerySet
 from drf_spectacular.utils import extend_schema
 from rest_framework import status
 from rest_framework.request import Request
@@ -22,8 +21,8 @@ class MemberListView(AccountsListAPIView):
     permission_classes = [IsWorkspaceAdmin]
     serializer_class = MemberSerializer
 
-    def get_queryset(self) -> QuerySet:
-        """All users of this schema."""
+    def get_queryset(self) -> list[Any]:
+        """All users of this schema, ordered by e-mail (paginated in memory)."""
         return members.members()
 
 

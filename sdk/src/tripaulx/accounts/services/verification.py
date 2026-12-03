@@ -23,7 +23,7 @@ def verify_email(email: str, code: str) -> Any:
 
     An unknown e-mail gets the same error as a wrong code.
     """
-    user = get_user_model().objects.filter(email__iexact=email, is_active=True).first()
+    user = get_user_model().objects.by_email(email).filter(is_active=True).first()
     if user is None:
         raise CodeError(_("Invalid code."))
     email_codes.verify_code(user, EmailCodePurpose.EMAIL_VERIFY, code)
@@ -37,7 +37,8 @@ def resend_verification(email: str) -> None:
     """Send a new code to a pending (unverified) account; always silent."""
     user = (
         get_user_model()
-        .objects.filter(email__iexact=email, is_active=True, email_verified=False)
+        .objects.by_email(email)
+        .filter(is_active=True, email_verified=False)
         .first()
     )
     if user is not None and email_codes.can_resend(user, EmailCodePurpose.EMAIL_VERIFY):

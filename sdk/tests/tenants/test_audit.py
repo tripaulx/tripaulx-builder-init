@@ -21,7 +21,7 @@ def test_creating_a_workspace_is_recorded(public_schema):
 
 
 def test_event_keeps_who_did_it_and_from_where(public_schema):
-    request = RequestFactory().get("/", HTTP_X_FORWARDED_FOR="203.0.113.7, 10.0.0.1")
+    request = RequestFactory().get("/", HTTP_X_FORWARDED_FOR="10.0.0.9, 203.0.113.7")
     audit.record(
         "partner.seat_granted",
         schema="acme_co",

@@ -9,13 +9,13 @@ from __future__ import annotations
 from drf_spectacular.utils import extend_schema
 from rest_framework.request import Request
 from rest_framework.response import Response
-from rest_framework.throttling import ScopedRateThrottle
 from rest_framework.views import APIView
 
 from tripaulx.accounts.api.permissions import IsWorkspaceAdmin
 from tripaulx.backlog.models import BacklogSettings
 from tripaulx.backlog.services import reauth, trusted_domains
 from tripaulx.backlog.services.errors import DomainError, IdentityNotConfirmed
+from tripaulx.core.throttling import ScopedRateThrottle
 
 from ..serializers import (
     AddDomainSerializer,

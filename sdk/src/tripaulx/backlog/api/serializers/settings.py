@@ -20,6 +20,7 @@ class UserSummarySerializer(serializers.ModelSerializer):
     """A user as the people pickers of the settings show it."""
 
     name = serializers.SerializerMethodField()
+    email = serializers.EmailField(read_only=True)
     is_admin = serializers.SerializerMethodField()
 
     class Meta:

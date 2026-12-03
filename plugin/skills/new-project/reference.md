@@ -27,6 +27,8 @@
 | `APP_HOST` / `APP_WORKSPACE_PATH_PREFIX` | Hostname of path-routed workspaces (empty: `APP_BASE_DOMAIN`) / the path segment (`w`). |
 | `APP_FIELD_ENCRYPTION_KEY` | Fernet key for encrypted fields (API keys, TOTP secrets). Required in production. |
 | `APP_VAULT_MASTER_KEY` | Master key that wraps the key of each workspace (`tripaulx.vault`). Required in production since 0.7; back it up. `APP_VAULT_PREVIOUS_MASTER_KEYS` holds former ones during a change. |
+| `APP_PII_INDEX_PEPPER` | Global pepper of the blind indexes of personal data in the public schema (central login, seats, audit). Required in production; back it up. `APP_PII_PREVIOUS_INDEX_PEPPERS` holds former ones during a rotation (`reindex_personal_data --global`). See the SDK's `docs/privacy.md`. |
+| `APP_PII_TAX_ID_VALIDATORS` | Extra checks of the user's tax id, comma-separated (e.g. `tripaulx.vault.pii.validators.br_cpf`). |
 | `APP_FILE_ENCRYPTION_KEY` | Master key for file encryption. Back it up: losing it loses every encrypted file. |
 | `APP_SIGNUP_ENABLED` | Public sign-up that creates workspaces (on by default). |
 | `APP_CENTRAL_LOGIN_ENABLED` / `APP_CENTRAL_ORIGINS` | Central login and workspace switch (on by default) / front-end origins allowed to redeem an entry pass. |

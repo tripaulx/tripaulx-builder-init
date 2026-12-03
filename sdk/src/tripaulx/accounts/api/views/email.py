@@ -6,7 +6,8 @@ from django.utils.translation import gettext as _
 from rest_framework.permissions import AllowAny
 from rest_framework.request import Request
 from rest_framework.response import Response
-from rest_framework.throttling import ScopedRateThrottle
+
+from tripaulx.core.throttling import ScopedRateThrottle
 
 from ...services import login, verification
 from ..serializers import EmailCodeSerializer, EmailSerializer

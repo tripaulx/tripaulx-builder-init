@@ -24,7 +24,8 @@ class BacklogItemAdmin(WorkspaceSchemaAdmin, admin.ModelAdmin):
         "deleted_at",
     )
     list_filter = ("kind", "status")
-    search_fields = ("description", "created_by_label", "page_url")
+    # The text fields are encrypted: a request is found by its number.
+    search_fields = ("=number",)
     readonly_fields = (
         "id",
         "number",

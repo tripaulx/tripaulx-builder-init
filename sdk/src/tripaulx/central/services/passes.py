@@ -31,12 +31,12 @@ from django.http import HttpRequest
 from django_tenants.utils import get_public_schema_name
 
 from tripaulx.accounts.services import passkeys
-from tripaulx.accounts.services.trusted_devices import client_ip
+from tripaulx.vault.pii.network import client_ip
 
 from ..conf import app_settings
 from ..models import EntryPass
 from . import proofs, support
-from .emails import normalize_email
+from .emails import email_index, matches, normalize_email
 from .errors import PassRefused
 
 logger = logging.getLogger(__name__)
@@ -60,7 +60,7 @@ def issue(
         ttl=app_settings.CENTRAL_PASS_TTL_SECONDS,
         target_schema=schema,
         user_id=str(user.pk),
-        email=normalize_email(user.email),
+        email_index=email_index(user.email),
         method=method,
         credential_id=credential_id,
         issued_ip=client_ip(request),
@@ -111,7 +111,7 @@ def _member_account(entry: EntryPass, here: str) -> Any:
     user = get_user_model().objects.filter(pk=entry.user_id).first()
     if user is None or not user.is_active:
         raise PassRefused("account_missing_or_inactive")
-    if normalize_email(user.email) != entry.email:
+    if not matches(entry.email_index, user.email):
         raise PassRefused("email_mismatch")
     if not proofs.is_proven(user, here):
         raise PassRefused("email_not_proven")

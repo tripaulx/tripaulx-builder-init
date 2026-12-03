@@ -32,10 +32,13 @@ def base_url(request: Request) -> str:
 
 def settings_response(request: Request) -> Response:
     """Return the whole settings screen, as every ``settings/`` route does."""
-    users = (
-        get_user_model()
-        .objects.filter(is_active=True)
-        .order_by("first_name", "last_name", "email")
+    users = sorted(
+        get_user_model().objects.filter(is_active=True),
+        key=lambda user: (
+            user.first_name.casefold(),
+            user.last_name.casefold(),
+            user.email.casefold(),
+        ),
     )
     data = dict(BacklogSettingsSerializer(BacklogSettings.load()).data)
     data["users"] = UserSummarySerializer(users, many=True).data

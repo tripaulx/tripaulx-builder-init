@@ -41,9 +41,15 @@ Company.objects.filter(tax_id_index=blind_index("12345678000190"))
 
 - O campo cifra ao salvar e decifra ao ler, com a chave do schema em que a
   conexão está. Use-o em apps instalados nos schemas dos workspaces; o schema
-  público não tem chave de workspace e recusa.
+  público não tem chave de workspace e recusa. Para dados pessoais use os
+  campos de `tripaulx.vault.pii`: eles funcionam também no schema público
+  (chave da plataforma) e comparam as buscas pelo índice
+  ([privacidade](privacy.md)).
 - O valor gravado é `tv1.<versão>.<base64>`: AES-256-GCM com o schema do
   workspace como dado associado. Ele só decifra no workspace que o gravou.
+  Com `context=` (`encrypt(value, context="tabela|coluna")`) o valor é `tv2` e
+  o contexto entra no dado associado: ele só decifra com o mesmo contexto. Os
+  campos pessoais prendem cada valor à sua tabela e coluna.
 - Não dá para filtrar por uma coluna cifrada. Mantenha ao lado um índice cego:
   um HMAC-SHA256 do valor **normalizado** com a pimenta do workspace. Valores
   iguais batem dentro de um workspace; nada bate entre workspaces.
@@ -61,7 +67,12 @@ uv run python manage.py rotate_workspace_key --schema acme
 
 Uma versão nova cifra os valores novos; as versões antigas continuam para
 decifrar o que cifraram. A pimenta é mantida, então os índices cegos seguem
-valendo.
+valendo. `manage.py encrypt_personal_data --reencrypt --schema acme` regrava os
+dados pessoais daquele schema na versão nova, para aposentar uma chave vazada.
+
+Os dados pessoais do schema público usam uma chave do escopo reservado
+`@platform` (`@` nunca é válido num nome de schema): troque-a com
+`rotate_workspace_key --schema @platform`.
 
 ## Trocar a chave mestra
 

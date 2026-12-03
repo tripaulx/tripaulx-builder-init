@@ -149,3 +149,17 @@ again brings the same account back.
 - Creating a client and granting or revoking a seat are written to the client's
   audit trail (`WorkspaceEvent`), with the actor's e-mail and schema.
 - The admin of the public schema lists clients and seats read-only.
+
+## Personal data
+
+- Seat e-mails (`email`, `granted_by_email`, `revoked_by_email`) and the
+  client's `created_by_email` are encrypted with the platform key. `email`
+  and `created_by_email` have a global blind index (`APP_PII_INDEX_PEPPER`):
+  one active seat per client is unique on `(client, email_index)`, so two
+  addresses that differ only by case are the same seat.
+- Seat lists and pending owners are sorted by e-mail in Python; the admin
+  finds a seat by the exact address.
+- The audit trail keeps the actor's e-mail, the detail and the IP encrypted;
+  `purge_personal_data` empties the IP after `AUDIT_IP_RETENTION_DAYS` (180)
+  and, when `AUDIT_ACTOR_RETENTION_DAYS` is set, the actor and the detail
+  (the actor's index stays). See [privacy](privacy.md).

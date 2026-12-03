@@ -1,6 +1,7 @@
 """Trusted-device tokens ("trust this device" skips the second factor).
 
 The raw token is returned to the client once; only its sha256 is stored.
+The label, IP and user agent are encrypted by the model fields.
 """
 
 from __future__ import annotations
@@ -14,18 +15,21 @@ from django.db.models import QuerySet
 from django.http import HttpRequest
 from django.utils import timezone
 
+from tripaulx.vault.pii.network import client_ip
+
 from ..conf import app_settings
 from ..models import TrustedDevice
 
-
-def client_ip(request: HttpRequest | None) -> str | None:
-    """Return the client IP, preferring the first ``X-Forwarded-For`` entry."""
-    if request is None:
-        return None
-    forwarded = request.META.get("HTTP_X_FORWARDED_FOR", "")
-    if forwarded:
-        return forwarded.split(",")[0].strip() or None
-    return request.META.get("REMOTE_ADDR") or None
+__all__ = [
+    "active_devices",
+    "client_ip",
+    "find_valid_device",
+    "issue_token",
+    "max_age",
+    "revoke_device",
+    "revoke_devices",
+    "touch",
+]
 
 
 def max_age() -> int:

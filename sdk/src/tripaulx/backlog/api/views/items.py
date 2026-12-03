@@ -22,13 +22,14 @@ from rest_framework.parsers import FormParser, JSONParser, MultiPartParser
 from rest_framework.permissions import BasePermission, IsAuthenticated
 from rest_framework.request import Request
 from rest_framework.response import Response
-from rest_framework.throttling import BaseThrottle, ScopedRateThrottle
+from rest_framework.throttling import BaseThrottle
 
 from tripaulx.accounts.api.permissions import IsWorkspaceAdmin
 from tripaulx.backlog.conf import app_settings
 from tripaulx.backlog.models import BacklogItem
 from tripaulx.backlog.services import items, notifications, screenshots
 from tripaulx.backlog.services.errors import ImageRejected, StorageUnavailable
+from tripaulx.core.throttling import ScopedRateThrottle
 from tripaulx.storage.exceptions import StorageError
 
 from ..filters import FILTER_PARAMETERS, filter_items

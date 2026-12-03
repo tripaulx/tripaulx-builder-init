@@ -4,6 +4,9 @@ One function, called by whatever crosses the border of a workspace: creating
 it, granting or revoking access to it, entering it on someone else's behalf.
 Recording never raises: a trail that cannot be written is logged, and the
 action that was already carried out is not undone by it.
+
+The actor's e-mail, the detail and the IP are encrypted by the model fields
+(platform key); nothing here handles keys.
 """
 
 from __future__ import annotations
@@ -14,19 +17,11 @@ from typing import Any
 from django.db import DatabaseError, connection, transaction
 from django.http import HttpRequest
 
+from tripaulx.vault.pii.network import client_ip
+
 from ..models import Workspace, WorkspaceEvent
 
 logger = logging.getLogger(__name__)
-
-
-def _client_ip(request: HttpRequest | None) -> str | None:
-    """Return the client IP, preferring the first ``X-Forwarded-For`` entry."""
-    if request is None:
-        return None
-    forwarded = request.META.get("HTTP_X_FORWARDED_FOR", "")
-    if forwarded:
-        return forwarded.split(",")[0].strip() or None
-    return request.META.get("REMOTE_ADDR") or None
 
 
 def record(
@@ -53,10 +48,10 @@ def record(
                 detail=detail,
                 actor_email=(actor_email or "")[:254],
                 actor_schema=(origin or "")[:63],
-                ip_address=_client_ip(request),
+                ip_address=client_ip(request),
             )
     except DatabaseError:
-        logger.exception("audit: could not record %s for %s", action, schema)
+        logger.exception("audit: could not record %s for %s", action[:48], schema)
         return None
 
 

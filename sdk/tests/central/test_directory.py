@@ -4,6 +4,7 @@ from django.core import mail
 
 from tripaulx.central.models import EmailProof
 from tripaulx.central.services import directory, proofs
+from tripaulx.central.services.emails import email_index
 from tripaulx.tenants.models import Workspace
 
 from .helpers import EMAIL, WORKSPACES, CentralTestCase
@@ -11,7 +12,7 @@ from .helpers import EMAIL, WORKSPACES, CentralTestCase
 
 class DirectoryTests(CentralTestCase):
     def _listed(self) -> list:
-        return directory.proven_workspaces(EMAIL)
+        return directory.proven_workspaces(email_index(EMAIL))
 
     def test_proven_account_is_listed(self):
         links = self._listed()
@@ -20,10 +21,10 @@ class DirectoryTests(CentralTestCase):
 
     def test_being_registered_is_not_enough(self):
         self.make_user(email="guest@example.com")
-        assert directory.proven_workspaces("guest@example.com") == []
+        assert directory.proven_workspaces(email_index("guest@example.com")) == []
 
     def test_e_mail_is_compared_normalized(self):
-        assert directory.proven_workspaces("  JANE@Example.com ") != []
+        assert directory.proven_workspaces(email_index("  JANE@Example.com ")) != []
 
     def test_inactive_account_leaves_the_list(self):
         type(self.user).objects.filter(pk=self.user.pk).update(is_active=False)
@@ -32,7 +33,7 @@ class DirectoryTests(CentralTestCase):
     def test_changed_e_mail_leaves_the_list(self):
         type(self.user).objects.filter(pk=self.user.pk).update(email="new@example.com")
         assert self._listed() == []
-        assert directory.proven_workspaces("new@example.com") == []
+        assert directory.proven_workspaces(email_index("new@example.com")) == []
 
     def test_inactive_workspace_leaves_the_list(self):
         Workspace.objects.filter(pk=self.tenant.pk).update(is_active=False)
@@ -43,8 +44,9 @@ class DirectoryTests(CentralTestCase):
         assert self._listed() == []
 
     def test_find_by_public_id(self):
-        assert directory.find(EMAIL, self.workspace_id) is not None
-        assert directory.find(EMAIL, "0d3f6c1e-3a54-4d0c-9a0e-5a4a1c2b3d4e") is None
+        jane = email_index(EMAIL)
+        assert directory.find(jane, self.workspace_id) is not None
+        assert directory.find(jane, "0d3f6c1e-3a54-4d0c-9a0e-5a4a1c2b3d4e") is None
 
     def test_the_list_is_read_again_on_every_call(self):
         session = self.prove()["session"]
@@ -62,7 +64,8 @@ class ProofTests(CentralTestCase):
     def test_a_new_proof_replaces_the_old_one(self):
         proofs.record(self.user, "login_2fa")
         proof = EmailProof.objects.get()
-        assert (proof.via, proof.email) == ("login_2fa", EMAIL)
+        assert (proof.via, proof.email_index) == ("login_2fa", email_index(EMAIL))
+        assert proof.email == ""
 
     def test_typing_an_e_mailed_code_records_the_proof(self):
         from tests.accounts.helpers import code_from_mail

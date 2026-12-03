@@ -41,6 +41,7 @@ class RegistrationSerializer(serializers.Serializer):
 class InvitationSerializer(serializers.ModelSerializer):
     """An invitation as listed to workspace admins (never the token)."""
 
+    email = serializers.EmailField(read_only=True)
     invited_by = serializers.EmailField(source="invited_by.email", read_only=True)
     is_pending = serializers.BooleanField(read_only=True)
 

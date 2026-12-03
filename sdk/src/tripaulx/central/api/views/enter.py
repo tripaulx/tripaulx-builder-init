@@ -8,11 +8,11 @@ from django.http import Http404
 from rest_framework.permissions import AllowAny
 from rest_framework.request import Request
 from rest_framework.response import Response
-from rest_framework.throttling import ScopedRateThrottle
 
 from tripaulx.accounts.api.serializers import UserSerializer
 from tripaulx.accounts.api.views.base import AccountsAPIView, login_response
 from tripaulx.accounts.services import login, tokens, totp
+from tripaulx.core.throttling import ScopedRateThrottle
 from tripaulx.tenants.services import audit
 
 from ...conf import app_settings

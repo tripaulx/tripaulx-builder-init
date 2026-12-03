@@ -17,6 +17,7 @@ from django.db.models import Q
 from django.utils.translation import gettext_lazy as _
 
 from tripaulx.core import crypto
+from tripaulx.vault.pii.fields import PersonalTextField
 
 from .choices import KeyClosedReason
 
@@ -54,12 +55,12 @@ class AIKey(models.Model):
     created_by = _actor(_("added by"))
     # The actor's name frozen at the time: the foreign key answers "who"
     # while the user exists, the label answers it afterwards.
-    created_by_label = models.CharField(
+    created_by_label = PersonalTextField(
         _("added by (name)"), max_length=254, blank=True, default=""
     )
     closed_at = models.DateTimeField(_("closed at"), null=True, blank=True)
     closed_by = _actor(_("closed by"))
-    closed_by_label = models.CharField(
+    closed_by_label = PersonalTextField(
         _("closed by (name)"), max_length=254, blank=True, default=""
     )
     closed_reason = models.CharField(

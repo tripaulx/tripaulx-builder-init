@@ -28,7 +28,7 @@ def _generic_code_error() -> PasswordError:
 def _active_user(email: str) -> Any:
     """Return the active user with ``email`` in this schema, or ``None``."""
     model = get_user_model()
-    return model.objects.filter(email__iexact=email, is_active=True).first()
+    return model.objects.by_email(email).filter(is_active=True).first()
 
 
 def check_strength(password: str, user: Any = None) -> None:

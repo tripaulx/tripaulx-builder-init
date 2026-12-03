@@ -5,6 +5,9 @@ schema, is the link: which member of the partner (``member_id``, in the
 partner schema) holds which account of the client (``user_id``, in the client
 schema), who granted it and when it was revoked. Users are per schema, so both
 are stored as text next to the e-mail.
+
+The e-mails are encrypted with the platform key. ``email_index`` (global
+pepper) finds the seats of one person and keeps one active seat per client.
 """
 
 from __future__ import annotations
@@ -12,6 +15,12 @@ from __future__ import annotations
 from django.db import models
 from django.utils import timezone
 from django.utils.translation import gettext_lazy as _
+
+from tripaulx.vault.pii.fields import (
+    BlindIndexField,
+    PersonalEmailField,
+    PersonalTextField,
+)
 
 
 class PartnerSeat(models.Model):
@@ -23,7 +32,8 @@ class PartnerSeat(models.Model):
         related_name="seats",
         verbose_name=_("client workspace"),
     )
-    email = models.CharField(_("e-mail"), max_length=254, db_index=True)
+    email = PersonalEmailField(_("e-mail"), scope="platform", index="email_index")
+    email_index = BlindIndexField(source="email", purpose="email", scope="platform")
     member_id = models.CharField(
         _("member id"), max_length=64, help_text=_("User id in the partner schema.")
     )
@@ -31,19 +41,24 @@ class PartnerSeat(models.Model):
         _("user id"), max_length=64, help_text=_("User id in the client schema.")
     )
     role = models.CharField(_("role"), max_length=16)
-    granted_by_email = models.CharField(_("granted by"), max_length=254, blank=True)
+    granted_by_email = PersonalTextField(
+        _("granted by"), max_length=254, blank=True, scope="platform"
+    )
     created_at = models.DateTimeField(_("created at"), default=timezone.now)
     revoked_at = models.DateTimeField(_("revoked at"), null=True, blank=True)
-    revoked_by_email = models.CharField(_("revoked by"), max_length=254, blank=True)
+    revoked_by_email = PersonalTextField(
+        _("revoked by"), max_length=254, blank=True, scope="platform"
+    )
 
     class Meta:
         verbose_name = _("seat")
         verbose_name_plural = _("seats")
-        ordering = ("email",)
+        ordering = ("created_at", "pk")
         constraints = [
             models.UniqueConstraint(
-                fields=["client", "email"],
-                condition=models.Q(revoked_at__isnull=True),
+                fields=["client", "email_index"],
+                # ``<> ''``: rows not indexed yet (before the backfill) pass.
+                condition=models.Q(revoked_at__isnull=True) & ~models.Q(email_index=""),
                 name="tpsdk_partners_one_active_seat",
             )
         ]

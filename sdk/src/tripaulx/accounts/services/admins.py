@@ -47,7 +47,7 @@ def check_identity(schema: str, email: str, full_name: str) -> tuple[str, str, s
         raise AdminError(_("Enter your full name."), field="full_name")
     email = get_user_model().objects.normalize_email(email)
     with schema_context(schema):
-        if get_user_model().objects.filter(email__iexact=email).exists():
+        if get_user_model().objects.by_email(email).exists():
             raise AdminError(
                 _("A user with this e-mail already exists in this workspace."),
                 field="email",

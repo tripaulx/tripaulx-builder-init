@@ -10,6 +10,8 @@ latency) and what it cost. Immutable: no soft delete, no ``updated_at``.
   so the report survives deleting the agent, the user or the model.
 - The content (``system_prompt``, ``input_text``, ``output_text``,
   ``raw_response``) is optional and purgeable; the metrics stay.
+- The content, the error texts and ``user_label`` are personal data:
+  encrypted with the key of the workspace (never searched).
 
 ``execution_id`` groups the calls of one run (a team makes N+1 events) and
 ``origin``/``reference`` say where it came from (a value of the origin
@@ -23,6 +25,8 @@ import uuid
 from django.conf import settings
 from django.db import models
 from django.utils.translation import gettext_lazy as _
+
+from tripaulx.vault.pii.fields import PersonalJSONField, PersonalTextField
 
 from .agent import Agent
 from .choices import EventStatus, ExecutionStep
@@ -77,8 +81,8 @@ class AIEvent(models.Model):
     error_code = models.CharField(
         _("error code"), max_length=40, blank=True, default="", db_index=True
     )
-    error_message = models.TextField(_("error message"), blank=True, default="")
-    error_detail = models.TextField(_("technical detail"), blank=True, default="")
+    error_message = PersonalTextField(_("error message"), blank=True, default="")
+    error_detail = PersonalTextField(_("technical detail"), blank=True, default="")
     latency_ms = models.PositiveIntegerField(_("latency (ms)"), null=True, blank=True)
     input_tokens = _tokens(_("input tokens"))
     output_tokens = _tokens(_("output tokens"))
@@ -103,10 +107,10 @@ class AIEvent(models.Model):
         null=True,
         blank=True,
     )
-    system_prompt = models.TextField(_("system prompt"), blank=True, default="")
-    input_text = models.TextField(_("input"), blank=True, default="")
-    output_text = models.TextField(_("output"), blank=True, default="")
-    raw_response = models.JSONField(_("raw response"), null=True, blank=True)
+    system_prompt = PersonalTextField(_("system prompt"), blank=True, default="")
+    input_text = PersonalTextField(_("input"), blank=True, default="")
+    output_text = PersonalTextField(_("output"), blank=True, default="")
+    raw_response = PersonalJSONField(_("raw response"), null=True, blank=True)
     user = models.ForeignKey(
         settings.AUTH_USER_MODEL,
         verbose_name=_("user"),
@@ -115,7 +119,7 @@ class AIEvent(models.Model):
         on_delete=models.SET_NULL,
         related_name="+",
     )
-    user_label = models.CharField(_("user (name)"), max_length=254, blank=True)
+    user_label = PersonalTextField(_("user (name)"), max_length=254, blank=True)
     content_purged_at = models.DateTimeField(
         _("content purged at"), null=True, blank=True
     )

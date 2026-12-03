@@ -68,6 +68,10 @@ if [ "${RUN_MIGRATIONS:-1}" = "1" ]; then
     python manage.py bootstrap_workspace
     log "migrate_schemas (every schema)"
     python manage.py migrate_schemas --noinput
+    # Rows written in clear by the previous release while this one migrated
+    # (rolling deploy) are encrypted now; cheap when nothing is left.
+    log "encrypt_personal_data --pending"
+    python manage.py encrypt_personal_data --pending
 else
     log "RUN_MIGRATIONS=0: skipping migrations"
 fi
@@ -106,6 +110,9 @@ if [ "$threads" -lt 2 ]; then
 fi
 workers="${GUNICORN_WORKERS:-2}"
 timeout="${GUNICORN_TIMEOUT:-60}"
+# Access log without personal data: no client address, user agent or
+# referer, and the path without its query string (invitation tokens).
+access_format='%(t)s "%(m)s %(U)s" %(s)s %(b)s %(L)s'
 log "starting gunicorn on 0.0.0.0:8000 (workers=$workers threads=$threads timeout=$timeout)"
 exec gunicorn config.wsgi:application \
     --bind 0.0.0.0:8000 \
@@ -114,4 +121,5 @@ exec gunicorn config.wsgi:application \
     --timeout "$timeout" \
     --control-socket /tmp/gunicorn.ctl \
     --access-logfile - \
+    --access-logformat "$access_format" \
     --error-logfile -

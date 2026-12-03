@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-02 16:22-0600\n"
+"POT-Creation-Date: 2026-12-02 17:55-0600\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: Portuguese (Brazil)\n"
@@ -26,79 +26,79 @@ msgstr "Assento não encontrado."
 msgid "Partners"
 msgstr "Parceiros"
 
-#: models/partner.py:22 models/partner.py:49
+#: models/partner.py:25 models/partner.py:52
 msgid "workspace"
 msgstr "workspace"
 
-#: models/partner.py:24
+#: models/partner.py:27
 msgid "active"
 msgstr "ativo"
 
-#: models/partner.py:25 models/partner.py:52 models/seat.py:35
+#: models/partner.py:28 models/partner.py:64 models/seat.py:47
 msgid "created at"
 msgstr "criado em"
 
-#: models/partner.py:28 models/partner.py:43
+#: models/partner.py:31 models/partner.py:46
 msgid "partner"
 msgstr "parceiro"
 
-#: models/partner.py:29
+#: models/partner.py:32
 msgid "partners"
 msgstr "parceiros"
 
-#: models/partner.py:51
+#: models/partner.py:55
 msgid "created by"
 msgstr "criado por"
 
-#: models/partner.py:55 models/seat.py:24
+#: models/partner.py:67 models/seat.py:33
 msgid "client workspace"
 msgstr "workspace cliente"
 
-#: models/partner.py:56
+#: models/partner.py:68
 msgid "client workspaces"
 msgstr "workspaces clientes"
 
-#: models/seat.py:26
+#: models/seat.py:35
 msgid "e-mail"
 msgstr "e-mail"
 
-#: models/seat.py:28
+#: models/seat.py:38
 msgid "member id"
 msgstr "id do membro"
 
-#: models/seat.py:28
+#: models/seat.py:38
 msgid "User id in the partner schema."
 msgstr "Id do usuário no schema do parceiro."
 
-#: models/seat.py:31
+#: models/seat.py:41
 msgid "user id"
 msgstr "id do usuário"
 
-#: models/seat.py:31
+#: models/seat.py:41
 msgid "User id in the client schema."
 msgstr "Id do usuário no schema do cliente."
 
-#: models/seat.py:33
+#: models/seat.py:43
 msgid "role"
 msgstr "papel"
 
-#: models/seat.py:34
+#: models/seat.py:45
 msgid "granted by"
 msgstr "dado por"
 
-#: models/seat.py:36
+#: models/seat.py:48
 msgid "revoked at"
 msgstr "revogado em"
 
-#: models/seat.py:37
+#: models/seat.py:50
 msgid "revoked by"
 msgstr "revogado por"
 
-#: models/seat.py:40
+#: models/seat.py:54
 msgid "seat"
 msgstr "assento"
 
-#: models/seat.py:41
+#: models/seat.py:55
 msgid "seats"
 msgstr "assentos"
 
@@ -134,34 +134,34 @@ msgstr "Parceiro não encontrado."
 msgid "Workspace not found."
 msgstr "Workspace não encontrado."
 
-#: services/seats.py:58
+#: services/seats.py:61
 msgid "Seats are granted from the partner workspace."
 msgstr "Assentos são dados a partir do workspace parceiro."
 
-#: services/seats.py:60
+#: services/seats.py:63
 msgid "This member is deactivated."
 msgstr "Este membro está desativado."
 
-#: services/seats.py:62
+#: services/seats.py:65
 msgid "This member has to set a password first."
 msgstr "Este membro precisa definir uma senha antes."
 
-#: services/seats.py:65
+#: services/seats.py:68
 msgid "This member has to confirm their e-mail by signing in once first."
 msgstr "Este membro precisa confirmar o e-mail entrando uma vez antes."
 
-#: services/seats.py:85
+#: services/seats.py:88
 msgid "This person is already a member of that workspace."
 msgstr "Esta pessoa já é membro daquele workspace."
 
-#: services/seats.py:102
+#: services/seats.py:105
 msgid "Unknown role."
 msgstr "Papel desconhecido."
 
-#: services/seats.py:107
+#: services/seats.py:110
 msgid "This member already has access to that workspace."
 msgstr "Este membro já tem acesso àquele workspace."
 
-#: services/seats.py:157
+#: services/seats.py:160
 msgid "The workspace needs at least one owner."
 msgstr "O workspace precisa de pelo menos um dono."

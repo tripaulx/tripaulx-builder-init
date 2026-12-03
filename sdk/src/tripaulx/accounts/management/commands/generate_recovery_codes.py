@@ -37,8 +37,7 @@ class Command(BaseCommand):
         if options["quantity"] < 1:
             raise CommandError("--quantity must be at least 1.")
         with schema_context(options["schema"]):
-            user = get_user_model().objects.filter(email__iexact=options["user"])
-            user = user.first()
+            user = get_user_model().objects.by_email(options["user"]).first()
             if user is None:
                 raise CommandError(
                     f"No user '{options['user']}' in schema '{options['schema']}'."

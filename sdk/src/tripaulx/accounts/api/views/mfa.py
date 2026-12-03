@@ -12,7 +12,8 @@ from rest_framework import status
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.request import Request
 from rest_framework.response import Response
-from rest_framework.throttling import ScopedRateThrottle
+
+from tripaulx.core.throttling import ScopedRateThrottle
 
 from ...services import recovery_codes, totp
 from ..schema import untyped

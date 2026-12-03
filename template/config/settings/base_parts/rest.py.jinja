@@ -4,7 +4,9 @@ from tripaulx.settings.rest import rest_framework, simple_jwt, spectacular
 
 from .common import get_env, get_env_list
 
-REST_FRAMEWORK = rest_framework()
+# Throttles key clients by the address the one proxy in front (CapRover's
+# nginx) adds: NUM_PROXIES=1. Behind a CDN as well, pass NUM_PROXIES=2.
+REST_FRAMEWORK = rest_framework(NUM_PROXIES=1)
 
 # Empty JWT_SIGNING_KEY signs with SECRET_KEY.
 SIMPLE_JWT = simple_jwt(get_env("JWT_SIGNING_KEY", ""))

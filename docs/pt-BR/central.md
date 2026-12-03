@@ -186,7 +186,9 @@ Todas em `TRIPAULX`, com os padrões em `tripaulx/central/conf.py`:
 `CENTRAL_STARTS_PER_IP_PER_HOUR`, `CENTRAL_UNKNOWN_SENDS_PER_HOUR`,
 `CENTRAL_SESSION_SECONDS`, `CENTRAL_PASSWORD_MAX_FAILURES`,
 `CENTRAL_PASSWORD_WINDOW_SECONDS`, `CENTRAL_PASS_TTL_SECONDS`,
-`CENTRAL_ENTER_PATH`, `CENTRAL_ORIGINS` e `CENTRAL_MAX_WORKSPACES`. A etapa
+`CENTRAL_ENTER_PATH`, `CENTRAL_ORIGINS`, `CENTRAL_MAX_WORKSPACES` e
+`CENTRAL_RETENTION_DAYS` (dias que uma sessão ou um navegador confiável
+expirado fica guardado antes de ser apagado; 0, o padrão, apaga ao expirar). A etapa
 da passkey também lê `WEBAUTHN_RP_ID`, `WEBAUTHN_ORIGINS` e
 `WEBAUTHN_CHALLENGE_TTL` do `tripaulx.accounts`.
 
@@ -252,6 +254,26 @@ Provas, sessões, navegadores confiáveis e passes aparecem no Django admin
 **só do schema público**, somente leitura. Apagar uma linha a revoga. Eles
 nunca aparecem no admin de um workspace, porque as tabelas guardam linhas de
 todos os workspaces.
+
+## Dados pessoais
+
+Essas tabelas nunca guardam o endereço: só o seu **índice cego global**
+(`email_index`, com a `APP_PII_INDEX_PEPPER`), que é tudo de que os limites, o
+HMAC do código e o diretório precisam. O e-mail da conta é decifrado dentro do
+próprio workspace e comparado com esse índice. IPs, user agents e o membro da
+equipe de um passe são cifrados com a chave da plataforma. O admin encontra
+uma linha pelo endereço exato.
+
+- Depois de trocar a pimenta global, rode `reindex_personal_data --global`
+  logo após o deploy: as comprovações são encontradas só pelo índice atual, e
+  o comando as refaz a partir da conta a que apontam.
+- O `purge_personal_data` apaga códigos, passes, sessões e navegadores
+  confiáveis expirados (`CENTRAL_RETENTION_DAYS`).
+- As funções de serviço recebem o índice, não o endereço:
+  `directory.proven_workspaces(index)`, `sessions.open_session(request, index)`,
+  `devices.trust(request, index)` (`central.services.emails.email_index`).
+
+Ver [privacidade](privacy.md).
 
 ## Equipe da plataforma entrando num workspace
 
