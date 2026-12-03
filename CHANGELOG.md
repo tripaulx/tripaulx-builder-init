@@ -6,6 +6,11 @@ project follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.12.1] - 2026-12-03
+
+Small additions to the invitations of 0.12.0 (no migration). Released as a patch
+because 0.13.0 is reserved for turning `SESSION_LEGACY_TOKENS` off.
+
 ### Added
 - `POST /api/workspace/invitations/<id>/resend/` (owner/admin): e-mails a pending
   invitation again and restarts its validity; it keeps its address, role, name
