@@ -6,6 +6,8 @@ project follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.12.0] - 2026-12-03
+
 ### Added
 - **Informative invitations** (`INVITATION_MODE = "informative"`; the default
   `"link"` keeps today's behaviour). The invitation e-mail is never a key to the
