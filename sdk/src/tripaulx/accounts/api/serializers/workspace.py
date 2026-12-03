@@ -43,6 +43,7 @@ class InvitationSerializer(serializers.ModelSerializer):
 
     email = serializers.EmailField(read_only=True)
     invited_by = serializers.EmailField(source="invited_by.email", read_only=True)
+    full_name = serializers.CharField(read_only=True)
     is_pending = serializers.BooleanField(read_only=True)
 
     class Meta:
@@ -50,6 +51,7 @@ class InvitationSerializer(serializers.ModelSerializer):
         fields = [
             "id",
             "email",
+            "full_name",
             "role",
             "invited_by",
             "created_at",
@@ -60,10 +62,17 @@ class InvitationSerializer(serializers.ModelSerializer):
 
 
 class InvitationCreateSerializer(serializers.Serializer):
-    """Who to invite and with which role."""
+    """Who to invite, with which role and, optionally, the person's name."""
 
     email = serializers.EmailField()
     role = serializers.ChoiceField(choices=Role.choices, default=Role.MEMBER)
+    full_name = serializers.CharField(
+        required=False,
+        allow_blank=True,
+        default="",
+        max_length=301,
+        help_text="Prefills the invitee's name; the invitee's own name wins.",
+    )
 
 
 class InvitationAcceptSerializer(serializers.Serializer):

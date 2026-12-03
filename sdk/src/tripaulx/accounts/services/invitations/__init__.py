@@ -1,7 +1,7 @@
 """Invitations: create, list, revoke and accept.
 
 - :mod:`.issue`: create (by a member or by the platform), list, revoke and
-  e-mail them;
+  e-mail them; :mod:`.resend`: e-mail a pending one again;
 - :mod:`.accept`: create the invited user, from the link's token (link mode)
   or after the central login proved the e-mail (informative mode);
 - :mod:`.modes`: ``INVITATION_MODE``, the entry page and the fields asked on
@@ -19,6 +19,7 @@ from .issue import (
     revoke,
 )
 from .modes import INFORMATIVE, LINK, field_names, informative, mode
+from .resend import resend
 
 __all__ = [
     "CENTRAL_VIA",
@@ -35,5 +36,6 @@ __all__ = [
     "is_member",
     "mode",
     "pending",
+    "resend",
     "revoke",
 ]

@@ -24,4 +24,9 @@ urlpatterns = [
         views.InvitationDetailView.as_view(),
         name="invitation-detail",
     ),
+    path(
+        "invitations/<uuid:pk>/resend/",
+        views.InvitationResendView.as_view(),
+        name="invitation-resend",
+    ),
 ]

@@ -69,7 +69,7 @@ def close(invitation: Invitation, reason: str) -> bool:
     return bool(closed)
 
 
-def _mail(invitation: Invitation, token: str, **context: Any) -> None:
+def mail(invitation: Invitation, token: str, **context: Any) -> None:
     """E-mail the link (link mode) or the notice (informative mode)."""
     origin = context.pop("origin")
     if modes.informative():
@@ -122,7 +122,7 @@ def _issue(
     }
 
     def send() -> None:
-        _mail(invitation, token, **context)
+        mail(invitation, token, **context)
 
     if on_commit:
         transaction.on_commit(send, robust=True)

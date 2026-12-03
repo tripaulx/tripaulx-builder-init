@@ -1,10 +1,11 @@
-"""Invitations: admins create, list and revoke; the invitee accepts."""
+"""Invitations: admins create, list, resend and revoke; the invitee accepts."""
 
 from __future__ import annotations
 
 from typing import Any
 
 from django.db.models import QuerySet
+from drf_spectacular.utils import extend_schema
 from rest_framework import status
 from rest_framework.permissions import AllowAny
 from rest_framework.request import Request
@@ -58,6 +59,7 @@ class InvitationListView(AccountsListAPIView):
             data["role"],
             origin=link_origin(request),
             workspace=getattr(tenant, "name", ""),
+            full_name=data["full_name"],
         )
         return Response(
             InvitationSerializer(invitation).data, status=status.HTTP_201_CREATED
@@ -74,6 +76,24 @@ class InvitationDetailView(AccountsAPIView):
         """Revoke it; the link stops working."""
         invitations.revoke(pk)
         return Response(status=status.HTTP_204_NO_CONTENT)
+
+
+class InvitationResendView(AccountsAPIView):
+    """E-mail a pending invitation again, with a new validity (POST)."""
+
+    permission_classes = [IsWorkspaceAdmin]
+
+    @extend_schema(request=None, responses=InvitationSerializer)
+    def post(self, request: Request, pk: Any) -> Response:
+        """Resend it and return it; in link mode the previous link stops working."""
+        tenant = getattr(request, "tenant", None)
+        invitation = invitations.resend(
+            request.user,
+            pk,
+            origin=link_origin(request),
+            workspace=getattr(tenant, "name", ""),
+        )
+        return Response(InvitationSerializer(invitation).data)
 
 
 class InvitationAcceptView(AccountsAPIView):

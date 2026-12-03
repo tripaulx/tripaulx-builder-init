@@ -3,7 +3,12 @@
 from .config import AuthConfigView
 from .devices import TrustedDeviceDetailView, TrustedDeviceListView
 from .email import EmailResendView, EmailVerifyView
-from .invitations import InvitationAcceptView, InvitationDetailView, InvitationListView
+from .invitations import (
+    InvitationAcceptView,
+    InvitationDetailView,
+    InvitationListView,
+    InvitationResendView,
+)
 from .login import LoginResendView, LoginVerifyView, LoginView
 from .members import MemberDetailView, MemberListView, MemberReactivateView
 from .mfa import (
@@ -41,6 +46,7 @@ __all__ = [
     "InvitationAcceptView",
     "InvitationDetailView",
     "InvitationListView",
+    "InvitationResendView",
     "LoginResendView",
     "LoginVerifyView",
     "LoginView",

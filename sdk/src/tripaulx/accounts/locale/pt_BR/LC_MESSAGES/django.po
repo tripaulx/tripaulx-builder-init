@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-03 10:03-0600\n"
+"POT-Creation-Date: 2026-12-03 10:59-0600\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: Portuguese (Brazil)\n"
@@ -535,7 +535,7 @@ msgid "Invitations are accepted from the sign-in page."
 msgstr "Convites são aceitos pela página de acesso."
 
 #: services/invitations/accept.py:126 services/invitations/accept.py:160
-#: services/invitations/issue.py:102
+#: services/invitations/issue.py:102 services/invitations/resend.py:37
 msgid "This person is already a member."
 msgstr "Esta pessoa já é membro."
 
@@ -543,11 +543,13 @@ msgstr "Esta pessoa já é membro."
 msgid "Unknown role."
 msgstr "Papel desconhecido."
 
-#: services/invitations/issue.py:154 services/members.py:52
+#: services/invitations/issue.py:154 services/invitations/resend.py:35
+#: services/members.py:52
 msgid "Only an owner can grant the owner role."
 msgstr "Só um proprietário pode conceder o papel de proprietário."
 
-#: services/invitations/issue.py:199
+#: services/invitations/issue.py:199 services/invitations/resend.py:33
+#: services/invitations/resend.py:50
 msgid "Invitation not found."
 msgstr "Convite não encontrado."
 

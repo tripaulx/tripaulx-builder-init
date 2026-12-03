@@ -97,12 +97,31 @@ describe("informative invitations", () => {
     await setup.login.resendCode();
     expect(server.to("/api/central/start/").at(-1)!.body).toMatchObject({ require_code: true });
     await setup.login.submitCode("123456");
-    await setup.login.chooseWorkspace(WS_B);
-    await setup.login.acceptInvitation(input);
+    // The code is in: the same input goes again, no second click, no empty form.
     expect(setup.state().step).toBe("done");
+    const calls = server.to("/api/central/invitations/accept/");
+    expect(calls).toHaveLength(2);
+    expect(calls[1]!.body).toEqual(calls[0]!.body);
     await setup.login.signOut();
     await setup.login.submitEmail("jane@example.com");
     expect(server.to("/api/central/start/").at(-1)!.body).toEqual({ email: "jane@example.com", device_token: "dev-1" });
+  });
+
+  it("forgets the typed input when the person leaves the code step", async () => {
+    const required = { status: 403, body: { detail: "Confirm.", code: "code_required" } };
+    const server = invitationBackend().on("POST", "/api/central/invitations/accept/", required, {
+      body: { workspaces: [workspace(WS_B, { unlocked: true })] },
+    });
+    const setup = loginSetup(server);
+    setup.client.deviceTokens.set("dev-1");
+    await proven(setup);
+    await setup.login.chooseWorkspace(WS_B);
+    await setup.login.acceptInvitation(input);
+    setup.login.back();
+    await setup.login.submitEmail("jane@example.com");
+    await setup.login.submitCode("123456");
+    expect(setup.state().step).toBe("workspaces");
+    expect(server.to("/api/central/invitations/accept/")).toHaveLength(1);
   });
 
   it("opens the invitation step at once for a single invitation", async () => {

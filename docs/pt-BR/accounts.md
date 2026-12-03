@@ -492,8 +492,11 @@ Permissão: `tripaulx.accounts.api.permissions.IsWorkspaceAdmin`.
   /api/workspace/members/<id>/` (PATCH `{role}`; DELETE desativa e encerra as
   sessões); `POST /api/workspace/members/<id>/reactivate/` devolve o acesso a
   um membro desativado, com o mesmo papel.
-- `GET|POST /api/workspace/invitations/` (`{email, role}`) e
-  `DELETE /api/workspace/invitations/<id>/` revoga.
+- `GET|POST /api/workspace/invitations/` (`{email, role, full_name?}`; o nome
+  pré-preenche o do convidado e aparece na lista), `DELETE
+  /api/workspace/invitations/<id>/` revoga e `POST
+  /api/workspace/invitations/<id>/resend/` manda de novo com nova validade (modo
+  link: link novo, o anterior deixa de valer; só o dono reenvia convite de dono).
 - `POST /api/auth/invitations/accept/` (anônimo) com `{token, password,
   password_confirm, full_name?}` (ou `first_name?`/`last_name?`) cria o usuário com e-mail confirmado e o papel do
   convite, e devolve os tokens.
@@ -602,7 +605,7 @@ ou encerra um convite; o login central mantém o seu índice com eles.
 | POST | `passkey/login/begin/`, `passkey/login/complete/` | anônimo |
 | POST | `invitations/accept/` (modo link; 403 `invitation_link_disabled` no modo informativo) | anônimo |
 | GET / GET, PATCH, DELETE / POST | `/api/workspace/members/`, `.../<id>/`, `.../<id>/reactivate/` | owner/admin |
-| GET, POST / DELETE | `/api/workspace/invitations/`, `.../<id>/` | owner/admin |
+| GET, POST / DELETE / POST | `/api/workspace/invitations/`, `.../<id>/`, `.../<id>/resend/` | owner/admin |
 
 ## Configurações (`TRIPAULX`)
 

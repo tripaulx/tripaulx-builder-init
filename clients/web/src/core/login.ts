@@ -30,6 +30,7 @@ export class CentralLoginController extends LoginStore {
   #prefetch: PasskeyPrefetch | null = null;
   #restored = false;
   #codeRequired = false; // a trusted device's session cannot accept an invitation
+  #retry: { id: string; input: InvitationAcceptInput } | null = null; // accept again once the code is in
   #unwatch: (() => void) | null = null; // watches the session reached at `done`
 
   constructor(client: TripaulxClient, options: CentralLoginOptions = {}) {
@@ -72,7 +73,13 @@ export class CentralLoginController extends LoginStore {
       this.#ticket = null;
       this.#codeRequired = false;
       if (proven.deviceToken) this.#client.deviceTokens.set(proven.deviceToken, proven.deviceTokenMaxAge);
-      return this.#opened(proven.workspaces);
+      const retry = this.#retry;
+      this.#retry = null;
+      const again = retry && proven.workspaces.find((item) => item.id === retry.id && item.invitation);
+      if (!retry || !again) return this.#opened(proven.workspaces);
+      // The code asked by `code_required` is in: accept what the person already typed.
+      this.set({ step: "invitation", workspaces: proven.workspaces, selected: again, resendAt: null });
+      return this.#accept(again, retry.input);
     });
 
   resendCode = (): Promise<void> =>
@@ -91,20 +98,14 @@ export class CentralLoginController extends LoginStore {
   /**
    * Accept the selected invitation (step `invitation`), then enter its workspace.
    * A session a trusted device opened answers `code_required`: back to the code
-   * step, with a code sent even though the device is trusted.
+   * step, with a code sent even though the device is trusted; once the code is
+   * in, the same input is sent again (kept in memory only, never in the state).
    */
   acceptInvitation = (input: InvitationAcceptInput): Promise<void> =>
     this.run(async () => {
       const selected = this.state.selected;
       if (!selected?.invitation) return this.set({ step: "workspaces" });
-      try {
-        this.#updated(await this.#client.central.acceptInvitation(selected.id, input));
-      } catch (error) {
-        if (!(error instanceof TripaulxApiError) || error.code !== "code_required") throw error;
-        this.#codeRequired = true;
-        return this.state.email ? this.#start(this.state.email, null) : this.set({ step: "email" });
-      }
-      await this.#enter(this.state.selected ?? selected);
+      return this.#accept(selected, input);
     });
 
   unlockWithPassword = (password: string): Promise<void> =>
@@ -163,7 +164,10 @@ export class CentralLoginController extends LoginStore {
   back = (): void => {
     const patch = this.state.busy ? null : backPatch(this.state.step);
     if (!patch) return;
-    if (this.state.step === "code") this.#ticket = null;
+    if (this.state.step === "code") {
+      this.#ticket = null;
+      this.#retry = null;
+    }
     if (patch.step === "workspaces") this.#prefetch?.clear();
     this.set(patch);
   };
@@ -173,6 +177,7 @@ export class CentralLoginController extends LoginStore {
     this.#watch(null);
     this.#ticket = null;
     this.#codeRequired = false;
+    this.#retry = null;
     this.#prefetch?.clear();
     this.#prefetch = null;
     this.clear();
@@ -238,6 +243,18 @@ export class CentralLoginController extends LoginStore {
       void this.#prefetch.prefetch();
     }
     this.set({ step: "unlock", selected });
+  }
+
+  async #accept(selected: CentralWorkspace, input: InvitationAcceptInput): Promise<void> {
+    try {
+      this.#updated(await this.#client.central.acceptInvitation(selected.id, input));
+    } catch (error) {
+      if (!(error instanceof TripaulxApiError) || error.code !== "code_required") throw error;
+      this.#codeRequired = true;
+      this.#retry = this.state.email ? { id: selected.id, input } : null;
+      return this.state.email ? this.#start(this.state.email, null) : this.set({ step: "email" });
+    }
+    await this.#enter(this.state.selected ?? selected);
   }
 
   async #opened(workspaces: CentralWorkspace[]): Promise<void> {

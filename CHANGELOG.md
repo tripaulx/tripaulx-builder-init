@@ -6,6 +6,19 @@ project follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+- `POST /api/workspace/invitations/<id>/resend/` (owner/admin): e-mails a pending
+  invitation again and restarts its validity; it keeps its address, role, name
+  and author. In link mode the token is rotated (the previous link stops
+  working). Only an owner resends an owner invitation. Service:
+  `invitations.resend(actor, pk, origin=..., workspace=...)`.
+- `full_name` on `POST /api/workspace/invitations/` (optional; prefills the
+  invitee's name on first access) and in the invitation list.
+- Web kit: after `code_required`, once the new code is typed, the controller
+  sends the same invitation input again (kept in memory only; dropped when the
+  person leaves the code step or signs out), so the person neither picks the
+  invitation again nor retypes the form.
+
 ## [0.12.0] - 2026-12-03
 
 ### Added
