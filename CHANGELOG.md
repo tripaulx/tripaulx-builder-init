@@ -6,6 +6,16 @@ project follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Fixed
+- **Throttles of signed-in users were shared across workspaces**: DRF keys them
+  by the bare user id, which repeats in every schema, so "user 1" of every
+  workspace filled one bucket. `UserRateThrottle` and `ScopedRateThrottle` now
+  key a signed-in client by `<schema>:<user id>` (`core.throttling.user_ident`).
+  Counters restart once at upgrade.
+
+### Changed
+- CI and release workflows use `actions/checkout@v7`.
+
 ## [0.11.0] - 2026-12-03
 
 The native clients design (`docs/design/native-clients.md`), in three stages.

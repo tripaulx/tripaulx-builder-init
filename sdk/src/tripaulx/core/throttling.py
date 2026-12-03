@@ -8,6 +8,10 @@ address. Rates, scopes and the ``X-Forwarded-For`` handling
 DRF's own; a chain DRF passes whole is reduced to one address
 (:func:`pick_address`). ``settings.rest`` points the defaults at them
 and every SDK view uses them.
+
+An authenticated client is keyed by ``<schema>:<user id>``, not DRF's bare
+user id: ids repeat in every workspace schema, so "user 1" of every workspace
+would otherwise share one bucket.
 """
 
 from __future__ import annotations
@@ -46,13 +50,41 @@ class HashedIdentMixin:
         return ip_key(pick_address(ident, request.META.get("REMOTE_ADDR")))
 
 
+def current_schema() -> str:
+    """Return the schema of the current connection (``public`` without tenants)."""
+    from django.db import connection
+
+    return getattr(connection, "schema_name", "") or "public"
+
+
+def user_ident(request: Any) -> str | None:
+    """Return ``<schema>:<user id>`` of an authenticated request, else ``None``."""
+    user = getattr(request, "user", None)
+    if not (user and user.is_authenticated):
+        return None
+    return f"{current_schema()}:{user.pk}"
+
+
+class WorkspaceUserMixin:
+    """Key an authenticated client by its workspace and id, else by hashed IP."""
+
+    def get_cache_key(self, request: Any, view: Any) -> str:
+        """Return the cache key of the client in the current scope."""
+        ident = user_ident(request) or self.get_ident(request)  # type: ignore[attr-defined]
+        return self.cache_format % {"scope": self.scope, "ident": ident}  # type: ignore[attr-defined]
+
+
 class AnonRateThrottle(HashedIdentMixin, throttling.AnonRateThrottle):
     """``anon`` scope, keyed by the hashed IP."""
 
 
-class UserRateThrottle(HashedIdentMixin, throttling.UserRateThrottle):
-    """``user`` scope: the user id, or the hashed IP when anonymous."""
+class UserRateThrottle(
+    WorkspaceUserMixin, HashedIdentMixin, throttling.UserRateThrottle
+):
+    """``user`` scope: the workspace and user id, or the hashed IP."""
 
 
-class ScopedRateThrottle(HashedIdentMixin, throttling.ScopedRateThrottle):
-    """The view's ``throttle_scope``: the user id, or the hashed IP."""
+class ScopedRateThrottle(
+    WorkspaceUserMixin, HashedIdentMixin, throttling.ScopedRateThrottle
+):
+    """The view's ``throttle_scope``: the workspace and user id, or the hashed IP."""

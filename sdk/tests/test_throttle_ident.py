@@ -1,10 +1,13 @@
 """Throttles key one client by one hashed address, never a shared constant."""
 
+from types import SimpleNamespace
+from unittest import mock
+
 from django.conf import settings
 from django.test import RequestFactory, override_settings
 import pytest
 
-from tripaulx.core.throttling import AnonRateThrottle, pick_address
+from tripaulx.core.throttling import AnonRateThrottle, UserRateThrottle, pick_address
 from tripaulx.vault.pii.network import ip_key
 
 pytestmark = pytest.mark.django_db
@@ -46,3 +49,18 @@ def test_a_whole_chain_is_never_the_unknown_bucket():
     with _proxies(None):
         ident = _ident(HTTP_X_FORWARDED_FOR="1.2.3.4, 10.0.0.1")
     assert ident == ip_key("10.0.0.1") and ident != "unknown"
+
+
+def _user_key(schema: str, pk: int) -> str:
+    request = RequestFactory().get("/")
+    request.user = SimpleNamespace(is_authenticated=True, pk=pk)
+    with mock.patch("tripaulx.core.throttling.current_schema", return_value=schema):
+        return UserRateThrottle().get_cache_key(request, None)
+
+
+def test_the_same_user_id_in_two_workspaces_gets_two_buckets():
+    # User ids repeat in every schema: the bare id made "user 1" of every
+    # workspace share one bucket.
+    assert _user_key("acme", 1) != _user_key("globex", 1)
+    assert _user_key("acme", 1) == _user_key("acme", 1)
+    assert "acme:1" in _user_key("acme", 1)
