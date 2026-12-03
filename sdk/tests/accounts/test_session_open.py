@@ -53,7 +53,7 @@ class SessionOpenTests(SessionTestCase):
         session = session_of(self.pair["refresh"])
         refresh = claims(self.pair["refresh"])
         assert refresh["exp"] == int(session.refresh_expires_at.timestamp())
-        assert refresh["exp"] - refresh["iat"] == 12 * 3600
+        assert 12 * 3600 - 1 <= refresh["exp"] - refresh["iat"] <= 12 * 3600
         assert access_claims(self.pair["access"])["exp"] <= refresh["exp"]
 
     def test_web_sessions_have_an_absolute_maximum(self):

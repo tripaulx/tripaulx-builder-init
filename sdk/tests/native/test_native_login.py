@@ -22,7 +22,7 @@ class NativeLoginTests(NativeTestCase):
         body = self.sign_in(client)
         assert body["token_type"] == "Bearer"
         assert body["access_expires_in"] == 15 * 60
-        assert body["refresh_expires_in"] == 30 * 24 * 3600
+        assert 30 * 24 * 3600 - 1 <= body["refresh_expires_in"] <= 30 * 24 * 3600
         assert body["user"]["email"] == self.user.email
         assert body["access"] and body["refresh"]
         assert not client.cookies  # nothing was ever set

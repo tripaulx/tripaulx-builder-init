@@ -15,7 +15,9 @@ class NativeLifetimeTests(NativeTestCase):
         body = self.sign_in()
         access, refresh = access_claims(body["access"]), claims(body["refresh"])
         assert access["exp"] - access["iat"] == 15 * 60
-        assert refresh["exp"] - refresh["iat"] == 30 * 24 * 3600
+        # The refresh ends when the session's idle window does, a few
+        # milliseconds before the token is stamped: one second may be lost.
+        assert 30 * 24 * 3600 - 1 <= refresh["exp"] - refresh["iat"] <= 30 * 24 * 3600
 
     def test_lifetimes_follow_the_settings(self):
         custom = {**COOKIES, "SESSION_NATIVE_ACCESS_SECONDS": 600}
@@ -23,7 +25,7 @@ class NativeLifetimeTests(NativeTestCase):
         with self.settings(TRIPAULX=custom):
             body = self.sign_in()
         assert body["access_expires_in"] == 600
-        assert body["refresh_expires_in"] == 7 * 24 * 3600
+        assert 7 * 24 * 3600 - 1 <= body["refresh_expires_in"] <= 7 * 24 * 3600
 
     def test_refresh_never_passes_the_absolute_maximum(self):
         body = self.sign_in()
