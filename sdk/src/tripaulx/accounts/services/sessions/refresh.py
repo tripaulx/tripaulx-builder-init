@@ -26,7 +26,7 @@ from ...models import AuthSession
 from ...models.auth_session import WEB
 from ..errors import SessionExpired, SessionRevoked
 from ..tokens import CLAIM_GEN, CLAIM_SID
-from . import legacy, reuse
+from . import device_keys, legacy, reuse
 from .client import ClientInfo, client_of
 from .decode import ENDED, EXPIRED, decode, is_blacklisted
 from .issue import pair
@@ -34,6 +34,7 @@ from .revoke import revoke
 from .rotation import rotate, touch
 
 OK, REVOKED, EXPIRED_STATE, REUSED = "ok", "revoked", "expired", "reused"
+UNPROVEN = "unproven"
 
 
 def _locked(token: Any) -> AuthSession | None:
@@ -60,8 +61,14 @@ def _mismatch(session: AuthSession, client: ClientInfo) -> str:
     return ""
 
 
-def _advance(token: Any, client: ClientInfo) -> tuple[str, AuthSession | None]:
-    """Decide the verdict of a refresh and apply it, in one transaction."""
+def _advance(
+    token: Any, client: ClientInfo, raw: str
+) -> tuple[str, AuthSession | None]:
+    """Decide the verdict of a refresh and apply it, in one transaction.
+
+    A device-bound session without a valid proof changes nothing: the token
+    may have left the device, and the app that holds the key goes on.
+    """
     with transaction.atomic():
         session = _locked(token)
         now = timezone.now()
@@ -73,6 +80,10 @@ def _advance(token: Any, client: ClientInfo) -> tuple[str, AuthSession | None]:
         if reason:
             revoke(AuthSession.objects.filter(pk=session.pk), reason)
             return REVOKED, session
+        if session.device_key:
+            problem = device_keys.proof_problem(session.device_key, raw, client)
+            if problem:
+                return f"{UNPROVEN}:{problem}", session
         gen = token.get(CLAIM_GEN)
         if gen == session.generation:
             rotate(session, client, now)
@@ -98,7 +109,9 @@ def refresh(raw: str, request: Any = None) -> dict[str, Any]:
         return legacy.adopt(token, request)
     if is_blacklisted(token):
         raise InvalidToken()
-    verdict, session = _advance(token, client)
+    verdict, session = _advance(token, client, raw)
+    if verdict.startswith(UNPROVEN) and session is not None:
+        device_keys.refuse(session, verdict.partition(":")[2])
     if verdict == REUSED and session is not None:
         reuse.report(session, request)
     if verdict == EXPIRED_STATE:

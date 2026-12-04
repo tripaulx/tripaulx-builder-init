@@ -33,6 +33,12 @@
 - ``refresh_reuse_detected``: a refresh token older than the current one was
   presented; its session was revoked (``user_id``, ``session_id``). Someone
   may hold a copy of the token: worth telling the person.
+- ``attestation_failed``: a native sign-in came without valid app
+  attestation (``platform``, ``reason``, ``enforced``: whether it was refused).
+  Sent in ``report`` mode too, to measure before enforcing.
+- ``device_proof_failed``: a refresh of a device-bound session came without a
+  valid proof (``user_id``, ``session_id``, ``reason``). The refresh token may
+  have left the device.
 """
 
 from django.dispatch import Signal
@@ -48,3 +54,5 @@ member_deactivated = Signal()
 member_reactivated = Signal()
 session_revoked = Signal()
 refresh_reuse_detected = Signal()
+attestation_failed = Signal()
+device_proof_failed = Signal()

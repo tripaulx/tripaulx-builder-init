@@ -41,6 +41,7 @@ decisão, está em [design/pii-encryption.md](design/pii-encryption.md).
 | `tax_id` do usuário | normalizado (letras e dígitos), cifrado + `tax_id_index`, único por schema |
 | E-mail e nome do convite, nome/IP/agente do dispositivo confiável, nome do dispositivo/IPs/agente da sessão, nome da passkey, rótulo do código de recuperação | cifrados (o e-mail do convite é indexado) |
 | Id de instalação de um app nativo (sessões, dispositivos confiáveis; sessões, navegadores confiáveis e passes do login central) | só um índice cego (`installation`; escopo do workspace, ou da plataforma nas tabelas centrais): o id em si nunca é guardado |
+| Chaves do aparelho e chaves do App Attest dos apps nativos (`AuthSession.device_key`, `AttestedKey`) | chaves públicas em claro (não são segredo; identificam um aparelho só para este servidor); a instalação da chave do App Attest como índice cego. Um desafio de atestação fica no cache com um hash do id de instalação, por minutos |
 | Códigos, sessões, navegadores confiáveis, comprovações de e-mail e passes do login central | **só o índice global do e-mail**: o endereço não fica; IPs e agentes cifrados |
 | Membro da equipe num passe, autor na auditoria, e-mails dos assentos, quem criou um cliente | cifrado + índice global |
 | `detail` e IP da auditoria | cifrados |

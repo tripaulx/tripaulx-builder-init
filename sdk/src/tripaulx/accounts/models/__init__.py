@@ -1,5 +1,6 @@
 """Models of the accounts app."""
 
+from .attested_key import AttestedKey
 from .auth_session import AuthSession, ClientKind
 from .email_code import EmailCode, EmailCodePurpose
 from .invitation import Invitation
@@ -15,6 +16,7 @@ from .user import AbstractTripaulxUser
 __all__ = [
     "ADMIN_ROLES",
     "AbstractTripaulxUser",
+    "AttestedKey",
     "AuthSession",
     "ClientKind",
     "EmailCode",

@@ -864,7 +864,8 @@ Out of this design's scope (D15), done afterwards: `MOBILE_APPS` and the two
 only the origins the apps sign, `WEBAUTHN_REQUIRE_UV`, native invitation
 acceptance by link, password reset and signup, and `NATIVE_MIN_VERSIONS` (426
 `client_update_required`). How to use them: `docs/mobile.md`; what changed:
-`CHANGELOG.md` 0.14.0. Stage 3 (attestation, key-bound refresh) stays open.
+`CHANGELOG.md` 0.14.0. Stage 3 (attestation, key-bound refresh) followed in 0.15.0; see
+`docs/mobile.md` (device keys, app attestation).
 
 ## 15. Risks
 

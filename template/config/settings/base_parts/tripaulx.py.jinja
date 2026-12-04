@@ -73,6 +73,12 @@ TRIPAULX = {
         "ios": get_env("APP_NATIVE_MIN_IOS", ""),
         "android": get_env("APP_NATIVE_MIN_ANDROID", ""),
     },
+    # Bind native sessions to a device key: "optional" or "required".
+    "NATIVE_DEVICE_KEY": get_env("APP_NATIVE_DEVICE_KEY", "optional"),
+    # App attestation of native sign-ins: off, report or enforce.
+    "ATTESTATION_MODE": get_env("APP_ATTESTATION_MODE", "off"),
+    "APP_ATTEST_ENVIRONMENT": get_env("APP_ATTEST_ENVIRONMENT", "production"),
+    "PLAY_INTEGRITY_CREDENTIALS": get_env("APP_PLAY_INTEGRITY_CREDENTIALS", ""),
     # Support account of every workspace, entered by platform staff with an
     # audited single-use pass. Empty turns staff entry off.
     "CENTRAL_SUPPORT_EMAIL": get_env("APP_SUPPORT_EMAIL", ""),

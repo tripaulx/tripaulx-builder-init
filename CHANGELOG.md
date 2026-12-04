@@ -6,6 +6,50 @@ project follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.15.0] - 2026-12-04
+
+Stage 3 of the native clients: device keys and app attestation. Everything is
+off or optional by default: a project without apps sees no change.
+
+### Added
+- **Device keys** (`services.sessions.device_keys`). A native sign-in may send
+  `X-Device-Key` (`es256:<P-256 public key>` from the Secure Enclave or the
+  Android Keystore, or `appattest:<key id>`); the session is bound to it and
+  every refresh needs `X-Device-Proof` (`<unix seconds>.<signature>` of
+  `tpsdk-refresh:<seconds>:<sha256 hex of the refresh token>`). Without a valid
+  proof the refresh answers 401 `device_proof_required` / `device_proof_invalid`
+  and changes nothing; `device_proof_failed` is signalled.
+  `NATIVE_DEVICE_KEY` (`"optional"`; `"required"` refuses sign-ins without a
+  key: 400 `device_key_required`), `NATIVE_DEVICE_PROOF_SKEW` (300 s).
+- **App attestation** of every native sign-in, where native sessions open:
+  `ATTESTATION_MODE` `off` (default), `report` (record on the session and
+  signal `attestation_failed`) or `enforce` (403 `attestation_required` /
+  `attestation_failed`; a crashing verifier fails closed). Routes
+  `api/native/v1/auth/attest/challenge/` (single-use challenge bound to the
+  installation) and `attest/key/` (register an App Attest key); evidence in
+  `X-Attestation`.
+- Verifiers (`ATTESTATION_VERIFIERS`, pluggable): **App Attest**, checked
+  offline against Apple's embedded root (chain, nonce, App ID, environment
+  `APP_ATTEST_ENVIRONMENT`, growing counter; keys in the new `AttestedKey`
+  model); **Play Integrity**, decoded by Google
+  (`PLAY_INTEGRITY_CREDENTIALS`, extra `tripaulx-sdk[attest-google]`) and
+  judged against `MOBILE_APPS["android"]` and `PLAY_INTEGRITY_DEVICE_VERDICTS`.
+- Session list: `device_bound` and `attestation`. `GET /api/auth/config/`:
+  `attestation_mode` and `native_device_key`. Check `tripaulx.W003` when
+  attestation is on and a platform cannot pass. Throttle `native_attest`
+  (30/min). `cbor2` is now a direct dependency (it already came with
+  py_webauthn).
+
+### Upgrade (projects)
+
+1. `migrate_schemas`: `tpsdk_accounts 0009_device_keys_and_attestation` (the
+   `AttestedKey` table and two `AuthSession` columns with database defaults;
+   nothing dropped, safe during a rolling deploy).
+2. Optional environment (template names): `APP_NATIVE_DEVICE_KEY`,
+   `APP_ATTESTATION_MODE`, `APP_ATTEST_ENVIRONMENT`,
+   `APP_PLAY_INTEGRITY_CREDENTIALS`.
+3. Template: the SDK pin is `tripaulx-sdk>=0.15,<0.16`.
+
 ## [0.14.0] - 2026-12-04
 
 Stage 2 of the native clients: associated domains, passkeys in the apps, the

@@ -78,6 +78,9 @@ usam as rotas web e o kit web.
 | `X-Central-Session` | etapas 3 a 5 do login central | a sessão central; nas rotas nativas é o único lugar onde ela é lida |
 | `Authorization: Bearer <access>` | onde é preciso um usuário | `password/change/`, `sessions/...`; opcional em `logout/` |
 | `Accept-Language` | não | traduz o `detail` (`en`, `pt-br`) |
+| `X-Device-Key` | não | na entrada: prende a sessão a uma chave do aparelho ([chaves do aparelho](#chaves-do-aparelho)) |
+| `X-Device-Proof` | no refresh de uma sessão presa | a assinatura do aparelho ([chaves do aparelho](#chaves-do-aparelho)) |
+| `X-Attestation` | com `ATTESTATION_MODE` ligado | na entrada: a evidência do app ([atestação](#atestação-do-app)) |
 
 Toda rota nativa recusa, antes de qualquer outra coisa:
 
@@ -114,6 +117,8 @@ rotas `auth/` no host do app. As rotas centrais ficam no host do app:
 | POST | `auth/login/resend/` | `{ticket}` | `{detail}` |
 | POST | `auth/email/verify/` | `{email, code}` | `NativeSession` |
 | POST | `auth/email/resend/` | `{email}` | `{detail}` |
+| POST | `auth/attest/challenge/` | — | `{challenge, expires_in}` (404 com a atestação desligada) |
+| POST | `auth/attest/key/` | `{challenge, key_id, attestation}` (iOS) | 201 `{key_id}` |
 | POST | `auth/register/` | como na web | 201 `{email, profile, email_verification_required, session}` (`session`: `NativeSession` ou `null`) |
 | POST | `auth/password/reset/` | `{email}` | `{detail}` (mesma resposta para qualquer endereço) |
 | POST | `auth/password/reset/confirm/` | `{email, code, password, password_confirm}` | `{detail}` |
@@ -239,6 +244,86 @@ a loja. As versões se comparam pelos números iniciais separados por ponto
 (`2.10` > `2.9`; `2.4.0 (311)` é `2.4.0`). `GET /api/auth/config/` informa os
 mínimos em `native_min_versions`, para o app conferir antes de entrar.
 
+## Chaves do aparelho
+
+Um refresh token copiado do celular (um backup, um depurador, um malware) não
+deve servir para nada. Prenda a sessão a uma chave que não sai do aparelho:
+
+1. Na primeira execução, crie uma chave P-256 no **Secure Enclave** (iOS,
+   `kSecAttrTokenIDSecureEnclave`) ou no **Android Keystore**
+   (`KeyGenParameterSpec`, `PURPOSE_SIGN`, `DIGEST_SHA256`, StrongBox quando
+   houver).
+2. Em toda requisição que pode abrir uma sessão (`login/`, `login/verify/`,
+   `passkey/login/complete/`, `register/`, `email/verify/`, `enter/`,
+   `invitations/accept/`, `signup/`) envie
+   `X-Device-Key: es256:<chave pública em base64url>`: SubjectPublicKeyInfo DER
+   (`getEncoded()` no Android) ou o ponto bruto de 65 bytes
+   (`SecKeyCopyExternalRepresentation` no iOS). A sessão fica presa a ela
+   (`device_bound: true` na lista de sessões).
+3. Todo `token/refresh/` dessa sessão envia
+   `X-Device-Proof: <segundos unix>.<assinatura em base64url>`, a assinatura
+   ECDSA-SHA256 (DER) de
+   `tpsdk-refresh:<segundos unix>:<SHA-256 do refresh token em hex minúsculo>`.
+   O horário pode diferir do servidor em até `NATIVE_DEVICE_PROOF_SKEW`
+   segundos (300).
+
+Um refresh sem prova válida responde 401 `device_proof_required` ou
+`device_proof_invalid` e **não muda nada**: o token continua valendo para o
+app que tem a chave, e `device_proof_failed` é emitido.
+`NATIVE_DEVICE_KEY = "required"` (`APP_NATIVE_DEVICE_KEY`) recusa uma entrada
+sem chave (400 `device_key_required`); o padrão `"optional"` só prende quando o
+app envia uma. No iOS, com a atestação ligada, a chave do App Attest pode ser
+a chave do aparelho: `X-Device-Key: appattest:<key id>`, e a prova leva a
+asserção (CBOR em base64url) de `generateAssertion(keyId, sha256(mensagem))`
+no lugar de uma assinatura.
+
+## Atestação do app
+
+A atestação prova que uma entrada vem do **seu** app, sem modificação, num
+aparelho genuíno: App Attest (iOS) e Play Integrity (Android).
+`ATTESTATION_MODE` (`APP_ATTESTATION_MODE`) vem `off`; `report` confere e
+registra (`attestation` na lista de sessões: `passed`, `failed`, `missing`) e
+emite `attestation_failed`, mas deixa todo mundo entrar: rode antes, para ver
+quantos usuários genuínos falham (simuladores, celulares de teste com root).
+`enforce` recusa: 403 `attestation_required` sem evidência, 403
+`attestation_failed` com uma ruim (um verificador que quebra falha fechado).
+
+A checagem roda onde toda sessão nativa nasce, então cobre todas as rotas de
+entrada. Para cada uma:
+
+1. `POST auth/attest/challenge/` → `{challenge, expires_in}` (uso único, só
+   desta instalação, no mesmo endereço base da entrada).
+2. Envie `X-Attestation: <base64url de um JSON>` no passo que abre a sessão:
+   - **iOS:** `{"challenge", "key_id", "assertion"}`, a asserção (base64) de
+     `generateAssertion(keyId, clientDataHash: sha256(challenge))`;
+   - **Android:** `{"challenge", "token"}`, um token do Play Integrity pedido
+     com `requestHash = challenge` (pedido padrão) ou `nonce = challenge`
+     (pedido clássico).
+
+**Chaves do iOS** são registradas uma vez por endereço base:
+`DCAppAttestService.generateKey()`, um desafio, depois
+`POST auth/attest/key/` com `{challenge, key_id, attestation}` (base64 de
+`attestKey(keyId, clientDataHash: sha256(challenge))`): 201 `{key_id}`. O SDK
+confere a cadeia da Apple (raiz embutida), o nonce, o App ID
+(`MOBILE_APPS["ios"]`), o ambiente (`APP_ATTEST_ENVIRONMENT`: `production`, ou
+`development` para builds de debug) e guarda a chave; toda asserção precisa
+aumentar o contador dela. Uma chave pertence à instalação que a registrou.
+
+**Android** precisa de `tripaulx-sdk[attest-google]` e de uma conta de serviço
+do Google Cloud autorizada a decodificar tokens (`PLAY_INTEGRITY_CREDENTIALS`:
+o JSON ou o caminho dele). O veredito precisa nomear o app de
+`MOBILE_APPS["android"]`, assinado por um dos certificados dele,
+`PLAY_RECOGNIZED`, num aparelho com um de `PLAY_INTEGRITY_DEVICE_VERDICTS`
+(`MEETS_DEVICE_INTEGRITY` ou `MEETS_STRONG_INTEGRITY`), para este desafio,
+emitido há no máximo `PLAY_INTEGRITY_MAX_AGE` segundos.
+
+Outro fornecedor (Firebase App Check, ...) entra por `ATTESTATION_VERIFIERS`:
+`{plataforma: "caminho.pontuado.Classe"}`, uma classe cujo
+`verify(evidence, *, client)` devolve um `Verdict`. O `check` avisa
+(`tripaulx.W003`) quando a atestação está ligada e uma plataforma não consegue
+passar. `GET /api/auth/config/` informa `attestation_mode` e
+`native_device_key`.
+
 ## Entrando
 
 **Num workspace** (o app sabe o endereço):
@@ -326,6 +411,9 @@ o 429 traz `retry_after` e `Retry-After`.
 | `passkey_required`, `email_verification_required`, `login_forbidden`, `password_required` | 403 | as regras da conta (veja [accounts](accounts.md#erros)) |
 | `not_found` | 404 | a API nativa está desligada, ou o objeto não existe mais |
 | `client_update_required` | 426 | o app é mais antigo que `min_version`: peça para a pessoa atualizar |
+| `device_key_required`, `device_key_invalid` | 400 | envie um `X-Device-Key` válido |
+| `device_proof_required`, `device_proof_invalid` | 401 | assine o refresh com a chave do aparelho; se a chave sumiu, entre de novo |
+| `attestation_required`, `attestation_failed` | 403 | pegue um desafio novo e ateste; se continuar falhando, o aparelho ou o build não é confiável |
 | `throttled`, `locked`, `too_many_codes`, `code_locked` | 429 | espere `retry_after` segundos |
 | `method_not_allowed`, `unsupported_media_type` | 405, 415 | um bug: método errado, ou um corpo que não é `application/json` |
 
@@ -400,6 +488,6 @@ changelog (no mínimo uma versão minor do SDK).
 
 ## O que vem depois
 
-- **Etapa 3:** atestação do app (App Attest, Play Integrity) e refresh tokens
-  presos a uma chave guardada no aparelho, para que um refresh token copiado
-  não sirva para nada.
+- Atestação de hardware da chave no Android (hoje uma chave `es256` é aceita
+  como o app a envia), entrada da equipe da plataforma pelos apps e tokens de
+  push na sessão.

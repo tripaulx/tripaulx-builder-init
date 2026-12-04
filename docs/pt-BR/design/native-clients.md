@@ -874,7 +874,8 @@ aceitam só as origens que os apps assinam, `WEBAUTHN_REQUIRE_UV`, aceite de
 convite por link, redefinição de senha e cadastro nativos, e
 `NATIVE_MIN_VERSIONS` (426 `client_update_required`). Como usar:
 `docs/pt-BR/mobile.md`; o que mudou: `CHANGELOG.md` 0.14.0. A etapa 3
-(atestação, refresh preso a uma chave) continua em aberto.
+(atestação, refresh preso a uma chave) veio na 0.15.0; veja
+`docs/pt-BR/mobile.md` (chaves do aparelho, atestação do app).
 
 ## 15. Riscos
 

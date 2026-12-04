@@ -42,6 +42,8 @@ def test_public_config_defaults(public_client):
         "native_api_enabled": False,
         "native_min_versions": {},
         "mobile_link_paths": ["/accept-invitation", "/w/*/accept-invitation"],
+        "attestation_mode": "off",
+        "native_device_key": "optional",
     }
 
 

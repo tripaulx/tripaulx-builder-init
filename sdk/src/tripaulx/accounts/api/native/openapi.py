@@ -5,7 +5,7 @@ The other native routes reuse the web documentation (see :mod:`.schema`).
 
 from __future__ import annotations
 
-from drf_spectacular.utils import OpenApiResponse, extend_schema
+from drf_spectacular.utils import OpenApiParameter, OpenApiResponse, extend_schema
 
 from ..openapi import errors
 from ..serializers.native import (
@@ -21,7 +21,13 @@ NATIVE_REFRESH = extend_schema(
         **errors(
             {
                 400: ("invalid",),
-                401: ("session_revoked", "session_expired", "token_not_valid"),
+                401: (
+                    "session_revoked",
+                    "session_expired",
+                    "token_not_valid",
+                    "device_proof_required",
+                    "device_proof_invalid",
+                ),
                 429: ("throttled",),
             }
         ),
@@ -30,8 +36,17 @@ NATIVE_REFRESH = extend_schema(
     description=(
         "Rotates the session's refresh token. The previous token, inside the "
         "grace window, gets the current pair again; an older one, or one "
-        "from another installation, revokes the session (`session_revoked`)."
+        "from another installation, revokes the session (`session_revoked`). "
+        "A session bound to a device key also needs `X-Device-Proof`."
     ),
+    parameters=[
+        OpenApiParameter(
+            "X-Device-Proof",
+            str,
+            OpenApiParameter.HEADER,
+            description="`<unix seconds>.<signature>` (docs: mobile).",
+        )
+    ],
 )
 NATIVE_LOGOUT = extend_schema(
     request=NativeLogoutSerializer,

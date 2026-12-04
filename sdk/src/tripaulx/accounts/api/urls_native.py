@@ -11,6 +11,7 @@ user and every other bearer API stay where they are (``/api/auth/me/``,
 
 from django.urls import path
 
+from .native import attest
 from .native import auth as views
 
 app_name = "tpsdk_accounts_native"
@@ -22,6 +23,12 @@ urlpatterns = [
     path("email/verify/", views.NativeEmailVerifyView.as_view(), name="email-verify"),
     path("email/resend/", views.NativeEmailResendView.as_view(), name="email-resend"),
     path("register/", views.NativeRegisterView.as_view(), name="register"),
+    path(
+        "attest/challenge/",
+        attest.NativeAttestChallengeView.as_view(),
+        name="attest-challenge",
+    ),
+    path("attest/key/", attest.NativeAttestKeyView.as_view(), name="attest-key"),
     path(
         "password/reset/",
         views.NativePasswordResetRequestView.as_view(),

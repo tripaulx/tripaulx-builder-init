@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-04 10:10-0600\n"
+"POT-Creation-Date: 2026-12-04 10:53-0600\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: Portuguese (Brazil)\n"
@@ -125,6 +125,44 @@ msgstr "Senha (de novo): "
 msgid "No administrator was created."
 msgstr "Nenhum administrador foi criado."
 
+#: models/attested_key.py:21
+msgid "key id"
+msgstr "id da chave"
+
+#: models/attested_key.py:22
+msgid "platform"
+msgstr "plataforma"
+
+#: models/attested_key.py:23
+msgid "app id"
+msgstr "id do app"
+
+#: models/attested_key.py:25 models/passkey.py:28
+msgid "public key"
+msgstr "chave pública"
+
+#: models/attested_key.py:26
+msgid "counter"
+msgstr "contador"
+
+#: models/attested_key.py:28 models/auth_session.py:58
+#: models/trusted_device.py:42
+msgid "installation"
+msgstr "instalação"
+
+#: models/attested_key.py:30 models/passkey.py:33 models/totp_device.py:32
+#: models/trusted_device.py:38
+msgid "last used at"
+msgstr "último uso em"
+
+#: models/attested_key.py:33
+msgid "attested key"
+msgstr "chave atestada"
+
+#: models/attested_key.py:34
+msgid "attested keys"
+msgstr "chaves atestadas"
+
 #: models/auth_session.py:33
 msgid "Web"
 msgstr "Web"
@@ -154,10 +192,6 @@ msgstr "tipo de cliente"
 #: models/auth_session.py:55
 msgid "method"
 msgstr "método"
-
-#: models/auth_session.py:58 models/trusted_device.py:42
-msgid "installation"
-msgstr "instalação"
 
 #: models/auth_session.py:60
 msgid "device name"
@@ -208,15 +242,23 @@ msgstr "encerrada em"
 msgid "revoked reason"
 msgstr "motivo do encerramento"
 
-#: models/auth_session.py:83
+#: models/auth_session.py:84
+msgid "device key"
+msgstr "chave do aparelho"
+
+#: models/auth_session.py:88
+msgid "attestation"
+msgstr "atestação"
+
+#: models/auth_session.py:92
 msgid "legacy token id"
 msgstr "id do token antigo"
 
-#: models/auth_session.py:87
+#: models/auth_session.py:96
 msgid "session"
 msgstr "sessão"
 
-#: models/auth_session.py:88
+#: models/auth_session.py:97
 msgid "sessions"
 msgstr "sessões"
 
@@ -310,10 +352,6 @@ msgstr "Um superusuário precisa de is_staff e is_superuser."
 msgid "credential ID"
 msgstr "ID da credencial"
 
-#: models/passkey.py:28
-msgid "public key"
-msgstr "chave pública"
-
 #: models/passkey.py:29
 msgid "signature counter"
 msgstr "contador de assinaturas"
@@ -329,10 +367,6 @@ msgstr "AAGUID"
 #: models/passkey.py:32
 msgid "name"
 msgstr "nome"
-
-#: models/passkey.py:33 models/totp_device.py:32 models/trusted_device.py:38
-msgid "last used at"
-msgstr "último uso em"
 
 #: models/passkey.py:36
 msgid "passkey"
@@ -496,6 +530,30 @@ msgstr "Informe seu nome completo."
 #: services/admins.py:52
 msgid "A user with this e-mail already exists in this workspace."
 msgstr "Já existe um usuário com este e-mail neste workspace."
+
+#: services/attestation/errors.py:15
+msgid "Send the attestation of the app (X-Attestation)."
+msgstr "Envie a atestação do app (X-Attestation)."
+
+#: services/attestation/errors.py:23
+msgid "The app could not be verified."
+msgstr "Não foi possível verificar o app."
+
+#: services/attestation/errors.py:30
+msgid "Send the public key of this device (X-Device-Key)."
+msgstr "Envie a chave pública deste aparelho (X-Device-Key)."
+
+#: services/attestation/errors.py:37
+msgid "The device key is not valid."
+msgstr "A chave do aparelho não é válida."
+
+#: services/attestation/errors.py:45
+msgid "Sign the refresh with the key of this device."
+msgstr "Assine a renovação com a chave deste aparelho."
+
+#: services/attestation/errors.py:53
+msgid "The device proof is not valid."
+msgstr "A prova do aparelho não é válida."
 
 #: services/email_codes.py:67
 msgid "No active code. Request a new one."

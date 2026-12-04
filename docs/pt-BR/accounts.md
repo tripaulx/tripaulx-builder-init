@@ -634,6 +634,13 @@ ou encerra um convite; o login central mantém o seu índice com eles.
 | `SESSION_RETENTION_DAYS` | `30` | Dias que uma sessão encerrada fica guardada até o `purge_personal_data` apagá-la |
 | `SESSION_LEGACY_TOKENS` | `False` | Aceita tokens emitidos antes das sessões (sem `sid`); só para subir da 0.10.x ou anterior (padrão `True` na 0.11 e na 0.12) |
 | `NATIVE_API_ENABLED` | `False` | As rotas nativas (`/api/native/v1/`) respondem; desligado: 404 |
+| `NATIVE_DEVICE_KEY` | `"optional"` | Prende as sessões nativas à chave que o app envia (`required`: recusa entradas sem chave); veja [mobile](mobile.md#chaves-do-aparelho) |
+| `NATIVE_DEVICE_PROOF_SKEW` | `300` | Segundos que o horário de uma prova de refresh pode diferir do servidor |
+| `ATTESTATION_MODE` | `"off"` | Atestação do app nas entradas nativas: `off`, `report`, `enforce` ([mobile](mobile.md#atestação-do-app)) |
+| `ATTESTATION_VERIFIERS` | App Attest, Play Integrity | Classe verificadora por plataforma |
+| `ATTESTATION_CHALLENGE_TTL` | `300` | Segundos de vida de um desafio de atestação |
+| `APP_ATTEST_ENVIRONMENT` | `"production"` | Ambiente do App Attest dos builds (`development` para debug) |
+| `PLAY_INTEGRITY_CREDENTIALS`, `PLAY_INTEGRITY_DEVICE_VERDICTS`, `PLAY_INTEGRITY_MAX_AGE` | `""`, integridade de aparelho ou forte, `300` | Play Integrity: conta de serviço, vereditos de aparelho aceitos, token mais antigo |
 | `NATIVE_MIN_VERSIONS` | `{}` | Versão mais antiga do app atendida por plataforma (`{"ios": "2.1"}`); mais antiga: 426 `client_update_required` ([mobile](mobile.md#versão-mínima-do-app)) |
 | `SESSION_NATIVE_ACCESS_SECONDS` | `900` | Vida de um access token nativo |
 | `SESSION_NATIVE_IDLE_SECONDS` | 30 dias | Uma sessão nativa sem uso por esse tempo acaba |

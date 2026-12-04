@@ -27,6 +27,9 @@ ATTRIBUTE = "_tpsdk_client"
 USER_AGENT_MAX = 255
 DEVICE_NAME_MAX = 120
 APP_VERSION_MAX = 40
+#: Longest proof headers read (an App Attest assertion is about 200 bytes;
+#: a Play Integrity token a few kilobytes).
+PROOF_HEADER_MAX = 8192
 PLATFORMS = {"ios": ClientKind.IOS, "android": ClientKind.ANDROID}
 
 
@@ -46,6 +49,12 @@ class ClientInfo:
     app_version: str = ""
     device_name: str = ""
     installation_id: str = field(default="", repr=False)
+    # Raw proof headers of a native request, read by the services that use
+    # them: X-Attestation (sign-in), X-Device-Key (sign-in), X-Device-Proof
+    # (refresh).
+    attestation: str = field(default="", repr=False)
+    device_key: str = field(default="", repr=False)
+    device_proof: str = field(default="", repr=False)
 
     @property
     def channel(self) -> str:
@@ -107,7 +116,16 @@ def native_client(request: Any) -> ClientInfo:
         app_version=_printable(version, APP_VERSION_MAX),
         device_name=_printable(name, DEVICE_NAME_MAX),
         installation_id=installation_id,
+        attestation=_header(headers, "X-Attestation"),
+        device_key=_header(headers, "X-Device-Key"),
+        device_proof=_header(headers, "X-Device-Proof"),
     )
+
+
+def _header(headers: Any, name: str) -> str:
+    """Return a proof header, stripped; an oversized one counts as absent."""
+    value = str(headers.get(name, "")).strip()
+    return value if len(value) <= PROOF_HEADER_MAX else ""
 
 
 def mark(request: Any, client: ClientInfo) -> None:

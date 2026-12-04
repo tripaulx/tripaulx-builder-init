@@ -78,6 +78,15 @@ class AuthSession(BaseModel):
     revoked_reason = models.CharField(
         _("revoked reason"), max_length=32, blank=True, default=""
     )
+    # The device key every refresh must be signed with: ``es256:<public key>``
+    # or ``appattest:<key id>``; empty: no proof asked (see ``device_keys``).
+    device_key = models.CharField(
+        _("device key"), max_length=255, blank=True, default="", db_default=""
+    )
+    # How the sign-in's app attestation went: "", passed, failed, missing.
+    attestation = models.CharField(
+        _("attestation"), max_length=16, blank=True, default="", db_default=""
+    )
     # ``jti`` of the pre-sessions refresh token this family adopted.
     legacy_jti = models.CharField(
         _("legacy token id"), max_length=64, blank=True, default=""

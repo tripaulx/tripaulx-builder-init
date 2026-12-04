@@ -56,6 +56,14 @@ def test_stage_two_routes_are_documented(schema):
         "/api/native/v1/central/passkey/verify/",
     ):
         assert "post" in paths[path], path
+    for path in (
+        "/api/native/v1/auth/attest/challenge/",
+        "/api/native/v1/auth/attest/key/",
+    ):
+        assert "post" in paths[path], path
+    refresh = paths["/api/native/v1/auth/token/refresh/"]["post"]
+    assert "X-Device-Proof" in {p["name"] for p in refresh["parameters"]}
+    assert "`device_proof_invalid`" in refresh["responses"]["401"]["description"]
     signup = paths["/api/native/v1/auth/signup/"]["post"]["responses"]["201"]
     ref = signup["content"]["application/json"]["schema"]["$ref"]
     assert ref.endswith("/NativeSignupResponse")

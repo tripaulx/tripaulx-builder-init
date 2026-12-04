@@ -34,6 +34,9 @@ class AuthSessionSerializer(serializers.ModelSerializer):
     current = serializers.SerializerMethodField(
         help_text="Whether this is the session of the request."
     )
+    device_bound = serializers.SerializerMethodField(
+        help_text="Whether every refresh must be signed by the device's key."
+    )
 
     class Meta:
         model = AuthSession
@@ -49,12 +52,18 @@ class AuthSessionSerializer(serializers.ModelSerializer):
             "last_seen_at",
             "expires_at",
             "current",
+            "device_bound",
+            "attestation",
         )
         read_only_fields = fields
 
     def get_ip_hint(self, obj: AuthSession) -> str:
         """Return the masked last IP address."""
         return sessions.ip_hint(obj.last_ip)
+
+    def get_device_bound(self, obj: AuthSession) -> bool:
+        """Return whether the session is bound to a device key."""
+        return bool(obj.device_key)
 
     def get_current(self, obj: AuthSession) -> bool:
         """Return whether ``obj`` is the caller's own session."""

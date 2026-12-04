@@ -55,6 +55,34 @@ app_settings = AppSettings(
         # Oldest app version still served, per platform ({"ios": "2.1",
         # "android": "2.1"}): older apps get 426 ``client_update_required``.
         "NATIVE_MIN_VERSIONS": {},
+        # Device keys (docs: mobile): "optional" binds a session to the key the
+        # app sends in X-Device-Key, then every refresh must be signed by it;
+        # "required" refuses a native sign-in without a key.
+        "NATIVE_DEVICE_KEY": "optional",
+        # Seconds a refresh proof's timestamp may differ from the server clock.
+        "NATIVE_DEVICE_PROOF_SKEW": 300,
+        # App attestation of every native sign-in: "off", "report" (record and
+        # signal, never refuse) or "enforce" (refuse without a valid one).
+        "ATTESTATION_MODE": "off",
+        # Verifier per platform (dotted path to a class with ``verify``).
+        "ATTESTATION_VERIFIERS": {
+            "ios": "tripaulx.accounts.services.attestation.apple.AppAttestVerifier",
+            "android": (
+                "tripaulx.accounts.services.attestation.google.PlayIntegrityVerifier"
+            ),
+        },
+        "ATTESTATION_CHALLENGE_TTL": 300,
+        # App Attest: "production" or "development" (debug builds).
+        "APP_ATTEST_ENVIRONMENT": "production",
+        # Play Integrity: service account JSON (the text, or a path to it) that
+        # may call the decode API; the device verdicts accepted (any of them);
+        # the oldest token accepted, in seconds.
+        "PLAY_INTEGRITY_CREDENTIALS": "",
+        "PLAY_INTEGRITY_DEVICE_VERDICTS": (
+            "MEETS_DEVICE_INTEGRITY",
+            "MEETS_STRONG_INTEGRITY",
+        ),
+        "PLAY_INTEGRITY_MAX_AGE": 300,
         # Lifetimes of native sessions: access token, refresh token (a
         # session unused this long ends) and absolute maximum age.
         "SESSION_NATIVE_ACCESS_SECONDS": 15 * 60,

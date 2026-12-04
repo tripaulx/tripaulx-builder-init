@@ -78,6 +78,9 @@ use the web routes and the web kit.
 | `X-Central-Session` | central steps 3 to 5 | the central session; on native routes the only place it is read |
 | `Authorization: Bearer <access>` | where a user is needed | `password/change/`, `sessions/...`; optional on `logout/` |
 | `Accept-Language` | no | translates `detail` (`en`, `pt-br`) |
+| `X-Device-Key` | no | on sign-in: binds the session to a device key ([device keys](#device-keys)) |
+| `X-Device-Proof` | on refresh of a bound session | the device's signature ([device keys](#device-keys)) |
+| `X-Attestation` | with `ATTESTATION_MODE` on | on sign-in: the app's evidence ([attestation](#app-attestation)) |
 
 Every native route refuses, before anything else:
 
@@ -112,6 +115,8 @@ routes on the app host. Central routes live on the app host:
 | POST | `auth/login/resend/` | `{ticket}` | `{detail}` |
 | POST | `auth/email/verify/` | `{email, code}` | `NativeSession` |
 | POST | `auth/email/resend/` | `{email}` | `{detail}` |
+| POST | `auth/attest/challenge/` | — | `{challenge, expires_in}` (404 while attestation is off) |
+| POST | `auth/attest/key/` | `{challenge, key_id, attestation}` (iOS) | 201 `{key_id}` |
 | POST | `auth/register/` | as on the web | 201 `{email, profile, email_verification_required, session}` (`session`: `NativeSession` or `null`) |
 | POST | `auth/password/reset/` | `{email}` | `{detail}` (same answer for any address) |
 | POST | `auth/password/reset/confirm/` | `{email, code, password, password_confirm}` | `{detail}` |
@@ -233,6 +238,86 @@ store. Versions compare by their leading dotted numbers (`2.10` > `2.9`;
 `2.4.0 (311)` is `2.4.0`). `GET /api/auth/config/` tells the minimums in
 `native_min_versions`, so the app can check before it signs in.
 
+## Device keys
+
+A refresh token copied off the phone (a backup, a debugger, malware) should be
+useless. Bind the session to a key that cannot leave the device:
+
+1. On first run, create a P-256 key in the **Secure Enclave** (iOS,
+   `kSecAttrTokenIDSecureEnclave`) or the **Android Keystore**
+   (`KeyGenParameterSpec`, `PURPOSE_SIGN`, `DIGEST_SHA256`, StrongBox when
+   available).
+2. On every request that may open a session (`login/`, `login/verify/`,
+   `passkey/login/complete/`, `register/`, `email/verify/`, `enter/`,
+   `invitations/accept/`, `signup/`) send
+   `X-Device-Key: es256:<base64url public key>`: SubjectPublicKeyInfo DER
+   (Android `getEncoded()`) or the raw 65-byte point (iOS
+   `SecKeyCopyExternalRepresentation`). The session is bound to it
+   (`device_bound: true` in the session list).
+3. Every `token/refresh/` of that session sends
+   `X-Device-Proof: <unix seconds>.<base64url signature>`, the ECDSA-SHA256
+   signature (DER) of
+   `tpsdk-refresh:<unix seconds>:<lowercase hex SHA-256 of the refresh token>`.
+   The time may differ from the server's by `NATIVE_DEVICE_PROOF_SKEW`
+   seconds (300).
+
+A refresh without a valid proof answers 401 `device_proof_required` or
+`device_proof_invalid` and **changes nothing**: the token stays valid for the
+app that holds the key, and `device_proof_failed` is signalled.
+`NATIVE_DEVICE_KEY = "required"` (`APP_NATIVE_DEVICE_KEY`) refuses a sign-in
+without a key (400 `device_key_required`); the default `"optional"` binds only
+when the app sends one. On iOS, with attestation on, the App Attest key can be
+the device key: `X-Device-Key: appattest:<key id>`, and the proof carries the
+assertion (base64url CBOR) of `generateAssertion(keyId, sha256(message))`
+instead of a signature.
+
+## App attestation
+
+Attestation proves that a sign-in comes from **your** app, unmodified, on a
+genuine device: App Attest (iOS) and Play Integrity (Android).
+`ATTESTATION_MODE` (`APP_ATTESTATION_MODE`) is `off` by default; `report`
+checks and records (`attestation` in the session list: `passed`, `failed`,
+`missing`) and signals `attestation_failed`, but lets everyone in: run it
+first, to see how many genuine users fail (simulators, rooted test phones).
+`enforce` refuses: 403 `attestation_required` without evidence, 403
+`attestation_failed` with a bad one (a verifier that crashes fails closed).
+
+The check runs where every native session opens, so it covers every sign-in
+route. For each one:
+
+1. `POST auth/attest/challenge/` → `{challenge, expires_in}` (single use, this
+   installation only, from the same base URL as the sign-in).
+2. Send `X-Attestation: <base64url of JSON>` on the step that opens the session:
+   - **iOS:** `{"challenge", "key_id", "assertion"}`, the assertion (base64)
+     of `generateAssertion(keyId, clientDataHash: sha256(challenge))`;
+   - **Android:** `{"challenge", "token"}`, a Play Integrity token requested
+     with `requestHash = challenge` (standard request) or `nonce = challenge`
+     (classic request).
+
+**iOS keys** are registered once per base URL:
+`DCAppAttestService.generateKey()`, a challenge, then
+`POST auth/attest/key/` with `{challenge, key_id, attestation}` (base64 of
+`attestKey(keyId, clientDataHash: sha256(challenge))`): 201 `{key_id}`. The
+SDK checks Apple's chain (root embedded), the nonce, the App ID
+(`MOBILE_APPS["ios"]`), the environment (`APP_ATTEST_ENVIRONMENT`:
+`production`, or `development` for debug builds) and keeps the key; every
+assertion must raise its counter. A key belongs to the installation that
+registered it.
+
+**Android** needs `tripaulx-sdk[attest-google]` and a Google Cloud service
+account allowed to decode tokens (`PLAY_INTEGRITY_CREDENTIALS`: the JSON or a
+path to it). The verdict must name the app of `MOBILE_APPS["android"]`,
+signed by one of its certificates, `PLAY_RECOGNIZED`, on a device with one of
+`PLAY_INTEGRITY_DEVICE_VERDICTS` (`MEETS_DEVICE_INTEGRITY` or
+`MEETS_STRONG_INTEGRITY`), for this challenge, issued within
+`PLAY_INTEGRITY_MAX_AGE` seconds.
+
+Another vendor (Firebase App Check, ...) plugs in through
+`ATTESTATION_VERIFIERS`: `{platform: "dotted.path.Class"}`, a class whose
+`verify(evidence, *, client)` returns a `Verdict`. `check` warns
+(`tripaulx.W003`) when attestation is on and a platform cannot pass.
+`GET /api/auth/config/` tells `attestation_mode` and `native_device_key`.
+
 ## Signing in
 
 **In a workspace** (the app knows its address):
@@ -320,6 +405,9 @@ of the input to fix, e.g. `password` with `password_rejected`); 429 adds
 | `passkey_required`, `email_verification_required`, `login_forbidden`, `password_required` | 403 | the account's rules (see [accounts](accounts.md#errors)) |
 | `not_found` | 404 | the native API is off, or the object is gone |
 | `client_update_required` | 426 | the app is older than `min_version`: ask the person to update it |
+| `device_key_required`, `device_key_invalid` | 400 | send a valid `X-Device-Key` |
+| `device_proof_required`, `device_proof_invalid` | 401 | sign the refresh with the device key; if the key is gone, sign in again |
+| `attestation_required`, `attestation_failed` | 403 | get a new challenge and attest; still failing: the device or the build is not trusted |
 | `throttled`, `locked`, `too_many_codes`, `code_locked` | 429 | wait `retry_after` seconds |
 | `method_not_allowed`, `unsupported_media_type` | 405, 415 | a bug: wrong method, or a body that is not `application/json` |
 
@@ -389,5 +477,6 @@ minor release of the SDK).
 
 ## What comes next
 
-- **Stage 3:** app attestation (App Attest, Play Integrity) and refresh tokens
-  bound to a key held by the device, so a copied refresh token is useless.
+- Android hardware key attestation for device keys (today an `es256` key is
+  trusted as the app sends it), platform staff entry from the apps, and push
+  tokens on the session.

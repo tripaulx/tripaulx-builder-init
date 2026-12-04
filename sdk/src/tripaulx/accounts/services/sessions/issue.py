@@ -25,7 +25,7 @@ from rest_framework_simplejwt.utils import get_md5_hash_password
 from ...models import AuthSession
 from ...models.auth_session import NATIVE
 from ..tokens import CLAIM_GEN, CLAIM_SCHEMA, CLAIM_SID, TenantRefreshToken
-from . import lifetimes
+from . import device_keys, lifetimes
 from .client import ClientInfo, client_of
 
 
@@ -43,8 +43,15 @@ def open_session(
     ``access_only`` opens a session that ends with its one access token (no
     refresh): the support entry of platform staff, internal tools.
     ``legacy_jti`` names the pre-session refresh token it adopts.
+
+    A native sign-in passes the app attestation first (``ATTESTATION_MODE``)
+    and is bound to the device key it sent (see :mod:`.device_keys`).
     """
+    from ..attestation import gate
+
     info = client or client_of(request)
+    attested = gate.check(info)
+    device_key = device_keys.bind(info)
     now = timezone.now()
     channel = info.channel
     if access_only:
@@ -66,6 +73,8 @@ def open_session(
         refresh_expires_at=refresh_at,
         expires_at=expires_at,
         legacy_jti=legacy_jti,
+        device_key=device_key,
+        attestation=attested.result,
     )
 
 

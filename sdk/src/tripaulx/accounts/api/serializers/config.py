@@ -44,6 +44,8 @@ class AuthConfigResponse(serializers.Serializer):
         child=serializers.CharField(),
         help_text="Oldest app version served per platform (`ios`, `android`).",
     )
+    attestation_mode = serializers.ChoiceField(choices=["off", "report", "enforce"])
+    native_device_key = serializers.ChoiceField(choices=["optional", "required"])
     mobile_link_paths = serializers.ListField(
         child=serializers.CharField(),
         help_text="Paths that open the app (AASA syntax: `*` matches anything).",

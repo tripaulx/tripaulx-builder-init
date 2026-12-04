@@ -49,3 +49,31 @@ def invitation_settings(app_configs: Any = None, **kwargs: Any) -> list[CheckMes
         Error(problem, obj="TRIPAULX", id="tripaulx.E003")
         for problem in modes.settings_problems()
     ]
+
+
+def attestation_settings(app_configs: Any = None, **kwargs: Any) -> list[CheckMessage]:
+    """Warn when attestation is on but a platform cannot pass it.
+
+    With ``ATTESTATION_MODE`` on, an app of a platform with no verifier, or
+    Android without Play Integrity credentials, always fails (``enforce``
+    refuses every sign-in of it).
+    """
+    from tripaulx.core import mobile
+
+    from .conf import app_settings
+
+    if str(app_settings.ATTESTATION_MODE or "off") == "off":
+        return []
+    found = []
+    verifiers = app_settings.ATTESTATION_VERIFIERS or {}
+    if not mobile.configured():
+        found.append("ATTESTATION_MODE is on but MOBILE_APPS lists no app.")
+    for platform, present in (
+        ("ios", bool(mobile.ios_app_ids())),
+        ("android", bool(mobile.android_apps())),
+    ):
+        if present and not verifiers.get(platform):
+            found.append(f"No attestation verifier for {platform}.")
+    if mobile.android_apps() and not app_settings.PLAY_INTEGRITY_CREDENTIALS:
+        found.append("Android attestation needs PLAY_INTEGRITY_CREDENTIALS.")
+    return [Warning(text, id="tripaulx.W003") for text in found]

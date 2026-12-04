@@ -39,10 +39,25 @@ HEADERS = [
         HEADER,
         description="Label of the device in the session list (percent-encoded).",
     ),
+    OpenApiParameter(
+        "X-Device-Key",
+        str,
+        HEADER,
+        description=(
+            "On sign-in: `es256:<public key>` or `appattest:<key id>`; binds the "
+            "session to it (docs: mobile)."
+        ),
+    ),
+    OpenApiParameter(
+        "X-Attestation",
+        str,
+        HEADER,
+        description="On sign-in, when attestation is on: the evidence (docs: mobile).",
+    ),
 ]
 #: What any native route may answer before reading the request.
 REFUSALS = {
-    400: ("installation_id_required", "parse_error"),
+    400: ("installation_id_required", "parse_error", "device_key_invalid"),
     403: ("browser_not_allowed",),
     404: ("not_found",),
     426: ("client_update_required",),

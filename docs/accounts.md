@@ -624,6 +624,13 @@ stores or closes an invitation; the central login keeps its index with them.
 | `SESSION_RETENTION_DAYS` | `30` | Days an ended session is kept before `purge_personal_data` deletes it |
 | `SESSION_LEGACY_TOKENS` | `False` | Accept tokens issued before sessions (no `sid`); only to upgrade from 0.10.x or older (default `True` in 0.11 and 0.12) |
 | `NATIVE_API_ENABLED` | `False` | Native routes (`/api/native/v1/`) answer; off: 404 |
+| `NATIVE_DEVICE_KEY` | `"optional"` | Bind native sessions to the key the app sends (`required`: refuse sign-ins without one); see [mobile](mobile.md#device-keys) |
+| `NATIVE_DEVICE_PROOF_SKEW` | `300` | Seconds a refresh proof's time may differ from the server's |
+| `ATTESTATION_MODE` | `"off"` | App attestation of native sign-ins: `off`, `report`, `enforce` ([mobile](mobile.md#app-attestation)) |
+| `ATTESTATION_VERIFIERS` | App Attest, Play Integrity | Verifier class per platform |
+| `ATTESTATION_CHALLENGE_TTL` | `300` | Seconds an attestation challenge lives |
+| `APP_ATTEST_ENVIRONMENT` | `"production"` | App Attest environment of the builds (`development` for debug) |
+| `PLAY_INTEGRITY_CREDENTIALS`, `PLAY_INTEGRITY_DEVICE_VERDICTS`, `PLAY_INTEGRITY_MAX_AGE` | `""`, device or strong integrity, `300` | Play Integrity: service account, accepted device verdicts, oldest token |
 | `NATIVE_MIN_VERSIONS` | `{}` | Oldest app version served per platform (`{"ios": "2.1"}`); older: 426 `client_update_required` ([mobile](mobile.md#minimum-app-version)) |
 | `SESSION_NATIVE_ACCESS_SECONDS` | `900` | Lifetime of a native access token |
 | `SESSION_NATIVE_IDLE_SECONDS` | 30 days | A native session unused this long ends |

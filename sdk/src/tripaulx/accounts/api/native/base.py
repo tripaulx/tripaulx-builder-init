@@ -8,7 +8,8 @@ Before authentication, permissions and throttles, in this order:
    script can remove them; native HTTP stacks send neither;
 3. no valid ``X-Installation-Id``: 400 ``installation_id_required``;
 4. an app older than ``NATIVE_MIN_VERSIONS`` allows for its platform: 426
-   ``client_update_required`` (with ``min_version``).
+   ``client_update_required`` (with ``min_version``);
+5. a malformed ``X-Device-Key``: 400 ``device_key_invalid``.
 
 Then the request carries its native ``ClientInfo``, which the services read:
 no refresh cookie is read or set, the central session comes from its header
@@ -29,7 +30,7 @@ from rest_framework_simplejwt.settings import api_settings as jwt_settings
 from ...conf import app_settings
 from ...services import sessions
 from ...services.errors import BrowserNotAllowed
-from ...services.sessions import versions
+from ...services.sessions import device_keys, versions
 from .throttling import InstallationRateThrottle
 
 logger = logging.getLogger(__name__)
@@ -65,6 +66,8 @@ class NativeMixin:
         refuse_browsers(request)
         client = sessions.native_client(request)
         versions.check(client)
+        if client.device_key:
+            device_keys.parse(client.device_key)
         sessions.mark(request, client)
         super().initial(request, *args, **kwargs)  # type: ignore[misc]
 

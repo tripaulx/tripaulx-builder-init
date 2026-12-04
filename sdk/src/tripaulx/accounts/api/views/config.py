@@ -19,7 +19,13 @@ from tripaulx.tenants.services.domains import (
 )
 
 from ...conf import app_settings
-from ...services import invitations, profiles, registration, verification
+from ...services import (
+    attestation,
+    invitations,
+    profiles,
+    registration,
+    verification,
+)
 from ...services.sessions import versions
 from .. import openapi
 from .base import AccountsAPIView
@@ -76,5 +82,7 @@ class AuthConfigView(AccountsAPIView):
                 "native_api_enabled": bool(app_settings.NATIVE_API_ENABLED),
                 "native_min_versions": versions.minimums(),
                 "mobile_link_paths": mobile.link_paths(),
+                "attestation_mode": attestation.mode(),
+                "native_device_key": str(app_settings.NATIVE_DEVICE_KEY),
             }
         )

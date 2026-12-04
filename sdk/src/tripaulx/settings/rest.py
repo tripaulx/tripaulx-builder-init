@@ -35,6 +35,8 @@ THROTTLE_RATES: dict[str, str] = {
     # native route also counts per installation, which only ever tightens.
     "native_refresh": "600/min",
     "native_installation": "60/min",
+    # App attestation: a challenge per sign-in, a key registered once.
+    "native_attest": "30/min",
     # AI (tripaulx.ai): the test call spends tokens and holds a worker for up
     # to 30 s; runs are bounded by the daily cap too; polling is cheap.
     "ai_test": "6/min",

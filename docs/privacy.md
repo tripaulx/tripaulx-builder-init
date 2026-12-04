@@ -38,6 +38,7 @@ with every decision, is in [design/pii-encryption.md](design/pii-encryption.md).
 | User `tax_id` | normalized (letters and digits), encrypted + `tax_id_index`, unique per schema |
 | Invitation e-mail and name, trusted device label/IP/agent, session device name/IPs/agent, passkey name, recovery code label | encrypted (the invitation e-mail is indexed) |
 | Installation id of a native app (sessions, trusted devices; central sessions, trusted browsers and passes) | a blind index only (`installation`; workspace scope, or platform scope in the central tables): the id itself is never stored |
+| Device keys and App Attest keys of native apps (`AuthSession.device_key`, `AttestedKey`) | public keys in clear (not secret, they identify a device only to this server); the App Attest key's installation as a blind index. An attestation challenge is cached with a hash of the installation id, for minutes |
 | Central codes, sessions, trusted browsers, e-mail proofs, entry passes | the **global index of the e-mail only**: the address is not kept; IPs and agents encrypted |
 | Staff actor of an entry pass, audit actor, partner seat e-mails, who created a client | encrypted + global index |
 | Audit `detail` and IP | encrypted |
