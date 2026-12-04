@@ -5,11 +5,23 @@ from __future__ import annotations
 from django.conf import settings
 from django.http import Http404, HttpRequest, HttpResponse
 from django.utils import translation
+from django.utils.csp import CSP
+from django.views.decorators.csp import csp_override
 from django.views.decorators.http import require_GET
 
 from ..services import render_mail, sample_context, sample_names
 
+#: What a mail client allows: inline styles and images, never a script. The
+#: project's ``SECURE_CSP`` (``style-src 'self'``) would show the e-mail bare.
+MAIL_CSP = {
+    "default-src": [CSP.NONE],
+    "style-src": [CSP.UNSAFE_INLINE],
+    "img-src": ["http:", "https:", "data:"],
+    "frame-ancestors": [CSP.NONE],
+}
 
+
+@csp_override(MAIL_CSP)
 @require_GET
 def preview(request: HttpRequest, name: str) -> HttpResponse:
     """Render ``name`` with sample data: ``?lang=pt-br&format=html|txt``.

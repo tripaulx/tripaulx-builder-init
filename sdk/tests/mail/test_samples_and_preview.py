@@ -51,6 +51,17 @@ def test_preview_is_debug_only():
             preview(request, "no_such_mail")
 
 
+@override_settings(DEBUG=True, SECURE_CSP={"default-src": ["'self'"]})
+def test_preview_shows_the_styles_under_a_strict_project_csp():
+    from django.middleware.csp import ContentSecurityPolicyMiddleware
+
+    request = RequestFactory().get("/__mail/login_2fa/")
+    middleware = ContentSecurityPolicyMiddleware(lambda r: preview(r, "login_2fa"))
+    policy = middleware(request)["Content-Security-Policy"]
+    assert "style-src 'unsafe-inline'" in policy
+    assert "default-src 'none'" in policy and "script-src" not in policy
+
+
 @pytest.mark.django_db
 def test_send_test_mail_command():
     out = StringIO()

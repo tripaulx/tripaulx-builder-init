@@ -6,6 +6,13 @@ project follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.12.4] - 2026-12-03
+
+### Fixed
+- The DEBUG e-mail preview (`/__mail/<name>/`) has its own Content Security
+  Policy (inline styles and images, no script, like a mail client): under a
+  project's strict `SECURE_CSP` it showed the e-mails without their styles.
+
 ## [0.12.3] - 2026-12-03
 
 ### Added
