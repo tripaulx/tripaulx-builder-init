@@ -334,10 +334,12 @@ Código que autentica alguém fora dos fluxos de login também abre sessão:
 `tokens.refresh_for(user)` um refresh token (a propriedade `access_token` dá o
 access token), `tokens.access_for(user)` só um access token, cuja sessão
 acaba com ele. Não gere tokens direto pelo SimpleJWT: eles não têm sessão e
-passam a ser recusados quando os tokens antigos forem desligados.
+são recusados (a não ser com `SESSION_LEGACY_TOKENS` ligado).
 
-**Upgrade sem logout em massa.** Enquanto `SESSION_LEGACY_TOKENS` estiver
-ligado (o padrão até a 0.13.0, quando desliga), um access token
+**Tokens de antes das sessões.** Desde a 0.13.0 um token sem `sid` é
+recusado (`401 session_revoked`). Um projeto que sobe da 0.10.x ou anterior pode
+ligar `SESSION_LEGACY_TOKENS` para não deslogar todo mundo, e desligar de novo
+quando esses tokens tiverem expirado (12 horas, a vida do refresh). Enquanto estiver ligado, um access token
 emitido antes das sessões (sem `sid`) vale até expirar, e um refresh token sem
 `sid` é adotado no primeiro refresh: uma sessão nova (método `legacy`) guarda o
 `jti` dele, o token velho entra na blacklist, e uma segunda requisição com ele
@@ -630,7 +632,7 @@ ou encerra um convite; o login central mantém o seu índice com eles.
 | `SESSION_REUSE_GRACE_SECONDS` | `{"web": 30, "native": 60}` | Janela em que o refresh token anterior ainda recebe o par atual |
 | `SESSION_STATE_CACHE_SECONDS` | `60` | Quanto tempo uma requisição confia no estado em cache da sessão |
 | `SESSION_RETENTION_DAYS` | `30` | Dias que uma sessão encerrada fica guardada até o `purge_personal_data` apagá-la |
-| `SESSION_LEGACY_TOKENS` | `True` | Aceita tokens emitidos antes das sessões (sem `sid`); desliga na 0.13.0 |
+| `SESSION_LEGACY_TOKENS` | `False` | Aceita tokens emitidos antes das sessões (sem `sid`); só para subir da 0.10.x ou anterior (padrão `True` na 0.11 e na 0.12) |
 | `NATIVE_API_ENABLED` | `False` | As rotas nativas (`/api/native/v1/`) respondem; desligado: 404 |
 | `SESSION_NATIVE_ACCESS_SECONDS` | `900` | Vida de um access token nativo |
 | `SESSION_NATIVE_IDLE_SECONDS` | 30 dias | Uma sessão nativa sem uso por esse tempo acaba |

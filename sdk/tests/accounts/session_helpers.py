@@ -17,6 +17,8 @@ SESSIONS = "/api/auth/sessions/"
 REVOKE_OTHERS = "/api/auth/sessions/revoke-others/"
 BASE = {"BASE_DOMAIN": "sdk.test", "APP_NAME": "Acme"}
 NO_GRACE = {**BASE, "SESSION_REUSE_GRACE_SECONDS": {"web": 0}}
+LEGACY_ON = {**BASE, "SESSION_LEGACY_TOKENS": True}
+LEGACY_NO_GRACE = {**NO_GRACE, "SESSION_LEGACY_TOKENS": True}
 
 
 def claims(raw: str) -> dict[str, Any]:

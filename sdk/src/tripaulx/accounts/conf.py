@@ -45,9 +45,10 @@ app_settings = AppSettings(
         # ``purge_personal_data`` deletes it (encrypted IPs and user agent).
         "SESSION_RETENTION_DAYS": 30,
         # Accept tokens issued before sessions existed (no ``sid``) until they
-        # expire, and adopt their refresh tokens into a session. Meant to
-        # default to False in the next minor release.
-        "SESSION_LEGACY_TOKENS": True,
+        # expire, and adopt their refresh tokens into a session. Off since
+        # 0.13.0; turn it on only to upgrade from 0.10.x or older without a
+        # mass logout, and off again once those tokens expired.
+        "SESSION_LEGACY_TOKENS": False,
         # --- Native apps (iOS/Android) under ``/api/native/v1/`` ---
         # Off answers every native route with 404 (see ``docs/mobile.md``).
         "NATIVE_API_ENABLED": False,

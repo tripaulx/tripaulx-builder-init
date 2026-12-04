@@ -7,7 +7,13 @@ from tripaulx.accounts.models import AuthSession
 from tripaulx.accounts.services.tokens import CLAIM_SCHEMA
 from tripaulx.accounts.signals import refresh_reuse_detected
 
-from .session_helpers import NO_GRACE, REVOKE_OTHERS, SessionTestCase, claims
+from .session_helpers import (
+    LEGACY_NO_GRACE,
+    LEGACY_ON,
+    REVOKE_OTHERS,
+    SessionTestCase,
+    claims,
+)
 
 
 def legacy(user) -> RefreshToken:
@@ -18,6 +24,8 @@ def legacy(user) -> RefreshToken:
 
 
 class LegacyReuseTests(SessionTestCase):
+    tripaulx = LEGACY_ON
+
     def setUp(self):
         super().setUp()
         self.old = legacy(self.user)
@@ -31,7 +39,7 @@ class LegacyReuseTests(SessionTestCase):
 
         refresh_reuse_detected.connect(receiver)
         self.addCleanup(refresh_reuse_detected.disconnect, receiver)
-        with self.settings(TRIPAULX=NO_GRACE):
+        with self.settings(TRIPAULX=LEGACY_NO_GRACE):
             thief = self.refresh(self.raw).data
             resp = self.refresh(self.raw)
         assert resp.status_code == 401

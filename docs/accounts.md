@@ -330,10 +330,12 @@ Code that signs someone in outside the login flows opens a session too:
 `tokens.refresh_for(user)` a refresh token (its `access_token` property gives
 the access token), `tokens.access_for(user)` an access token alone whose
 session ends with it. Do not mint tokens with SimpleJWT directly: they carry
-no session and are refused once legacy tokens are off.
+no session and are refused (unless `SESSION_LEGACY_TOKENS` is on).
 
-**Upgrade without a mass logout.** While `SESSION_LEGACY_TOKENS` is on (the
-default until 0.13.0, when it turns off), an access token
+**Tokens from before sessions.** Since 0.13.0 a token without `sid` is
+refused (`401 session_revoked`). A project upgrading from 0.10.x or older can
+turn `SESSION_LEGACY_TOKENS` on to avoid a mass logout, and off again once
+those tokens expired (12 hours, the refresh lifetime). While it is on, an access token
 issued before sessions (no `sid`) is accepted until it expires, and a refresh
 token without `sid` is adopted on its first refresh: a new session
 (method `legacy`) remembers its `jti`, the old token is blacklisted, and a
@@ -620,7 +622,7 @@ stores or closes an invitation; the central login keeps its index with them.
 | `SESSION_REUSE_GRACE_SECONDS` | `{"web": 30, "native": 60}` | Window in which the previous refresh token still gets the current pair |
 | `SESSION_STATE_CACHE_SECONDS` | `60` | How long a request trusts the cached state of its session |
 | `SESSION_RETENTION_DAYS` | `30` | Days an ended session is kept before `purge_personal_data` deletes it |
-| `SESSION_LEGACY_TOKENS` | `True` | Accept tokens issued before sessions (no `sid`); turns off in 0.13.0 |
+| `SESSION_LEGACY_TOKENS` | `False` | Accept tokens issued before sessions (no `sid`); only to upgrade from 0.10.x or older (default `True` in 0.11 and 0.12) |
 | `NATIVE_API_ENABLED` | `False` | Native routes (`/api/native/v1/`) answer; off: 404 |
 | `SESSION_NATIVE_ACCESS_SECONDS` | `900` | Lifetime of a native access token |
 | `SESSION_NATIVE_IDLE_SECONDS` | 30 days | A native session unused this long ends |

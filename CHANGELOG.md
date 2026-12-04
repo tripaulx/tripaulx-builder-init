@@ -6,6 +6,31 @@ project follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.13.0] - 2026-12-04
+
+Turns off the acceptance of tokens issued before sessions, as announced in 0.11.0.
+No migration, no new setting.
+
+### Changed
+- **`SESSION_LEGACY_TOKENS` defaults to `False`.** An access or refresh token
+  without a session (`sid`) answers `401 session_revoked`; a refresh token is no
+  longer adopted into a session. Absence of the claim never counts as permission.
+
+### Upgrade (projects)
+
+1. **From 0.11.x or 0.12.x** (sessions already in place): nothing to do. Every
+   token issued by those releases carries a session; legacy refresh tokens from
+   0.10.x expired long ago (12 hours).
+2. **From 0.10.x or older, straight to this release**: everyone signed in is
+   signed out on deploy. To avoid it, set `"SESSION_LEGACY_TOKENS": True` in
+   `TRIPAULX` for the first deploy and remove it 12 hours later (the refresh
+   lifetime), or upgrade through 0.12 first.
+3. **Code that mints tokens with SimpleJWT directly** (`RefreshToken.for_user`,
+   `AccessToken.for_user`) now gets refused tokens: use
+   `tripaulx.accounts.services.tokens.tokens_for`, `refresh_for` or `access_for`,
+   which open a session.
+4. Template: the SDK pin is `tripaulx-sdk>=0.13,<0.14`.
+
 ## [0.12.4] - 2026-12-03
 
 ### Fixed
