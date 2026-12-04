@@ -603,7 +603,10 @@ stores or closes an invitation; the central login keeps its index with them.
 |---|---|---|
 | `APP_NAME` | `"App"` | Brand in e-mails, TOTP issuer and passkey RP name |
 | `FIELD_ENCRYPTION_KEY` | `""` | Fernet key; empty derives one from `SECRET_KEY` (dev only) |
-| `EMAIL_LOGO_URL` | `""` | Logo at the top of HTML e-mails |
+| `EMAIL_LOGO_URL` | `""` | Logo at the top of HTML e-mails (PNG; most clients do not show SVG) |
+| `EMAIL_LOGO_WIDTH` / `EMAIL_LOGO_HEIGHT` | `46` / `46` | Size the logo is shown at, in px; a square logo gets rounded corners |
+| `EMAIL_ACCENT_COLOR` | `"#0f172a"` | Buttons and links of the e-mails (`#rrggbb`) |
+| `EMAIL_ACCENT_TEXT_COLOR` | `"#ffffff"` | Text on the buttons; a bad colour or size fails `check` (`tripaulx.E004`) |
 | `OTP_LENGTH` | `6` | Digits of e-mail codes |
 | `OTP_TTL_SECONDS` | `600` | Lifetime of e-mail codes |
 | `OTP_MAX_ATTEMPTS` | `5` | Wrong guesses before a code dies |

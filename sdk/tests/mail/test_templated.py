@@ -14,6 +14,11 @@ def test_brand_comes_from_settings():
     assert brand_context() == {
         "app_name": "Acme",
         "logo_url": "https://example.com/logo.png",
+        "logo_width": 46,
+        "logo_height": 46,
+        "logo_rounded": True,
+        "accent": "#0f172a",
+        "accent_text": "#ffffff",
     }
     text, html = render_mail("login_2fa", CONTEXT)
     assert '<img src="https://example.com/logo.png"' in html

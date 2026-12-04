@@ -35,6 +35,11 @@ TRIPAULX = {
     # Tax id checks, e.g. tripaulx.vault.pii.validators.br_cpf (comma-separated).
     "PII_TAX_ID_VALIDATORS": tuple(get_env_list("APP_PII_TAX_ID_VALIDATORS")),
     "EMAIL_LOGO_URL": get_env("APP_EMAIL_LOGO_URL", ""),
+    # Size the logo is shown at (px) and the colour of buttons and links.
+    "EMAIL_LOGO_WIDTH": get_env_int("APP_EMAIL_LOGO_WIDTH", 46),
+    "EMAIL_LOGO_HEIGHT": get_env_int("APP_EMAIL_LOGO_HEIGHT", 46),
+    "EMAIL_ACCENT_COLOR": get_env("APP_EMAIL_ACCENT_COLOR", "#0f172a"),
+    "EMAIL_ACCENT_TEXT_COLOR": get_env("APP_EMAIL_ACCENT_TEXT_COLOR", "#ffffff"),
     "SIGNUP_ENABLED": get_env_bool("APP_SIGNUP_ENABLED", default=True),
     # Central login (api/central/): off answers its endpoints with 404.
     "CENTRAL_LOGIN_ENABLED": get_env_bool("APP_CENTRAL_LOGIN_ENABLED", default=True),

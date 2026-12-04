@@ -613,7 +613,10 @@ ou encerra um convite; o login central mantém o seu índice com eles.
 |---|---|---|
 | `APP_NAME` | `"App"` | Marca nos e-mails, issuer do TOTP e nome do RP das passkeys |
 | `FIELD_ENCRYPTION_KEY` | `""` | Chave Fernet; vazia deriva uma do `SECRET_KEY` (só em dev) |
-| `EMAIL_LOGO_URL` | `""` | Logo no topo dos e-mails HTML |
+| `EMAIL_LOGO_URL` | `""` | Logo no topo dos e-mails HTML (PNG; a maioria dos clientes não mostra SVG) |
+| `EMAIL_LOGO_WIDTH` / `EMAIL_LOGO_HEIGHT` | `46` / `46` | Tamanho do logo, em px; logo quadrado ganha cantos arredondados |
+| `EMAIL_ACCENT_COLOR` | `"#0f172a"` | Botões e links dos e-mails (`#rrggbb`) |
+| `EMAIL_ACCENT_TEXT_COLOR` | `"#ffffff"` | Texto sobre os botões; cor ou tamanho inválido reprova o `check` (`tripaulx.E004`) |
 | `OTP_LENGTH` | `6` | Dígitos dos códigos por e-mail |
 | `OTP_TTL_SECONDS` | `600` | Validade dos códigos por e-mail |
 | `OTP_MAX_ATTEMPTS` | `5` | Erros antes de o código morrer |

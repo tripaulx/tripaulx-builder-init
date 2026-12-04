@@ -3,7 +3,8 @@
 Every e-mail has a plain-text and an HTML version, rendered from
 ``tripaulx/mail/<name>.txt`` and ``tripaulx/mail/<name>.html``. A project
 overrides any of them by creating the same path in its ``templates/`` folder.
-The brand (``APP_NAME`` and ``EMAIL_LOGO_URL``) comes from ``TRIPAULX``.
+The brand (``APP_NAME``, the logo and the accent colour) comes from
+``TRIPAULX``; see :mod:`.brand`.
 """
 
 from __future__ import annotations
@@ -15,17 +16,7 @@ from django.conf import settings
 from django.core.mail import EmailMultiAlternatives
 from django.template.loader import render_to_string
 
-from tripaulx.core.conf import app_settings as core_settings
-
-from ..conf import app_settings
-
-
-def brand_context() -> dict[str, str]:
-    """Return the brand variables available to every e-mail template."""
-    return {
-        "app_name": core_settings.APP_NAME,
-        "logo_url": app_settings.EMAIL_LOGO_URL,
-    }
+from .brand import brand_context
 
 
 def render_mail(name: str, context: Mapping[str, Any]) -> tuple[str, str]:

@@ -6,8 +6,11 @@
         <tr><td style="padding:24px 40px 0;">
           <p style="margin:0;font-size:15px;line-height:22px;color:#0f172a;">{% translate "To accept it, sign in with this e-mail address on the sign-in page. We will send you a code there, and on your first access you create your password." %}</p>
         </td></tr>
-        <tr><td style="padding:14px 40px 0;">
-          <p style="margin:0;font-size:15px;line-height:22px;color:#0f172a;word-break:break-all;"><a href="{{ url }}" style="color:#0f172a;">{{ url }}</a></p>
+        <tr><td style="padding:20px 40px 0;text-align:center;">
+          <a href="{{ url }}" style="display:inline-block;background:{{ accent }};color:{{ accent_text }};text-decoration:none;font-size:15px;font-weight:600;padding:12px 24px;border-radius:10px;">{% translate "Go to the sign-in page" %}</a>
+        </td></tr>
+        <tr><td style="padding:12px 40px 0;text-align:center;">
+          <p style="margin:0;font-size:13px;line-height:20px;color:#64748b;word-break:break-all;"><a href="{{ url }}" style="color:{{ accent }};">{{ url }}</a></p>
         </td></tr>
         <tr><td style="padding:14px 40px 0;">
           <p style="margin:0;font-size:13px;color:#64748b;">{% blocktranslate count days=days %}The invitation is valid for {{ days }} day.{% plural %}The invitation is valid for {{ days }} days.{% endblocktranslate %}</p>

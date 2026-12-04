@@ -11,3 +11,11 @@ class MailConfig(AppConfig):
     label = "tpsdk_mail"
     verbose_name = _("E-mail")
     default_auto_field = "django.db.models.BigAutoField"
+
+    def ready(self) -> None:
+        """Register the system check of the e-mail brand."""
+        from django.core import checks
+
+        from .checks import brand_settings
+
+        checks.register(brand_settings)

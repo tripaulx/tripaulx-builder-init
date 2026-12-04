@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-03 10:59-0600\n"
+"POT-Creation-Date: 2026-12-03 19:47-0600\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: Portuguese (Brazil)\n"
@@ -778,7 +778,7 @@ msgstr[0] "O link expira em %(days)s dia."
 msgstr[1] "O link expira em %(days)s dias."
 
 #: templates/tripaulx/mail/invite.html:13 templates/tripaulx/mail/invite.txt:6
-#: templates/tripaulx/mail/invite_notice.html:17
+#: templates/tripaulx/mail/invite_notice.html:20
 #: templates/tripaulx/mail/invite_notice.txt:9
 msgid "If you were not expecting this invitation, you can ignore this e-mail."
 msgstr "Se você não esperava este convite, pode ignorar este e-mail."
@@ -802,7 +802,11 @@ msgstr ""
 "Para aceitar, entre com este endereço de e-mail na página de acesso. Lá "
 "enviaremos um código e, no primeiro acesso, você cria a sua senha."
 
-#: templates/tripaulx/mail/invite_notice.html:13
+#: templates/tripaulx/mail/invite_notice.html:10
+msgid "Go to the sign-in page"
+msgstr "Ir para a página de acesso"
+
+#: templates/tripaulx/mail/invite_notice.html:16
 #: templates/tripaulx/mail/invite_notice.txt:4
 #, python-format
 msgid "The invitation is valid for %(days)s day."
@@ -810,7 +814,7 @@ msgid_plural "The invitation is valid for %(days)s days."
 msgstr[0] "O convite vale por %(days)s dia."
 msgstr[1] "O convite vale por %(days)s dias."
 
-#: templates/tripaulx/mail/invite_notice.html:14
+#: templates/tripaulx/mail/invite_notice.html:17
 #: templates/tripaulx/mail/invite_notice.txt:8
 msgid ""
 "This e-mail does not sign you in and holds no code: never share a code you "

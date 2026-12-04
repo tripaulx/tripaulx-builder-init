@@ -6,6 +6,17 @@ project follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.12.3] - 2026-12-03
+
+### Added
+- E-mail brand settings: `EMAIL_ACCENT_COLOR` and `EMAIL_ACCENT_TEXT_COLOR`
+  colour the buttons and links of every e-mail; `EMAIL_LOGO_WIDTH` and
+  `EMAIL_LOGO_HEIGHT` show a wordmark at its own proportions (only a square
+  logo is rounded). A bad value never reaches the markup and fails `check`
+  with `tripaulx.E004`. Defaults keep the e-mails as they were.
+- The informative invitation e-mail gets a "Go to the sign-in page" button
+  (the address stays written below it).
+
 ## [0.12.2] - 2026-12-03
 
 ### Fixed
