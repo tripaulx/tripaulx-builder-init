@@ -16,6 +16,7 @@ urlpatterns = [
     path("api/central/", include("tripaulx.central.api.urls")),
     # Native iOS/Android apps (404 unless APP_NATIVE_API=1): platform staff
     # sign in here, and the central login of the apps.
+    path("api/native/v1/auth/", include("tripaulx.accounts.api.urls_native_public")),
     path("api/native/v1/auth/", include("tripaulx.accounts.api.urls_native")),
     path("api/native/v1/central/", include("tripaulx.central.api.urls_native")),
     # Platform staff (is_staff of this schema): create and manage partners.

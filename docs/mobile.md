@@ -20,7 +20,15 @@ APP_NATIVE_API=1               # NATIVE_API_ENABLED
 APP_NATIVE_ACCESS_MINUTES=15   # SESSION_NATIVE_ACCESS_SECONDS
 APP_NATIVE_REFRESH_DAYS=30     # SESSION_NATIVE_IDLE_SECONDS
 APP_NATIVE_SESSION_MAX_DAYS=90 # SESSION_NATIVE_MAX_AGE
+APP_IOS_APP_IDS=ABCDE12345.com.example.app        # MOBILE_APPS["ios"]
+APP_ANDROID_PACKAGE=com.example.app               # MOBILE_APPS["android"]
+APP_ANDROID_CERT_FINGERPRINTS=AB:CD:…:EF          # SHA-256 of the signing certificates
+APP_NATIVE_MIN_IOS=                               # NATIVE_MIN_VERSIONS["ios"]
+APP_NATIVE_MIN_ANDROID=                           # NATIVE_MIN_VERSIONS["android"]
 ```
+
+The apps themselves (`MOBILE_APPS`) are only needed for passkeys and
+universal links: see [associated domains](#associated-domains-and-passkeys).
 
 Turn it on only with a **shared cache** (Redis, `REDIS_URL`): signing a device
 out kills its access token in every process at once only when they share the
@@ -78,6 +86,7 @@ Every native route refuses, before anything else:
 | `NATIVE_API_ENABLED` off | 404 `not_found` |
 | an `Origin` header (any value, `null` too) or any `Sec-Fetch-*` header | 403 `browser_not_allowed` |
 | no valid `X-Installation-Id` | 400 `installation_id_required` |
+| an app older than `NATIVE_MIN_VERSIONS` for its platform | 426 `client_update_required` (see [minimum version](#minimum-app-version)) |
 
 Browsers send `Origin` and `Sec-Fetch-*` on their own and no script can remove
 them; `URLSession`, OkHttp, Ktor, Dart `http` and React Native `fetch` send
@@ -104,6 +113,14 @@ routes on the app host. Central routes live on the app host:
 | POST | `auth/email/verify/` | `{email, code}` | `NativeSession` |
 | POST | `auth/email/resend/` | `{email}` | `{detail}` |
 | POST | `auth/register/` | as on the web | 201 `{email, profile, email_verification_required, session}` (`session`: `NativeSession` or `null`) |
+| POST | `auth/password/reset/` | `{email}` | `{detail}` (same answer for any address) |
+| POST | `auth/password/reset/confirm/` | `{email, code, password, password_confirm}` | `{detail}` |
+| POST | `auth/passkey/login/begin/` | `{email?}` | `{ticket, options}` |
+| POST | `auth/passkey/login/complete/` | `{ticket, credential}` | `NativeSession` |
+| POST | `auth/passkey/register/begin/` | bearer | the creation options |
+| POST | `auth/passkey/register/complete/` | bearer + `{credential, name?}` | 201 `{passkeys}` |
+| POST | `auth/invitations/accept/` | `{token, password, password_confirm, full_name?}` (link invitations) | 201 `NativeSession` |
+| POST | `auth/signup/` (app host) | as on the web | 201 `{workspace_…, session}` (`session`: `NativeSession` or `null`) |
 | POST | `auth/password/change/` | bearer + `{current_password, new_password, new_password_confirm}` | `{detail}` + the session's next tokens |
 | POST | `auth/token/refresh/` | `{refresh}` | `NativeTokens` |
 | POST | `auth/logout/` | `{refresh?, everywhere?}`, bearer optional | 204 |
@@ -115,6 +132,8 @@ routes on the app host. Central routes live on the app host:
 | POST | `central/code/` | `{ticket, code, trust_device?}` | `{session, expires_in, workspaces}` (+ `device_token`) |
 | GET | `central/workspaces/` | `X-Central-Session` | `{workspaces}` |
 | POST | `central/password/` | `X-Central-Session`, `{workspace, password}` | `{workspaces}` |
+| POST | `central/passkey/options/` | `X-Central-Session`, `{workspace}` | `{options, expires_in}` |
+| POST | `central/passkey/verify/` | `X-Central-Session`, `{workspace, credential}` | `{workspaces}` |
 | POST | `central/invitations/accept/` | `X-Central-Session`, `{workspace, full_name, password, password_confirm, ...fields}` | `{workspaces}` (informative invitations; 404 in link mode) |
 | POST | `central/enter/` | `X-Central-Session`, `{workspace}` | `{entry_pass, enter_url, expires_in}` |
 | POST | `central/forget/` | `X-Central-Session` | 204 |
@@ -123,9 +142,12 @@ routes on the app host. Central routes live on the app host:
 Everything else (`/api/auth/me/`, `/api/v1/...`, the project's own API) is a
 bearer route: the app calls it with its access token, exactly like the web.
 
-Not native yet (stage 2): passkey login and registration, unlocking a
-workspace with a passkey, accepting an invitation **by its e-mailed link** and
-workspace signup. Those need associated domains and universal links. An app
+Passkeys need the apps in `MOBILE_APPS` (see
+[associated domains](#associated-domains-and-passkeys)); without them every
+passkey ceremony of an app is refused and `central/workspaces/` says
+`passkey: false`. An invitation link (`INVITATION_MODE = "link"`) opens the app
+as a universal link: the app reads `token` from the URL and posts it to
+`auth/invitations/accept/` on the workspace of that address. An app also
 accepts invitations through the central login when the project uses
 informative invitations (`INVITATION_MODE = "informative"`, see
 [central](central.md#informative-invitations)): an entry of
@@ -161,6 +183,55 @@ accept again.
 `*_expires_in` are seconds. Schedule the next refresh from the moment the
 answer arrived, on a monotonic clock, a little before `access_expires_in`;
 never decode a token or trust the device clock.
+
+## Associated domains and passkeys
+
+`MOBILE_APPS` names the project's apps; from it every host serves the two
+files the platforms fetch, as JSON with no redirect (404 without an app of
+that platform):
+
+```json
+// GET /.well-known/apple-app-site-association
+{"applinks": {"details": [{"appIDs": ["ABCDE12345.com.example.app"],
+   "components": [{"/": "/accept-invitation"}, {"/": "/w/*/accept-invitation"}]}]},
+ "webcredentials": {"apps": ["ABCDE12345.com.example.app"]}}
+
+// GET /.well-known/assetlinks.json
+[{"relation": ["delegate_permission/common.handle_all_urls",
+               "delegate_permission/common.get_login_creds"],
+  "target": {"namespace": "android_app", "package_name": "com.example.app",
+             "sha256_cert_fingerprints": ["AB:CD:…:EF"]}}]
+```
+
+`MOBILE_LINK_PATHS` lists the paths that open the app (AASA syntax, `*`
+matches anything); `GET /api/auth/config/` repeats them in `mobile_link_paths`.
+`check` refuses a malformed app id or fingerprint (`tripaulx.E005`).
+
+- **iOS:** add `webcredentials:<rp id>` and `applinks:<host>` to the
+  Associated Domains entitlement (`?mode=developer` in development skips
+  Apple's CDN). The RP ID is the workspace host, or `WEBAUTHN_RP_ID` when the
+  project pins the parent domain: the file must be served there too.
+- **Android:** list the **Play App Signing** certificate (and the upload one
+  for internal builds); declare the App Links with `autoVerify`. Never carry a
+  token in a custom scheme (`myapp://`): any app can register it.
+
+**Passkeys.** The ceremonies are the web ones under `auth/passkey/…` and
+`central/passkey/…`; the app passes `options` to `ASAuthorizationController`
+(iOS) or Credential Manager (Android) and posts the `credential` JSON back.
+A native route accepts only the origins the apps sign: `https://<rp id>`
+(iOS) and `android:apk-key-hash:<base64url of the certificate's SHA-256>`
+(Android, one per fingerprint). `WEBAUTHN_REQUIRE_UV` (`APP_WEBAUTHN_REQUIRE_UV`)
+demands biometrics or the device PIN in every ceremony, web and app.
+
+## Minimum app version
+
+`NATIVE_MIN_VERSIONS` (`{"ios": "2.1", "android": "2.1"}`) names the oldest
+version still served per platform. An older `X-Client-Version`, or none at
+all, gets 426 `client_update_required` with `min_version` on every native
+route, refresh included: show an "update the app" screen that links to the
+store. Versions compare by their leading dotted numbers (`2.10` > `2.9`;
+`2.4.0 (311)` is `2.4.0`). `GET /api/auth/config/` tells the minimums in
+`native_min_versions`, so the app can check before it signs in.
 
 ## Signing in
 
@@ -248,6 +319,7 @@ of the input to fix, e.g. `password` with `password_rejected`); 429 adds
 | `permission_denied` | 403 | not allowed here (e.g. `register/` while registration is off) |
 | `passkey_required`, `email_verification_required`, `login_forbidden`, `password_required` | 403 | the account's rules (see [accounts](accounts.md#errors)) |
 | `not_found` | 404 | the native API is off, or the object is gone |
+| `client_update_required` | 426 | the app is older than `min_version`: ask the person to update it |
 | `throttled`, `locked`, `too_many_codes`, `code_locked` | 429 | wait `retry_after` seconds |
 | `method_not_allowed`, `unsupported_media_type` | 405, 415 | a bug: wrong method, or a body that is not `application/json` |
 
@@ -317,10 +389,5 @@ minor release of the SDK).
 
 ## What comes next
 
-- **Stage 2:** associated domains (`apple-app-site-association`,
-  `assetlinks.json`), native passkeys (iOS and Android WebAuthn origins),
-  universal links for invitations and password reset, and a minimum app
-  version per platform in `config/`. The passkey user handle is already an
-  opaque random value per account.
 - **Stage 3:** app attestation (App Attest, Play Integrity) and refresh tokens
   bound to a key held by the device, so a copied refresh token is useless.

@@ -866,6 +866,16 @@ nativos aos URLconfs; `CORS_URLS_REGEX` exclui `/api/native/`; ligar
   cadastro de workspace, desbloqueio central com passkey e a entrada da equipe
   da plataforma.
 
+### Etapa 2 (0.14.0): domínios associados, passkeys nativas, links, versões
+
+Fora do escopo deste desenho (D15), feita depois: `MOBILE_APPS` e os dois
+arquivos `.well-known`, rotas nativas de passkey (workspace e central) que
+aceitam só as origens que os apps assinam, `WEBAUTHN_REQUIRE_UV`, aceite de
+convite por link, redefinição de senha e cadastro nativos, e
+`NATIVE_MIN_VERSIONS` (426 `client_update_required`). Como usar:
+`docs/pt-BR/mobile.md`; o que mudou: `CHANGELOG.md` 0.14.0. A etapa 3
+(atestação, refresh preso a uma chave) continua em aberto.
+
 ## 15. Riscos
 
 | Risco | Mitigação |

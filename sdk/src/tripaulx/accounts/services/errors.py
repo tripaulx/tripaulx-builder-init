@@ -158,3 +158,11 @@ class InstallationRequired(NativeRefused):
 
     code = "installation_id_required"
     default_message = _("Send the installation id of the app (X-Installation-Id).")
+
+
+class ClientUpdateRequired(NativeRefused):
+    """The app is older than ``NATIVE_MIN_VERSIONS`` allows for its platform."""
+
+    status_code = 426
+    code = "client_update_required"
+    default_message = _("This version of the app is no longer supported. Update it.")

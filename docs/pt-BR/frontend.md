@@ -27,7 +27,7 @@ urlpatterns += spa_urlpatterns()
 - Todo caminho cujo primeiro segmento não esteja excluído responde a página:
   `/login`, `/w/<id>/settings/team`, `/` no subdomínio de um workspace. Os
   segmentos excluídos são `SPA_EXCLUDE` (`api`, `i18n`, `static`, `media`,
-  `healthz`, `readyz`, `__mail`, `__debug__`) mais o prefixo do admin, então
+  `healthz`, `readyz`, `__mail`, `__debug__`, `.well-known`) mais o prefixo do admin, então
   um caminho desconhecido da API continua com o 404 em JSON.
 - Só `GET` e `HEAD`; os outros métodos respondem 405.
 - A página sai com `Cache-Control: no-cache` (um deploy novo aparece na hora)

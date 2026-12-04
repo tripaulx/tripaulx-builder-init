@@ -6,7 +6,9 @@ Before authentication, permissions and throttles, in this order:
 2. a browser (``Origin``, of any value, or any ``Sec-Fetch-*`` header): 403
    ``browser_not_allowed``. Browsers send them on every request and no
    script can remove them; native HTTP stacks send neither;
-3. no valid ``X-Installation-Id``: 400 ``installation_id_required``.
+3. no valid ``X-Installation-Id``: 400 ``installation_id_required``;
+4. an app older than ``NATIVE_MIN_VERSIONS`` allows for its platform: 426
+   ``client_update_required`` (with ``min_version``).
 
 Then the request carries its native ``ClientInfo``, which the services read:
 no refresh cookie is read or set, the central session comes from its header
@@ -27,6 +29,7 @@ from rest_framework_simplejwt.settings import api_settings as jwt_settings
 from ...conf import app_settings
 from ...services import sessions
 from ...services.errors import BrowserNotAllowed
+from ...services.sessions import versions
 from .throttling import InstallationRateThrottle
 
 logger = logging.getLogger(__name__)
@@ -60,7 +63,9 @@ class NativeMixin:
         if not enabled():
             raise Http404
         refuse_browsers(request)
-        sessions.mark(request, sessions.native_client(request))
+        client = sessions.native_client(request)
+        versions.check(client)
+        sessions.mark(request, client)
         super().initial(request, *args, **kwargs)  # type: ignore[misc]
 
     def get_throttles(self) -> list[Any]:

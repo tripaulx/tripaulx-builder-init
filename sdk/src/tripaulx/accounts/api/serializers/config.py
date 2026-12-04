@@ -40,6 +40,14 @@ class AuthConfigResponse(serializers.Serializer):
     central_session_cookie = serializers.BooleanField()
     refresh_cookie = serializers.BooleanField()
     native_api_enabled = serializers.BooleanField()
+    native_min_versions = serializers.DictField(
+        child=serializers.CharField(),
+        help_text="Oldest app version served per platform (`ios`, `android`).",
+    )
+    mobile_link_paths = serializers.ListField(
+        child=serializers.CharField(),
+        help_text="Paths that open the app (AASA syntax: `*` matches anything).",
+    )
 
 
 class WorkspaceLookupResponse(serializers.Serializer):

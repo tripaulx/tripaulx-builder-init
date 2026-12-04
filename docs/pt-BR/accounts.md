@@ -634,6 +634,7 @@ ou encerra um convite; o login central mantém o seu índice com eles.
 | `SESSION_RETENTION_DAYS` | `30` | Dias que uma sessão encerrada fica guardada até o `purge_personal_data` apagá-la |
 | `SESSION_LEGACY_TOKENS` | `False` | Aceita tokens emitidos antes das sessões (sem `sid`); só para subir da 0.10.x ou anterior (padrão `True` na 0.11 e na 0.12) |
 | `NATIVE_API_ENABLED` | `False` | As rotas nativas (`/api/native/v1/`) respondem; desligado: 404 |
+| `NATIVE_MIN_VERSIONS` | `{}` | Versão mais antiga do app atendida por plataforma (`{"ios": "2.1"}`); mais antiga: 426 `client_update_required` ([mobile](mobile.md#versão-mínima-do-app)) |
 | `SESSION_NATIVE_ACCESS_SECONDS` | `900` | Vida de um access token nativo |
 | `SESSION_NATIVE_IDLE_SECONDS` | 30 dias | Uma sessão nativa sem uso por esse tempo acaba |
 | `SESSION_NATIVE_MAX_AGE` | 90 dias | Idade máxima absoluta de uma sessão nativa |
@@ -641,7 +642,8 @@ ou encerra um convite; o login central mantém o seu índice com eles.
 | `TOTP_ISSUER` | `""` | Issuer no aplicativo; vazio usa `APP_NAME` |
 | `WEBAUTHN_RP_ID` | `""` | Vazio usa o host da requisição |
 | `WEBAUTHN_RP_NAME` | `""` | Vazio usa `APP_NAME` |
-| `WEBAUTHN_ORIGINS` | `()` | Origens extras aceitas |
+| `WEBAUTHN_ORIGINS` | `()` | Origens extras aceitas (rotas web; as rotas nativas aceitam as origens dos apps, veja [mobile](mobile.md#domínios-associados-e-passkeys)) |
+| `WEBAUTHN_REQUIRE_UV` | `False` | Exige verificação do usuário (biometria, PIN do aparelho) em toda cerimônia de passkey |
 | `WEBAUTHN_CHALLENGE_TTL` | `300` | Segundos que um desafio fica no cache |
 | `SIGNUP_ENABLED` | `True` | Liga/desliga o cadastro público |
 | `EMAIL_VERIFICATION_REQUIRED` | `True` | Contas novas confirmam o e-mail por código; desligado responde com sessão |

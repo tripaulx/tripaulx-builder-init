@@ -624,6 +624,7 @@ stores or closes an invitation; the central login keeps its index with them.
 | `SESSION_RETENTION_DAYS` | `30` | Days an ended session is kept before `purge_personal_data` deletes it |
 | `SESSION_LEGACY_TOKENS` | `False` | Accept tokens issued before sessions (no `sid`); only to upgrade from 0.10.x or older (default `True` in 0.11 and 0.12) |
 | `NATIVE_API_ENABLED` | `False` | Native routes (`/api/native/v1/`) answer; off: 404 |
+| `NATIVE_MIN_VERSIONS` | `{}` | Oldest app version served per platform (`{"ios": "2.1"}`); older: 426 `client_update_required` ([mobile](mobile.md#minimum-app-version)) |
 | `SESSION_NATIVE_ACCESS_SECONDS` | `900` | Lifetime of a native access token |
 | `SESSION_NATIVE_IDLE_SECONDS` | 30 days | A native session unused this long ends |
 | `SESSION_NATIVE_MAX_AGE` | 90 days | Absolute maximum age of a native session |
@@ -631,7 +632,8 @@ stores or closes an invitation; the central login keeps its index with them.
 | `TOTP_ISSUER` | `""` | Issuer in the app; empty uses `APP_NAME` |
 | `WEBAUTHN_RP_ID` | `""` | Empty uses the request host |
 | `WEBAUTHN_RP_NAME` | `""` | Empty uses `APP_NAME` |
-| `WEBAUTHN_ORIGINS` | `()` | Extra accepted origins |
+| `WEBAUTHN_ORIGINS` | `()` | Extra accepted origins (web routes; native routes accept the apps' origins, see [mobile](mobile.md#associated-domains-and-passkeys)) |
+| `WEBAUTHN_REQUIRE_UV` | `False` | Demand user verification (biometrics, device PIN) in every passkey ceremony |
 | `WEBAUTHN_CHALLENGE_TTL` | `300` | Seconds a challenge stays in the cache |
 | `SIGNUP_ENABLED` | `True` | Public signup on/off |
 | `EMAIL_VERIFICATION_REQUIRED` | `True` | New accounts confirm the e-mail by code; off answers with a session |

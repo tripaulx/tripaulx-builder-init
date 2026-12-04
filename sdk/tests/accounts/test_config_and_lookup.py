@@ -40,6 +40,8 @@ def test_public_config_defaults(public_client):
         "central_session_cookie": False,
         "refresh_cookie": False,
         "native_api_enabled": False,
+        "native_min_versions": {},
+        "mobile_link_paths": ["/accept-invitation", "/w/*/accept-invitation"],
     }
 
 

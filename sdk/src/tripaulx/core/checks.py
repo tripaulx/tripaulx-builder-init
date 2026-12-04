@@ -6,8 +6,9 @@ from pathlib import Path
 from typing import Any
 
 from django.conf import settings
-from django.core.checks import CheckMessage, Warning
+from django.core.checks import CheckMessage, Error, Warning
 
+from . import mobile
 from .conf import app_settings
 
 
@@ -50,3 +51,19 @@ def spa_index_outside_static(
                 )
             ]
     return []
+
+
+def mobile_apps_valid(app_configs: Any = None, **kwargs: Any) -> list[CheckMessage]:
+    """Refuse a ``MOBILE_APPS`` the platforms would not accept.
+
+    A malformed app id or fingerprint would publish files that Apple and
+    Google ignore, and native passkeys would fail with no clue why.
+    """
+    return [
+        Error(
+            problem,
+            hint="See tripaulx.core.mobile for the expected shape.",
+            id="tripaulx.E005",
+        )
+        for problem in mobile.problems()
+    ]

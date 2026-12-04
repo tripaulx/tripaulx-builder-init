@@ -16,6 +16,7 @@ class CoreConfig(AppConfig):
         """Register the system checks."""
         from django.core import checks
 
-        from .checks import spa_index_outside_static
+        from .checks import mobile_apps_valid, spa_index_outside_static
 
         checks.register(spa_index_outside_static)
+        checks.register(mobile_apps_valid)

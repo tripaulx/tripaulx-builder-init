@@ -19,7 +19,6 @@ from webauthn.helpers import bytes_to_base64url
 from webauthn.helpers.structs import (
     AuthenticatorSelectionCriteria,
     ResidentKeyRequirement,
-    UserVerificationRequirement,
 )
 
 from ...models import WebAuthnCredential
@@ -44,7 +43,7 @@ def registration_options(user: Any, request: HttpRequest) -> dict[str, Any]:
         exclude_credentials=assertions.descriptors(user.passkeys.all()),
         authenticator_selection=AuthenticatorSelectionCriteria(
             resident_key=ResidentKeyRequirement.PREFERRED,
-            user_verification=UserVerificationRequirement.PREFERRED,
+            user_verification=rp.user_verification(),
         ),
     )
     rp.store_challenge(_registration_key(user), bytes_to_base64url(options.challenge))
@@ -58,13 +57,16 @@ def verify_registration(
     challenge = rp.pop_challenge(_registration_key(user))
     if not challenge:
         raise PasskeyError(_("The challenge expired. Try again."))
+    origins = rp.expected_origins_for(request)
+    if not origins:  # a native app of a project without MOBILE_APPS
+        raise PasskeyError(_("Passkeys are not available in this app."))
     try:
         verified = verify_registration_response(
             credential=credential,
             expected_challenge=base64url_to_bytes(challenge),
             expected_rp_id=rp.rp_id_for(request),
-            expected_origin=rp.expected_origins_for(request),
-            require_user_verification=False,
+            expected_origin=origins,
+            require_user_verification=rp.uv_required(),
         )
     except Exception as exc:  # noqa: BLE001 - any library failure is a refusal
         raise PasskeyError(_("Could not register the passkey.")) from exc

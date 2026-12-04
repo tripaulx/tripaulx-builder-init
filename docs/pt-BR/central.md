@@ -377,7 +377,7 @@ segura o cookie.
 ## Apps nativos
 
 `/api/native/v1/central/` serve `start/`, `code/`, `workspaces/`, `password/`,
-`invitations/accept/`, `enter/`, `forget/` e `devices/forget/` aos apps nativos, nos hosts públicos,
+`passkey/options/`, `passkey/verify/`, `invitations/accept/`, `enter/`, `forget/` e `devices/forget/` aos apps nativos, nos hosts públicos,
 com as regras de toda rota nativa ([mobile](mobile.md)): nenhum cookie entra
 ou sai, navegadores são recusados (403 `browser_not_allowed`), o
 `X-Installation-Id` é obrigatório e tudo responde 404 enquanto
@@ -399,8 +399,11 @@ ou sai, navegadores são recusados (403 `browser_not_allowed`), o
 - O resgate responde uma sessão nativa (os tokens no corpo e as suas
   durações), ou o desafio `mfa_required` para terminar em
   `/api/native/v1/auth/login/verify/`.
-- Ainda não nativos: desbloquear com passkey e a entrada da equipe da
-  plataforma.
+- Desbloquear com passkey precisa dos apps em `MOBILE_APPS`: o RP ID é o do
+  workspace (ou `WEBAUTHN_RP_ID`), qualquer que seja o host da requisição, e só
+  as origens que os apps assinam são aceitas ([mobile](mobile.md#domínios-associados-e-passkeys)).
+  Sem eles `passkey` vem `false` e as opções respondem `passkey_unavailable`.
+- Ainda não nativa: a entrada da equipe da plataforma.
 
 As linhas de antes desta versão são `web` sem instalação, então os navegadores
 continuam funcionando.

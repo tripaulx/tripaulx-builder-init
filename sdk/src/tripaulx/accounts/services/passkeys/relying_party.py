@@ -7,6 +7,10 @@ subdomain, so a fixed value would serve one and break the others.
 ``WEBAUTHN_RP_ID`` still wins when set (to pin a parent domain), and
 ``WEBAUTHN_ORIGINS`` adds origins to the request's own.
 
+A native route has no page: the apps sign their own origins
+(:func:`tripaulx.core.mobile.native_origins`), and only those are accepted
+there.
+
 Challenges are stored in the Django cache between "begin" and "complete".
 With more than one worker process, production **must** use a shared cache
 (Redis): ``LocMemCache`` is per process, so "complete" could land on a
@@ -18,7 +22,9 @@ from __future__ import annotations
 from django.core.cache import cache
 from django.http import HttpRequest
 from django.http.request import split_domain_port
+from webauthn.helpers.structs import UserVerificationRequirement
 
+from tripaulx.core import mobile
 from tripaulx.core.conf import app_settings as core_settings
 
 from ...conf import app_settings
@@ -43,8 +49,28 @@ def rp_name() -> str:
     return app_settings.WEBAUTHN_RP_NAME or core_settings.APP_NAME
 
 
-def expected_origins_for(request: HttpRequest) -> list[str]:
-    """Return the accepted origins: the request's own, then the extras."""
+def user_verification() -> UserVerificationRequirement:
+    """Return the user verification to ask for (``WEBAUTHN_REQUIRE_UV``)."""
+    if uv_required():
+        return UserVerificationRequirement.REQUIRED
+    return UserVerificationRequirement.PREFERRED
+
+
+def uv_required() -> bool:
+    """Whether every ceremony must prove user verification."""
+    return bool(app_settings.WEBAUTHN_REQUIRE_UV)
+
+
+def expected_origins_for(request: HttpRequest, rp_id: str | None = None) -> list[str]:
+    """Return the accepted origins: the request's own, then the extras.
+
+    On a native route, the origins the apps sign for ``rp_id`` (default: the
+    request's RP ID) instead.
+    """
+    from ..sessions.client import is_native
+
+    if is_native(request):
+        return mobile.native_origins(rp_id or rp_id_for(request))
     own = f"{request.scheme}://{request.get_host()}"
     extras = [origin for origin in app_settings.WEBAUTHN_ORIGINS if origin != own]
     return [own, *extras]

@@ -55,6 +55,15 @@ app_settings = AppSettings(
             "readyz",
             "__mail",
             "__debug__",
+            ".well-known",
         ),
+        # The project's iOS and Android apps (see tripaulx.core.mobile):
+        # {"ios": ["<Team ID>.<bundle id>"], "android": [{"package_name": ...,
+        # "sha256_cert_fingerprints": [...]}]}. Empty: no .well-known files and
+        # no native passkeys.
+        "MOBILE_APPS": {},
+        # Paths that open the app instead of the browser (universal links and
+        # App Links), as AASA components ("*" matches any run of characters).
+        "MOBILE_LINK_PATHS": ("/accept-invitation", "/w/*/accept-invitation"),
     }
 )

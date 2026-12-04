@@ -3,7 +3,7 @@
 The central session comes from ``X-Central-Session`` only and stays in the
 body; trusted-device tokens too. A pass asked for here is bound to the app
 installation and is redeemed at ``CENTRAL_NATIVE_ENTER_PATH``. Unlocking a
-workspace with a passkey is not native yet (it needs associated domains).
+workspace with a passkey needs the apps in ``MOBILE_APPS`` (their origins).
 """
 
 from __future__ import annotations
@@ -23,6 +23,7 @@ from ..serializers.native import (
 from .enter import EnterView
 from .invitations import InvitationAcceptView
 from .login import CodeView, ForgetDeviceView, StartView
+from .passkey import PasskeyOptionsView, PasskeyVerifyView
 from .workspaces import EntryPassView, ForgetView, PasswordView, WorkspacesView
 
 SESSION = OpenApiParameter(
@@ -51,6 +52,8 @@ NativeWorkspacesView = _central(WorkspacesView)
 NativePasswordView = _central(PasswordView)
 NativeEntryPassView = _central(EntryPassView)
 NativeInvitationAcceptView = _central(InvitationAcceptView)
+NativePasskeyOptionsView = _central(PasskeyOptionsView)
+NativePasskeyVerifyView = _central(PasskeyVerifyView)
 NativeForgetView = _central(ForgetView)
 NativeForgetDeviceView = _central(
     ForgetDeviceView, session=False, native_request=NativeDeviceSerializer

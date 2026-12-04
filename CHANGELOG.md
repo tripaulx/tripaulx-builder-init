@@ -6,6 +6,54 @@ project follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.14.0] - 2026-12-04
+
+Stage 2 of the native clients: associated domains, passkeys in the apps, the
+routes a universal link opens, and a minimum app version. No migration.
+
+### Added
+- **`MOBILE_APPS`** (`tripaulx.core.mobile`): the project's iOS app ids and
+  Android packages with their certificate fingerprints. Every host serves
+  `/.well-known/apple-app-site-association` and `/.well-known/assetlinks.json`
+  from it (JSON, no redirect, no tenant lookup; 404 without an app of that
+  platform). `MOBILE_LINK_PATHS` lists the paths that open the app (default:
+  the invitation link, also under `/w/*/`). `check` refuses a malformed app id
+  or fingerprint (`tripaulx.E005`).
+- **Native passkeys.** `api/native/v1/auth/passkey/login/{begin,complete}/`,
+  `passkey/register/{begin,complete}/` and
+  `api/native/v1/central/passkey/{options,verify}/`. A native route accepts
+  only the origins the apps sign (`https://<rp id>` for iOS,
+  `android:apk-key-hash:<…>` per Android certificate), never the request's
+  own; without `MOBILE_APPS` every passkey of an app is refused and the
+  central login lists `passkey: false`.
+- `WEBAUTHN_REQUIRE_UV` (default `False`): demand user verification in every
+  passkey ceremony, web and app.
+- Native routes a universal link opens: `auth/invitations/accept/` (link
+  invitations), `auth/password/reset/` and `auth/password/reset/confirm/`, and
+  `auth/signup/` on the public hosts (`tripaulx.accounts.api.urls_native_public`).
+- **`NATIVE_MIN_VERSIONS`** (`{"ios": "2.1", "android": "2.1"}`): an app older
+  than its platform's minimum, or one that sends no `X-Client-Version`, gets
+  426 `client_update_required` with `min_version` on every native route.
+- `GET /api/auth/config/` gains `native_min_versions` and `mobile_link_paths`.
+
+### Fixed
+- A workspace signup from a native route opened the owner's session with the
+  installation indexed in the public schema, so the app could not refresh it
+  in the new workspace.
+
+### Upgrade (projects)
+
+1. **Public URLconf**: mount the native signup next to the native accounts
+   routes (new projects have it):
+   `path("api/native/v1/auth/", include("tripaulx.accounts.api.urls_native_public"))`.
+2. **Environment** (template names, add them to `.env*` and
+   `base_parts/tripaulx.py`): `APP_IOS_APP_IDS`, `APP_ANDROID_PACKAGE`,
+   `APP_ANDROID_CERT_FINGERPRINTS`, `APP_NATIVE_MIN_IOS`,
+   `APP_NATIVE_MIN_ANDROID`, `APP_WEBAUTHN_REQUIRE_UV`. All optional.
+3. `.well-known` joins `SPA_EXCLUDE`: a project that served its own
+   `/.well-known/...` through the front-end catch-all serves it another way.
+4. Template: the SDK pin is `tripaulx-sdk>=0.14,<0.15`.
+
 ## [0.13.0] - 2026-12-04
 
 Turns off the acceptance of tokens issued before sessions, as announced in 0.11.0.

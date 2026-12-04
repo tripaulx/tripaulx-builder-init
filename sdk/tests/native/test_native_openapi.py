@@ -35,8 +35,30 @@ def test_every_operation_needs_the_installation_id(schema):
     for path, _method, operation in _operations(schema):
         found = {p["name"]: p for p in operation["parameters"]}
         assert found["X-Installation-Id"]["required"] is True, path
-        assert operation["tags"][0] in {"native-auth", "native-central"}, path
+        assert operation["tags"][0] in {
+            "native-auth",
+            "native-central",
+            "native-public",
+        }, path
         assert "`browser_not_allowed`" in operation["responses"]["403"]["description"]
+        update = operation["responses"]["426"]["description"]
+        assert "`client_update_required`" in update, path
+
+
+def test_stage_two_routes_are_documented(schema):
+    paths = schema["paths"]
+    for path in (
+        "/api/native/v1/auth/passkey/login/complete/",
+        "/api/native/v1/auth/passkey/register/complete/",
+        "/api/native/v1/auth/invitations/accept/",
+        "/api/native/v1/auth/password/reset/confirm/",
+        "/api/native/v1/auth/signup/",
+        "/api/native/v1/central/passkey/verify/",
+    ):
+        assert "post" in paths[path], path
+    signup = paths["/api/native/v1/auth/signup/"]["post"]["responses"]["201"]
+    ref = signup["content"]["application/json"]["schema"]["$ref"]
+    assert ref.endswith("/NativeSignupResponse")
 
 
 def test_native_answers_carry_the_tokens_and_their_lifetimes(schema):

@@ -9,7 +9,10 @@ of the workspace. The central login only runs the ceremony against them:
   project pins it. A browser can only use it from a host that is that RP ID
   or a subdomain of it. The page is not visible here, so the host of the API
   request stands for it (a front end elsewhere must sit under the RP ID and
-  be listed in ``WEBAUTHN_ORIGINS``); otherwise passkeys are not offered;
+  be listed in ``WEBAUTHN_ORIGINS``); otherwise passkeys are not offered.
+  A native app has no page: the platform already checked it against the
+  domain's associated-domain file, and its signed origin is checked instead
+  (:func:`tripaulx.core.mobile.native_origins`);
 - the challenge is kept on the server, under the central session AND the
   workspace, for ``WEBAUTHN_CHALLENGE_TTL`` seconds, and it is popped before
   the assertion is checked: it is single use even when the check fails;
@@ -34,6 +37,8 @@ from tripaulx.accounts.conf import app_settings as accounts_settings
 from tripaulx.accounts.models import WebAuthnCredential
 from tripaulx.accounts.services import passkeys
 from tripaulx.accounts.services.errors import PasskeyError
+from tripaulx.accounts.services.sessions import is_native
+from tripaulx.core import mobile
 from tripaulx.tenants.services.domains import workspace_url
 
 from ..models import CentralSession, EntryPass
@@ -49,6 +54,8 @@ def rp_id(request: HttpRequest, link: directory.Link) -> str | None:
     """Return the RP ID of the workspace's passkeys, if usable from this page."""
     pinned = str(accounts_settings.WEBAUTHN_RP_ID or "")
     expected = pinned or urlsplit(workspace_url(request, link.workspace)).hostname
+    if is_native(request):
+        return expected if expected and mobile.configured() else None
     host, _port = split_domain_port(request.get_host())
     if expected and (host == expected or host.endswith(f".{expected}")):
         return expected
@@ -111,7 +118,7 @@ def verify(
                 credential,
                 challenge=challenge,
                 rp_id=rp,
-                origins=passkeys.expected_origins_for(request),
+                origins=passkeys.expected_origins_for(request, rp),
                 owners=link.users,
             )
         except PasskeyError:

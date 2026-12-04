@@ -52,6 +52,9 @@ app_settings = AppSettings(
         # --- Native apps (iOS/Android) under ``/api/native/v1/`` ---
         # Off answers every native route with 404 (see ``docs/mobile.md``).
         "NATIVE_API_ENABLED": False,
+        # Oldest app version still served, per platform ({"ios": "2.1",
+        # "android": "2.1"}): older apps get 426 ``client_update_required``.
+        "NATIVE_MIN_VERSIONS": {},
         # Lifetimes of native sessions: access token, refresh token (a
         # session unused this long ends) and absolute maximum age.
         "SESSION_NATIVE_ACCESS_SECONDS": 15 * 60,
@@ -79,6 +82,9 @@ app_settings = AppSettings(
         # served from another origin).
         "WEBAUTHN_ORIGINS": (),
         "WEBAUTHN_CHALLENGE_TTL": 300,
+        # Demand user verification (biometrics or device PIN) in every passkey
+        # ceremony instead of only asking for it.
+        "WEBAUTHN_REQUIRE_UV": False,
         # --- Workspace signup (public schema) ---
         "SIGNUP_ENABLED": True,
         # --- Account registration (inside the current schema) ---

@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-03 10:03-0600\n"
+"POT-Creation-Date: 2026-12-04 10:10-0600\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: Portuguese (Brazil)\n"
@@ -294,7 +294,7 @@ msgstr "Confirme o seu e-mail com um novo código para aceitar este convite."
 msgid "Your access code"
 msgstr "Seu código de acesso"
 
-#: services/passkey_unlock.py:88
+#: services/passkey_unlock.py:95
 msgid "This workspace cannot be unlocked with a passkey here."
 msgstr "Este workspace não pode ser destravado com passkey aqui."
 

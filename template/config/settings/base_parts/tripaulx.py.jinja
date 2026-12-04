@@ -7,6 +7,19 @@ from .object_storage import OBJECT_STORAGE
 
 _spa_index = get_env("APP_SPA_INDEX", "")
 _DAY = 24 * 60 * 60
+_android_package = get_env("APP_ANDROID_PACKAGE", "")
+# The native apps: associated-domain files and passkey origins (docs: mobile).
+_MOBILE_APPS = {
+    "ios": get_env_list("APP_IOS_APP_IDS"),
+    "android": [
+        {
+            "package_name": _android_package,
+            "sha256_cert_fingerprints": get_env_list("APP_ANDROID_CERT_FINGERPRINTS"),
+        }
+    ]
+    if _android_package
+    else [],
+}
 
 TRIPAULX = {
     "APP_NAME": get_env("APP_NAME", {{ project_name | tojson }}),
@@ -54,6 +67,12 @@ TRIPAULX = {
     "SESSION_NATIVE_ACCESS_SECONDS": get_env_int("APP_NATIVE_ACCESS_MINUTES", 15) * 60,
     "SESSION_NATIVE_IDLE_SECONDS": get_env_int("APP_NATIVE_REFRESH_DAYS", 30) * _DAY,
     "SESSION_NATIVE_MAX_AGE": get_env_int("APP_NATIVE_SESSION_MAX_DAYS", 90) * _DAY,
+    "MOBILE_APPS": _MOBILE_APPS,
+    # Oldest app version still served (older apps are told to update).
+    "NATIVE_MIN_VERSIONS": {
+        "ios": get_env("APP_NATIVE_MIN_IOS", ""),
+        "android": get_env("APP_NATIVE_MIN_ANDROID", ""),
+    },
     # Support account of every workspace, entered by platform staff with an
     # audited single-use pass. Empty turns staff entry off.
     "CENTRAL_SUPPORT_EMAIL": get_env("APP_SUPPORT_EMAIL", ""),
@@ -79,6 +98,7 @@ TRIPAULX = {
     "INVITATION_FIELDS": {},
     "WEBAUTHN_RP_ID": get_env("APP_WEBAUTHN_RP_ID", ""),
     "WEBAUTHN_ORIGINS": tuple(get_env_list("APP_WEBAUTHN_ORIGINS")),
+    "WEBAUTHN_REQUIRE_UV": get_env_bool("APP_WEBAUTHN_REQUIRE_UV", default=False),
     # tripaulx.storage (APP_S3_* and APP_FILE_ENCRYPTION_KEY).
     **OBJECT_STORAGE,
     # tripaulx.legal (APP_LEGAL_*).

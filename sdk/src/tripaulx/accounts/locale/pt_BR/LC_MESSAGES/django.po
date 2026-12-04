@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-03 19:47-0600\n"
+"POT-Creation-Date: 2026-12-04 10:10-0600\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: Portuguese (Brazil)\n"
@@ -522,6 +522,10 @@ msgstr "Esta rota é para apps nativos; navegadores usam a API web."
 msgid "Send the installation id of the app (X-Installation-Id)."
 msgstr "Envie o id de instalação do app (X-Installation-Id)."
 
+#: services/errors.py:168
+msgid "This version of the app is no longer supported. Update it."
+msgstr "Esta versão do app não é mais suportada. Atualize o app."
+
 #: services/identity.py:66
 msgid "The two passwords do not match."
 msgstr "As duas senhas não conferem."
@@ -606,23 +610,27 @@ msgstr "Redefina sua senha"
 msgid "You have been invited"
 msgstr "Você recebeu um convite"
 
-#: services/passkeys/assertions.py:69
+#: services/passkeys/assertions.py:67
 msgid "Invalid credential."
 msgstr "Credencial inválida."
 
-#: services/passkeys/assertions.py:80
+#: services/passkeys/assertions.py:78
 msgid "Passkey not recognized."
 msgstr "Passkey não reconhecida."
+
+#: services/passkeys/assertions.py:98 services/passkeys/ceremonies.py:62
+msgid "Passkeys are not available in this app."
+msgstr "As passkeys não estão disponíveis neste app."
 
 #: services/passkeys/assertions.py:102 services/passkeys/assertions.py:114
 msgid "Passkey authentication failed."
 msgstr "Falha na autenticação com passkey."
 
-#: services/passkeys/ceremonies.py:60 services/passkeys/ceremonies.py:103
+#: services/passkeys/ceremonies.py:59 services/passkeys/ceremonies.py:105
 msgid "The challenge expired. Try again."
 msgstr "O desafio expirou. Tente novamente."
 
-#: services/passkeys/ceremonies.py:70
+#: services/passkeys/ceremonies.py:72
 msgid "Could not register the passkey."
 msgstr "Não foi possível cadastrar a passkey."
 

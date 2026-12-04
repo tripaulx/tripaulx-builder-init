@@ -21,14 +21,12 @@ from webauthn import (
     verify_authentication_response,
 )
 from webauthn.helpers import bytes_to_base64url
-from webauthn.helpers.structs import (
-    PublicKeyCredentialDescriptor,
-    UserVerificationRequirement,
-)
+from webauthn.helpers.structs import PublicKeyCredentialDescriptor
 
 from ...models import WebAuthnCredential
 from ..errors import PasskeyError
 from . import handles
+from .relying_party import user_verification, uv_required
 
 
 def descriptors(
@@ -52,7 +50,7 @@ def assertion_options(
     options = generate_authentication_options(
         rp_id=rp_id,
         allow_credentials=allowed or None,
-        user_verification=UserVerificationRequirement.PREFERRED,
+        user_verification=user_verification(),
     )
     challenge = bytes_to_base64url(options.challenge)
     return challenge, json.loads(options_to_json(options))
@@ -96,6 +94,8 @@ def check_assertion(
     or legacy handle): py_webauthn does not check it. Any failure raises
     :class:`PasskeyError`.
     """
+    if not origins:  # a native app of a project without MOBILE_APPS
+        raise PasskeyError(_("Passkeys are not available in this app."))
     raw_id, user_handle = _parsed(credential)
     stored = _stored(raw_id, owners)
     if user_handle and not handles.matches(stored.user, user_handle):
@@ -108,7 +108,7 @@ def check_assertion(
             expected_origin=origins,
             credential_public_key=base64url_to_bytes(stored.public_key),
             credential_current_sign_count=stored.sign_count,
-            require_user_verification=False,
+            require_user_verification=uv_required(),
         )
     except Exception as exc:  # noqa: BLE001 - any library failure is a refusal
         raise PasskeyError(_("Passkey authentication failed.")) from exc

@@ -1,4 +1,4 @@
-"""Tenant resolution with health probes and static files short-circuited.
+"""Tenant resolution with probes, app files and static files short-circuited.
 
 The workspace comes from the hostname, from the path, or from either,
 depending on ``WORKSPACE_ROUTING`` (see :mod:`tripaulx.tenants.services.routing`).
@@ -16,12 +16,14 @@ from django_tenants.middleware.main import TenantMainMiddleware
 from django_tenants.utils import get_public_schema_name, get_tenant_model
 
 from ..views.health import healthz, readyz
+from ..views.well_known import WELL_KNOWN
 
 PROBES = {
     "/healthz": healthz,
     "/healthz/": healthz,
     "/readyz": readyz,
     "/readyz/": readyz,
+    **WELL_KNOWN,
 }
 
 #: Request attribute holding the script prefix to restore after the response.
@@ -33,6 +35,8 @@ class TenantMiddleware(TenantMainMiddleware):
 
     - Health probes are answered directly: the probe host is the container's
       internal address, which matches no ``Domain`` and would return 404.
+    - The associated-domain files of the native apps are answered directly
+      too, on every host (see :mod:`tripaulx.core.views.well_known`).
     - Static files do not depend on a tenant, so they skip the database lookup
       and run on the public schema.
     - A path under the workspace prefix selects the workspace by its public

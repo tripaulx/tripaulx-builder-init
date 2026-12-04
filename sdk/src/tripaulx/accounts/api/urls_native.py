@@ -23,6 +23,41 @@ urlpatterns = [
     path("email/resend/", views.NativeEmailResendView.as_view(), name="email-resend"),
     path("register/", views.NativeRegisterView.as_view(), name="register"),
     path(
+        "password/reset/",
+        views.NativePasswordResetRequestView.as_view(),
+        name="password-reset",
+    ),
+    path(
+        "password/reset/confirm/",
+        views.NativePasswordResetConfirmView.as_view(),
+        name="password-reset-confirm",
+    ),
+    path(
+        "passkey/register/begin/",
+        views.NativePasskeyRegisterBeginView.as_view(),
+        name="passkey-register-begin",
+    ),
+    path(
+        "passkey/register/complete/",
+        views.NativePasskeyRegisterCompleteView.as_view(),
+        name="passkey-register-complete",
+    ),
+    path(
+        "passkey/login/begin/",
+        views.NativePasskeyLoginBeginView.as_view(),
+        name="passkey-login-begin",
+    ),
+    path(
+        "passkey/login/complete/",
+        views.NativePasskeyLoginCompleteView.as_view(),
+        name="passkey-login-complete",
+    ),
+    path(
+        "invitations/accept/",
+        views.NativeInvitationAcceptView.as_view(),
+        name="invitation-accept",
+    ),
+    path(
         "password/change/",
         views.NativePasswordChangeView.as_view(),
         name="password-change",

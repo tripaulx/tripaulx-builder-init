@@ -9,6 +9,7 @@ from rest_framework.request import Request
 from rest_framework.response import Response
 
 from tripaulx.central.conf import app_settings as central_settings
+from tripaulx.core import mobile
 from tripaulx.mail.services import email_available
 from tripaulx.tenants.conf import app_settings as tenants_settings
 from tripaulx.tenants.services import routing
@@ -19,6 +20,7 @@ from tripaulx.tenants.services.domains import (
 
 from ...conf import app_settings
 from ...services import invitations, profiles, registration, verification
+from ...services.sessions import versions
 from .. import openapi
 from .base import AccountsAPIView
 
@@ -72,5 +74,7 @@ class AuthConfigView(AccountsAPIView):
                 "refresh_cookie": bool(app_settings.REFRESH_COOKIE),
                 # Native apps sign in under /api/native/v1/ (docs: mobile).
                 "native_api_enabled": bool(app_settings.NATIVE_API_ENABLED),
+                "native_min_versions": versions.minimums(),
+                "mobile_link_paths": mobile.link_paths(),
             }
         )

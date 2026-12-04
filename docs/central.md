@@ -374,7 +374,7 @@ subdomain and by path), or `SameSite=Strict` keeps the cookie away.
 ## Native apps
 
 `/api/native/v1/central/` serves `start/`, `code/`, `workspaces/`, `password/`,
-`invitations/accept/`, `enter/`, `forget/` and `devices/forget/` to native apps, on the public hosts,
+`passkey/options/`, `passkey/verify/`, `invitations/accept/`, `enter/`, `forget/` and `devices/forget/` to native apps, on the public hosts,
 with the rules of every native route ([mobile](mobile.md)): no cookie in or
 out, browsers refused (403 `browser_not_allowed`), `X-Installation-Id`
 required, 404 while `NATIVE_API_ENABLED` is off.
@@ -395,7 +395,11 @@ required, 404 while `NATIVE_API_ENABLED` is off.
 - The redemption answers a native session (tokens in the body and their
   lifetimes), or the `mfa_required` challenge to finish at
   `/api/native/v1/auth/login/verify/`.
-- Not native yet: unlocking with a passkey and platform staff entry.
+- Unlocking with a passkey needs the apps in `MOBILE_APPS`: the RP ID is the
+  workspace's (or `WEBAUTHN_RP_ID`) whatever the host of the request, and only
+  the origins the apps sign are accepted ([mobile](mobile.md#associated-domains-and-passkeys)).
+  Without them `passkey` is `false` and the options answer `passkey_unavailable`.
+- Not native yet: platform staff entry.
 
 Rows from before this release are `web` with no installation, so browsers keep
 working.

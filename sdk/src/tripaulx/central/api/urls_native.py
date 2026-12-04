@@ -20,6 +20,16 @@ urlpatterns = [
     path("workspaces/", views.NativeWorkspacesView.as_view(), name="workspaces"),
     path("password/", views.NativePasswordView.as_view(), name="password"),
     path(
+        "passkey/options/",
+        views.NativePasskeyOptionsView.as_view(),
+        name="passkey-options",
+    ),
+    path(
+        "passkey/verify/",
+        views.NativePasskeyVerifyView.as_view(),
+        name="passkey-verify",
+    ),
+    path(
         "invitations/accept/",
         views.NativeInvitationAcceptView.as_view(),
         name="invitation-accept",

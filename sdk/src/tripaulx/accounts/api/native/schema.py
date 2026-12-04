@@ -5,9 +5,10 @@ errors) and :func:`document` layers on top of it, per HTTP method:
 
 - the native headers (``X-Installation-Id`` required);
 - a tag saying which base URL serves it (``native-auth``: the workspace, or
-  the app host for platform staff; ``native-central``: the app host);
+  the app host for platform staff; ``native-central`` and ``native-public``:
+  the app host);
 - the native request and success shapes that replace the web ones;
-- the refusals every native route may answer (400, 403, 404, 429).
+- the refusals every native route may answer (400, 403, 404, 426, 429).
 """
 
 from __future__ import annotations
@@ -44,6 +45,7 @@ REFUSALS = {
     400: ("installation_id_required", "parse_error"),
     403: ("browser_not_allowed",),
     404: ("not_found",),
+    426: ("client_update_required",),
     429: ("throttled",),
 }
 METHODS = ("get", "post", "put", "patch", "delete")

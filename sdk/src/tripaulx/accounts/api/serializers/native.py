@@ -10,7 +10,7 @@ from __future__ import annotations
 from drf_spectacular.utils import PolymorphicProxySerializer
 from rest_framework import serializers
 
-from .responses import MfaChallengeResponse
+from .responses import MfaChallengeResponse, SignupResponse
 from .user import UserSerializer
 
 
@@ -69,6 +69,12 @@ class NativeRegistrationResponse(serializers.Serializer):
     email = serializers.EmailField()
     profile = serializers.CharField(allow_blank=True)
     email_verification_required = serializers.BooleanField()
+    session = NativeSessionResponse(allow_null=True)
+
+
+class NativeSignupResponse(SignupResponse):
+    """A new workspace and its owner; ``session`` is a native login or null."""
+
     session = NativeSessionResponse(allow_null=True)
 
 

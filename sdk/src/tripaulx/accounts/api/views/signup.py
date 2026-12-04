@@ -16,7 +16,7 @@ from tripaulx.core.throttling import ScopedRateThrottle
 from tripaulx.tenants.services.domains import workspace_url
 
 from ...conf import app_settings
-from ...services import login, signup, verification
+from ...services import login, sessions, signup, verification
 from .. import openapi
 from ..serializers import SignupSerializer
 from .base import AccountsAPIView, session_payload
@@ -62,6 +62,9 @@ class SignupView(AccountsAPIView):
         if not verification.required():
             # Inside the new schema, so the tokens carry its schema claim.
             with schema_context(slug):
+                if sessions.is_native(request):
+                    # The installation index is scoped by schema: the new one.
+                    sessions.mark(request, sessions.native_client(request))
                 outcome = login.complete_login(result.owner, request, "signup")
                 session = session_payload(outcome)
         return Response(

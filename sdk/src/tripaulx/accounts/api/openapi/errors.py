@@ -15,6 +15,7 @@ MEANING = {
     401: "Not authenticated, or the credential was refused",
     403: "Not allowed",
     404: "Not found",
+    426: "The app is too old; update it to at least `min_version`",
     429: "Too many attempts; wait `retry_after` seconds",
 }
 
