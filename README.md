@@ -141,7 +141,7 @@ inactive ids. See [routing](docs/routing.md).
 - **Tokens are bound to their workspace schema.** A token issued for `acme` is rejected by every other workspace.
 - **Clients read `GET /api/auth/config/` first:** which flows are on, the profiles, the 2FA policy and whether e-mail is being delivered.
 - **Sessions you can see and end.** Every sign-in, on the web or in an app, is a session with refresh-token rotation and reuse detection; signing a device out stops its access token at once, and changing the password signs the other devices out.
-- **Native iOS/Android apps** get their own routes (`/api/native/v1/`, off by default): no cookies, browsers refused, an installation id on every request, tokens in the JSON body, and an OpenAPI schema for code generation. See [mobile](docs/mobile.md).
+- **Native iOS/Android apps** get their own routes (`/api/native/v1/`, off by default): no cookies, browsers refused, an installation id on every request, tokens in the JSON body, and an OpenAPI schema for code generation. Optional extras: universal links and app links (`.well-known` files on every host), passkeys inside the apps, a minimum app version (`426 client_update_required`), sessions bound to a device key from the Secure Enclave or Android Keystore, and App Attest / Play Integrity checks on sign-in. See [mobile](docs/mobile.md).
 
 Dependencies follow the latest security patches: the SDK requires Django 6.0.10+ or
 6.1.3+ and django-tenants 4, and refuses older releases at install time.

@@ -143,7 +143,7 @@ workspace inativo. Ver [routing](docs/pt-BR/routing.md).
 - **Os tokens ficam presos ao schema do workspace.** Um token emitido para `acme` é recusado por qualquer outro workspace.
 - **O cliente lê `GET /api/auth/config/` primeiro:** quais fluxos estão ligados, os perfis, a política de 2FA e se o e-mail está sendo entregue.
 - **Sessões que você vê e encerra.** Todo login, na web ou num app, é uma sessão com rotação do refresh token e detecção de reuso; tirar um dispositivo derruba o access token dele na hora, e trocar a senha tira os outros dispositivos.
-- **Apps nativos de iOS/Android** têm rotas próprias (`/api/native/v1/`, desligadas por padrão): sem cookies, navegadores recusados, um id de instalação em toda requisição, tokens no corpo JSON e um schema OpenAPI para gerar código. Ver [mobile](docs/pt-BR/mobile.md).
+- **Apps nativos de iOS/Android** têm rotas próprias (`/api/native/v1/`, desligadas por padrão): sem cookies, navegadores recusados, um id de instalação em toda requisição, tokens no corpo JSON e um schema OpenAPI para gerar código. Extras opcionais: universal links e app links (arquivos `.well-known` em todo host), passkeys dentro dos apps, versão mínima do app (`426 client_update_required`), sessões presas a uma chave do dispositivo no Secure Enclave ou no Android Keystore e verificação App Attest / Play Integrity no login. Ver [mobile](docs/pt-BR/mobile.md).
 
 As dependências acompanham os últimos patches de segurança: o SDK exige Django 6.0.10+ ou
 6.1.3+ e django-tenants 4, e recusa versões mais antigas já na instalação.
