@@ -1,0 +1,27 @@
+{% load i18n tripaulx_seo tripaulx_vite %}<!doctype html>
+{% comment %}
+Base of the public site's pages (docs/frontend.md and docs/site.md).
+- SEO: pass a SeoMeta as "meta" from the view, or override the "seo" block.
+- Styles and islands come from the Vite build of static_src/ ({% vite_entry %}),
+  with the CSP nonce; {% vite_hmr %} only acts with DEBUG and a dev server.
+- Render content on the server: crawlers and AI agents read this HTML (and
+  its Markdown version). Lazy sections follow site.lazy_load.
+{% endcomment %}
+{% get_current_language as LANGUAGE_CODE %}
+<html lang="{{ LANGUAGE_CODE }}">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  {% block seo %}{% seo_head meta %}{% endblock %}
+  {% vite_hmr %}
+  {% vite_entry "src/styles/site.css" %}
+  {% organization_jsonld %}
+  {% block head %}{% endblock %}
+</head>
+<body class="min-h-screen bg-white font-sans text-slate-900 antialiased">
+  {% block header %}{% endblock %}
+  <main>{% block content %}{% endblock %}</main>
+  {% block footer %}{% endblock %}
+  {% block scripts %}{% endblock %}
+</body>
+</html>

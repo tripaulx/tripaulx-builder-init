@@ -1,17 +1,79 @@
 # Front end de navegador e o kit web
 
 Um projeto é um backend, mas a maioria deles tem um front end de navegador.
-Duas peças deixam isso seguro e curto:
+Três peças deixam isso seguro e curto:
 
-- `tripaulx.core.spa` serve o front end compilado na própria origem da API,
-  com uma Content Security Policy estrita;
+- páginas renderizadas no servidor com ilhas React compiladas pelo Vite a partir
+  de `static_src/` (`tripaulx.site`): o que robôs e agentes de IA leem, com SEO
+  embutido (ver [site](site.md));
+- `tripaulx.core.spa` serve uma single-page app compilada na própria origem da
+  API, com uma Content Security Policy estrita;
 - o kit web `@tripaulx/sdk-web` (pasta [`clients/web`](../../clients/web)) é o
   cliente headless do login central e das sessões de workspace, com hooks de
   React.
 
 Versão em inglês: [frontend.md](../frontend.md).
 
-## Servir o front end compilado
+## Páginas com ilhas React (Vite, `static_src/`)
+
+Um projeto gerado renderiza as páginas públicas com templates Django e põe
+React, TypeScript e Tailwind onde a página precisa de interação. O HTML vem do
+servidor, então buscadores, prévias de link e agentes o leem inteiro.
+
+| Pasta | O quê | Publicada? |
+|---|---|---|
+| `static_src/` | TypeScript, React, Tailwind e `vite.config.ts` | nunca |
+| `static_build/assets/` | arquivos com hash do `vite build` | sim, em `/static/app/assets/` |
+| `static_build/.vite/manifest.json` | entrada -> arquivos com hash, lido pelo Django | nunca |
+
+O código-fonte nunca sai do projeto: só `static_build/assets` está em
+`STATICFILES_DIRS`, o build de produção não tem source maps (um map guarda o
+TypeScript original) e a imagem Docker compila o front end num estágio próprio
+e fica só com o resultado. Os system checks garantem: `tripaulx.W005` quando o
+manifest está numa pasta publicada, `tripaulx.E007` (`W006` com DEBUG) quando
+um `.map`, `.ts` ou `.tsx` seria publicado.
+
+Num template:
+
+```django
+{% load tripaulx_vite %}
+{% vite_hmr %}                                    {# uma vez, no template base #}
+{% vite_entry "src/styles/site.css" %}            {# entrada de estilo: <link> #}
+{% vite_entry "src/islands/listing.tsx" %}        {# CSS, preloads e o módulo #}
+<div data-island="listing" data-id="{{ listing.pk }}">{{ listing.title }}</div>
+{{ listing_data|json_script:"listing-data" }}
+```
+
+O `{% vite_entry %}` emite os estilos da entrada e de cada chunk compartilhado
+que ela importa, os links de `modulepreload` e o script do módulo, cada um com
+o nonce da CSP da página. `vite_asset`, `vite_css` e `vite_preload` devolvem as
+URLs para páginas que montam as tags elas mesmas. Uma entrada que não existe
+não renderiza nada, então a página funciona antes do primeiro build. Os dados
+do servidor chegam à ilha por atributos `data-*` ou `json_script`
+(`readBootstrap()` em `static_src/src/lib/bootstrap.ts`).
+
+- `./start setup` instala as dependências e compila uma vez (Node 22+);
+  `./start front` recompila a cada save.
+- Hot reload: `npm run dev` em `static_src/` mais
+  `APP_VITE_DEV_SERVER=http://localhost:5173` no `.env.local`; as tags passam a
+  apontar para o servidor de desenvolvimento (só com DEBUG ligado).
+- Acrescente uma entrada por ilha ou módulo de página no `vite.config.ts` (`input`).
+- O `scripts/check.sh` checa os tipos do TypeScript antes de cada deploy.
+- Os templates do site partem de `templates/site/base.html`.
+
+### Content Security Policy das páginas
+
+`SECURE_CSP = content_security_policy()` (de `tripaulx.settings.csp`) manda a
+CSP nativa do Django em toda resposta: scripts só da origem ou com o nonce do
+request, estilos inline permitidos, sem frames, sem plugins. O Django só põe o
+nonce no header das páginas que o usaram. Acrescente origens com
+`content_security_policy({"script-src": ["https://www.googletagmanager.com"]})`;
+`dev_server=` libera o servidor do Vite no `local.py`. Uma view que precisa de
+outra política usa `django.views.decorators.csp.csp_override`; a documentação
+da API usa, com `swagger_ui_policy()`, porque o Swagger UI carrega do CDN. O
+admin funciona com a política.
+
+## Servir uma single-page app compilada
 
 Compile o front end em arquivos estáticos (`index.html` e os assets com hash)
 e aponte `SPA_INDEX` (`APP_SPA_INDEX` num projeto gerado) para o

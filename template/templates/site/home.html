@@ -1,0 +1,22 @@
+{% extends "site/base.html" %}
+{% load i18n tripaulx_vite %}
+{% comment %}
+Example page. Serve it from a view of your app, for instance:
+
+    from django.views.generic import TemplateView
+    from tripaulx.site.seo import SeoMeta
+
+    class HomeView(TemplateView):
+        template_name = "site/home.html"
+        extra_context = {"meta": SeoMeta(title="Acme", description="...")}
+
+and route it in the URLconf of the schema that serves the site.
+{% endcomment %}
+{% block content %}
+  <section class="mx-auto max-w-3xl px-6 py-24 text-center">
+    <h1 class="text-4xl font-bold">{{ meta.title }}</h1>
+    <p class="mt-4 text-lg text-slate-600">{{ meta.description }}</p>
+    {% vite_entry "src/islands/greeting.tsx" %}
+    <div class="mt-8" data-island="greeting" data-name="{{ meta.title }}">{{ meta.title }}</div>
+  </section>
+{% endblock %}

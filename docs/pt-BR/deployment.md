@@ -20,7 +20,7 @@ projeto, renderizado com as respostas dele:
   e roda `migrate_schemas --shared`, `bootstrap_workspace` e `migrate_schemas`
   (por padrão só no web, via `RUN_MIGRATIONS`).
 - **Deploy:** `./deploy prod [web|worker|all]` roda o `scripts/check.sh`
-  (ruff + pytest; pule com `SKIP_CHECKS=1`) e depois o
+  (ruff, tamanho dos arquivos e pytest; pule com `SKIP_CHECKS=1`) e depois o
   `scripts/caprover-deploy.sh` empacota o projeto e envia com os tokens por app
   do `.env.deploy`.
 - **Variáveis:** o `.env.prod.example` lista todas as variáveis de runtime

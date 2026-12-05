@@ -34,6 +34,18 @@ TRIPAULX = {
     # Built front end served on every non-API path (its index.html, relative to
     # the project or absolute); empty: off. See docs/frontend.md.
     "SPA_INDEX": str(BASE_DIR / _spa_index) if _spa_index else "",
+    # --- Public site (tripaulx.site; docs: site and frontend) ---------------
+    # Manifest of the Vite build of static_src/, outside the published folder.
+    "VITE_MANIFEST": str(BASE_DIR / "static_build" / ".vite" / "manifest.json"),
+    # Vite dev server with hot reload (./start front); read only with DEBUG on.
+    "VITE_DEV_SERVER": get_env("APP_VITE_DEV_SERVER", ""),
+    # Name in robots.txt and llms.txt; empty uses APP_NAME.
+    "SITE_NAME": get_env("APP_SITE_NAME", ""),
+    # Pre-launch gate: public pages answer "coming soon" until the launch;
+    # ?preview asks for the code. Exact paths in INDEXABLE_PATHS stay open.
+    "PREVIEW_MODE": get_env_bool("APP_PREVIEW_MODE", default=False),
+    "PREVIEW_CODE": get_env("APP_PREVIEW_CODE", ""),
+    "PREVIEW_INDEXABLE_PATHS": tuple(get_env_list("APP_PREVIEW_INDEXABLE_PATHS")),
     "BOOTSTRAP_WORKSPACE": get_env("APP_BOOTSTRAP_WORKSPACE", "{{ initial_workspace }}"),
     "BOOTSTRAP_WORKSPACE_NAME": get_env("APP_BOOTSTRAP_WORKSPACE_NAME", ""),
     # Fixed hostnames of that workspace, the first primary (e.g. the apex for a

@@ -1,0 +1,32 @@
+{% comment %}
+Google Consent Mode v2. Include it in <head> BEFORE any tag manager snippet:
+  {% include "tripaulx/site/consent_mode.html" %}
+Analytics and ads storage start DENIED; functionality and security (session,
+CSRF, the choice itself) are granted. The cookie banner stores the choice in
+localStorage "cookies_accepted" ("true" = accept all, "false" = essentials
+only) and calls gtag("consent", "update", {...}). It defines the
+window.dataLayer / gtag stub the banner and the tags rely on.
+{% endcomment %}
+<script nonce="{{ csp_nonce }}" data-cfasync="false">
+  window.dataLayer = window.dataLayer || [];
+  function gtag(){dataLayer.push(arguments);}
+  (function () {
+    var saved = null;
+    try { saved = localStorage.getItem("cookies_accepted"); } catch (e) {}
+    function state(value) {
+      return {
+        ad_storage: value, ad_user_data: value, ad_personalization: value,
+        analytics_storage: value,
+        functionality_storage: "granted", security_storage: "granted"
+      };
+    }
+    if (saved === "true") {
+      gtag("consent", "default", state("granted"));
+    } else {
+      var denied = state("denied");
+      denied.wait_for_update = 500;
+      gtag("consent", "default", denied);
+    }
+    gtag("set", "ads_data_redaction", true);
+  })();
+</script>

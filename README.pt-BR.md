@@ -128,6 +128,7 @@ workspace inativo. Ver [routing](docs/pt-BR/routing.md).
 | `tripaulx.central` | `tpsdk_central` | ✅ | Um login para quem está em vários workspaces e a troca entre eles: código por e-mail, workspaces em que o e-mail foi comprovado, passe de entrada de uso único resgatado pelo próprio workspace, navegadores confiáveis, entrada auditada da equipe da plataforma; passkey no login central a partir do 0.8 |
 | `tripaulx.partners` | `tpsdk_partners` | ✅ | Um workspace que cria e opera workspaces de clientes, com assentos pessoais que usam a senha do membro e o acompanham |
 | `tripaulx.vault` | `tpsdk_vault` | ✅ | Uma chave de dados e uma pimenta de busca por workspace, embrulhadas por uma chave mestra; campo cifrado e índice cego; rotação |
+| `tripaulx.site` | `tpsdk_site` | ✅ | O site público: ilhas React compiladas pelo Vite (o código-fonte nunca é publicado), metatags, JSON-LD, robots.txt, sitemaps, llms.txt, toda página em Markdown para agentes de IA, porta de pré-lançamento e os 301 do site antigo |
 
 ## Contas e verificação em duas etapas
 
@@ -152,6 +153,7 @@ As dependências acompanham os últimos patches de segurança: o SDK exige Djang
 
 - **Login central e troca de workspace** (`tripaulx.central`). Um código por e-mail lista todo workspace em que a pessoa comprovou aquele endereço; cada um é destravado com a senha da conta que ela tem nele, e entrar gera um passe de uso único que o próprio workspace resgata antes de emitir os seus tokens. A partir do 0.8 uma passkey também entra pelo login central. Funciona em todos os modos de roteamento. Ver [central](docs/pt-BR/central.md).
 - **Kit web** (`clients/web`, `@tripaulx/sdk-web`). A metade de navegador do login central: uma máquina de estados para e-mail, código, workspace, destravamento (senha ou passkey) e segundo fator, sessões de workspace com o access token em memória e o refresh token num cookie HttpOnly, refresh único para chamadas simultâneas e hooks de React 19. O SDK serve o front end compilado ao lado da API com uma CSP estrita (`tripaulx.core.spa`). Ver [front end](docs/pt-BR/frontend.md).
+- **Site público para buscadores e agentes de IA** (`tripaulx.site`). Templates Django com ilhas React, TypeScript e Tailwind compiladas pelo Vite a partir de `static_src/`, sem nunca publicar o código-fonte nem os source maps; `{% seo_head %}` e JSON-LD a partir dos fatos públicos do negócio; robots.txt que libera a busca por IA e bloqueia os robôs de treino; sitemaps com datas reais e hreflang; llms.txt e llms-full.txt; toda página pública em Markdown com `Accept: text/markdown` ou `.md`; a CSP nativa do Django com nonces; porta de pré-lançamento; e um mapa de 301 por workspace para o site antigo, carregado de um CSV. Ver [site](docs/pt-BR/site.md).
 - **Parceiros e assentos** (`tripaulx.partners`). `manage.py make_partner --schema <slug>` deixa um workspace criar e operar workspaces de clientes; a equipe da plataforma cria um parceiro novo e convida o dono em um passo com `manage.py create_partner` ou `api/platform/partners/`. Seus membros recebem um **assento** pessoal em cada cliente, que usa a mesma senha e os acompanha: trocar a senha atualiza todos os assentos, desativar o membro revoga todos. Ver [partners](docs/pt-BR/partners.md).
 - **Trilha de auditoria.** Criar um workspace ou um cliente, conceder e revogar assentos e as entradas da equipe da plataforma ficam registrados, só por acréscimo, com quem fez.
 - **Um cofre por workspace** (`tripaulx.vault`). Cada workspace tem sua chave de dados e sua pimenta de busca, embrulhadas pela `VAULT_MASTER_KEY` (obrigatória em produção desde o 0.7). Um valor cifrado num workspace nunca abre em outro; as chaves giram sem perder os valores antigos. Ver [vault](docs/pt-BR/vault.md).
@@ -169,6 +171,7 @@ As dependências acompanham os últimos patches de segurança: o SDK exige Djang
 | Roteamento de workspace (subdomínio, caminho ou os dois) | [routing](docs/pt-BR/routing.md) | [routing](docs/routing.md) |
 | Login central e troca de workspace | [central](docs/pt-BR/central.md) | [central](docs/central.md) |
 | Front end de navegador e o kit web | [front end](docs/pt-BR/frontend.md) | [frontend](docs/frontend.md) |
+| Site público: SEO, agentes de IA, lançamento, URLs antigas | [site](docs/pt-BR/site.md) | [site](docs/site.md) |
 | Apps nativos de iOS/Android | [mobile](docs/pt-BR/mobile.md) | [mobile](docs/mobile.md) |
 | Parceiros, workspaces de clientes e assentos | [partners](docs/pt-BR/partners.md) | [partners](docs/partners.md) |
 | Vault: uma chave por workspace | [vault](docs/pt-BR/vault.md) | [vault](docs/vault.md) |

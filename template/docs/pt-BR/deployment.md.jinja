@@ -22,7 +22,7 @@ ambiente de nenhum app.** O deploy usa tokens por app, a partir da sua máquina.
 
 | Arquivo | Papel |
 |---|---|
-| `Dockerfile` | `python:3.13-slim`, `uv sync --frozen --no-dev`, usuário não root, `collectstatic` no build, `HEALTHCHECK` |
+| `Dockerfile` | um estágio Node compila o `static_src/` (só o `static_build/` chega à imagem), depois `python:3.13-slim`, `uv sync --frozen --no-dev`, usuário não root, `collectstatic` no build, `HEALTHCHECK` |
 | `captain-definition` | diz ao CapRover para buildar o `Dockerfile` |
 | `entrypoint.sh` | confere o env obrigatório, espera o banco, migra, sobe o gunicorn ou o `db_worker` |
 | `healthcheck.sh` | web: `GET /healthz/`; worker: o PID 1 é o `db_worker` |
@@ -143,7 +143,7 @@ cp .env.deploy.example .env.deploy   # preencha os App Tokens
 ```
 
 - Cada App Token vem da aba *Deployment* do app ("Enable App Token").
-- O `./deploy` roda antes o `scripts/check.sh` (ruff + pytest); `SKIP_CHECKS=1`
+- O `./deploy` roda antes o `scripts/check.sh` (ruff, tamanho dos arquivos e pytest); `SKIP_CHECKS=1`
   pula. `./deploy prod web` e `./deploy prod worker` publicam um app só.
 - O container web roda `migrate_schemas --shared`, `bootstrap_workspace`,
   `migrate_schemas` e `encrypt_personal_data --pending` a cada start; os quatro

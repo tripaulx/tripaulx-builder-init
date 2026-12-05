@@ -1,9 +1,12 @@
 # Browser front end and the web kit
 
-A project is a backend, but most of them ship a browser front end. Two pieces
+A project is a backend, but most of them ship a browser front end. Three pieces
 make that safe and short:
 
-- `tripaulx.core.spa` serves the built front end on the API's own origin,
+- server-rendered pages with React islands built by Vite from `static_src/`
+  (`tripaulx.site`): what crawlers and AI agents read, with SEO built in (see
+  [site](site.md));
+- `tripaulx.core.spa` serves a built single-page app on the API's own origin,
   with a strict Content Security Policy;
 - the web kit `@tripaulx/sdk-web` (folder [`clients/web`](../clients/web)) is
   the headless client of the central login and of the workspace sessions,
@@ -11,7 +14,66 @@ make that safe and short:
 
 Portuguese version: [pt-BR/frontend.md](pt-BR/frontend.md).
 
-## Serving the built front end
+## Pages with React islands (Vite, `static_src/`)
+
+A generated project renders its public pages with Django templates and adds
+React, TypeScript and Tailwind where a page needs interaction. The HTML comes
+from the server, so search engines, link previews and agents read it whole.
+
+| Folder | What | Published? |
+|---|---|---|
+| `static_src/` | TypeScript, React, Tailwind and `vite.config.ts` | never |
+| `static_build/assets/` | hashed files of `vite build` | yes, at `/static/app/assets/` |
+| `static_build/.vite/manifest.json` | entry -> hashed files, read by Django | never |
+
+The sources never leave the project: only `static_build/assets` is in
+`STATICFILES_DIRS`, production builds carry no source maps (a map holds the
+original TypeScript), and the Docker image builds the front end in its own
+stage and keeps only the output. System checks back it up: `tripaulx.W005`
+when the manifest sits in a published folder, `tripaulx.E007` (`W006` with
+DEBUG) when a `.map`, `.ts` or `.tsx` would be published.
+
+In a template:
+
+```django
+{% load tripaulx_vite %}
+{% vite_hmr %}                                    {# once, in the base template #}
+{% vite_entry "src/styles/site.css" %}            {# a stylesheet entry: <link> #}
+{% vite_entry "src/islands/listing.tsx" %}        {# CSS, preloads and the module #}
+<div data-island="listing" data-id="{{ listing.pk }}">{{ listing.title }}</div>
+{{ listing_data|json_script:"listing-data" }}
+```
+
+`{% vite_entry %}` emits the stylesheets of the entry and of every shared chunk
+it imports, `modulepreload` links and the module script, each with the page's
+CSP nonce. `vite_asset`, `vite_css` and `vite_preload` return the URLs for
+pages that lay out the tags themselves. A missing entry renders nothing, so a
+page works before the first build. Server data reaches an island through
+`data-*` attributes or `json_script` (`readBootstrap()` in
+`static_src/src/lib/bootstrap.ts`).
+
+- `./start setup` installs the dependencies and builds once (Node 22+);
+  `./start front` rebuilds on every save.
+- Hot reload: `npm run dev` in `static_src/` plus
+  `APP_VITE_DEV_SERVER=http://localhost:5173` in `.env.local`; the tags then
+  point at the dev server (only while DEBUG is on).
+- Add an entry per island or page module in `vite.config.ts` (`input`).
+- `scripts/check.sh` type-checks the TypeScript before every deploy.
+- The site's templates start from `templates/site/base.html`.
+
+### Content Security Policy of the pages
+
+`SECURE_CSP = content_security_policy()` (from `tripaulx.settings.csp`) sends
+Django's native CSP on every response: scripts only from the origin or with the
+request's nonce, inline styles allowed, no framing, no plugins. Django adds the
+nonce to the header only on pages that used it. Add sources with
+`content_security_policy({"script-src": ["https://www.googletagmanager.com"]})`;
+`dev_server=` allows Vite's dev server in `local.py`. A view that needs another
+policy uses `django.views.decorators.csp.csp_override`; the API docs do, with
+`swagger_ui_policy()`, because Swagger UI loads from its CDN. The admin works
+under the policy.
+
+## Serving a built single-page app
 
 Build the front end to static files (`index.html` plus hashed assets) and
 point `SPA_INDEX` (`APP_SPA_INDEX` in a generated project) at the

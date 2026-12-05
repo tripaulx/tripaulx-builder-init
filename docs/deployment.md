@@ -19,7 +19,7 @@ answers: [`template/docs/deployment.md.jinja`](../template/docs/deployment.md.ji
   database, then runs `migrate_schemas --shared`, `bootstrap_workspace` and
   `migrate_schemas` (web only by default, `RUN_MIGRATIONS`).
 - **Deploy:** `./deploy prod [web|worker|all]` runs `scripts/check.sh`
-  (ruff + pytest; skip with `SKIP_CHECKS=1`), then `scripts/caprover-deploy.sh`
+  (ruff, file sizes and pytest; skip with `SKIP_CHECKS=1`), then `scripts/caprover-deploy.sh`
   packs the project and uploads it with per-app tokens from `.env.deploy`.
 - **Variables:** `.env.prod.example` lists every runtime variable the code
   reads; `.env.deploy.example` lists the deploy-only ones.

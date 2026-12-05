@@ -9,6 +9,18 @@
 # Secrets (SECRET_KEY, DB_*, ...) are never baked in: they are injected by
 # CapRover at runtime (App Configs > Environment Variables).
 # =============================================================================
+
+# --- Front end: Vite build of static_src/ (docs/frontend.md) -----------------
+# Only its output reaches the final image: hashed files plus the manifest,
+# without source maps. The TypeScript sources and node_modules stay here.
+FROM node:22-slim AS frontend
+WORKDIR /build/static_src
+COPY static_src/package.json static_src/package-lock.json ./
+RUN npm ci --no-audit --no-fund
+COPY static_src/ ./
+COPY templates/ /build/templates/
+RUN npm run build
+
 FROM python:3.13-slim
 
 # uv from its official image. Pin a tag (e.g. ghcr.io/astral-sh/uv:0.9) for
@@ -28,8 +40,8 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
 ARG COMMIT_ID=unknown
 ENV COMMIT_ID=${COMMIT_ID}
 
-# curl is used by HEALTHCHECK (healthcheck.sh). Nothing else is needed: no
-# Node, no system libraries for PDFs or images.
+# curl is used by HEALTHCHECK (healthcheck.sh). Nothing else is needed: Node
+# only runs in the frontend stage, and no system libraries for PDFs or images.
 RUN apt-get update \
  && apt-get install -y --no-install-recommends curl \
  && rm -rf /var/lib/apt/lists/* \
@@ -44,8 +56,10 @@ COPY pyproject.toml uv.lock .python-version ./
 RUN uv sync --frozen --no-dev --no-install-project --no-install-local
 
 # Application code (.dockerignore keeps .git, .venv, .env* and caches out).
+# The TypeScript sources are removed: the image only needs the build.
 COPY . /app
-RUN uv sync --frozen --no-dev
+COPY --from=frontend /build/static_build /app/static_build
+RUN rm -rf /app/static_src && uv sync --frozen --no-dev
 
 # collectstatic AT BUILD TIME, so a new container serves static files the
 # moment it starts. The dummy values exist only in this RUN (not in the

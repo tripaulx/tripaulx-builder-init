@@ -2,7 +2,7 @@
 name: new-project
 description: Create a new tripaulx-builders project (multi-tenant Django 6.1 + django-tenants on tripaulx-sdk, with workspaces routed by subdomain, by path on one host or both, mandatory 2FA, passkeys, central login, partner workspaces, a vault per workspace, AI providers, encrypted storage, legal documents and CapRover deploy) from the tripaulx-builder-init Copier template, then set it up and verify it runs. Use when the user wants to start, scaffold, bootstrap or initialize a new tripaulx project, a new SaaS backend on tripaulx-sdk, or "a new project like the tripaulx base".
 argument-hint: "[project-name] [target-directory]"
-allowed-tools: Bash(uv --version) Bash(uvx copier *) Bash(pg_isready *) Bash(git init*) Bash(git add *) Bash(git commit *) Bash(git ls-remote *) Bash(./start setup) Bash(./start test*) Bash(./pg *)
+allowed-tools: Bash(uv --version) Bash(node --version) Bash(uvx copier *) Bash(pg_isready *) Bash(git init*) Bash(git add *) Bash(git commit *) Bash(git ls-remote *) Bash(./start setup) Bash(./start test*) Bash(./pg *)
 ---
 
 # Create a tripaulx-builders project
@@ -29,6 +29,9 @@ Run these checks and stop with a clear explanation if one fails:
   - PostgreSQL 16+ is required, because django-tenants needs schemas; SQLite does not work.
   - On macOS with Homebrew, `brew services start postgresql@16` starts it.
   - The project's `./pg ensure` creates the role and the database, connecting as the OS user.
+- `node --version` should be 22 or newer, for the public site's front end
+  (`static_src/`, built by Vite). Without it `./start setup` still works and
+  warns; suggest `brew install node`.
 - The target directory must not exist, or must be empty. Never overwrite files.
 
 ## 2. Collect the answers

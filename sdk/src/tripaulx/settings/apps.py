@@ -48,6 +48,8 @@ SDK_SHARED_APPS: tuple[str, ...] = (
     "tripaulx.partners",
     # A data key and a search pepper per workspace, wrapped, public only.
     "tripaulx.vault",
+    # The public website: SEO, agents, the gate and the platform's redirects.
+    "tripaulx.site",
 )
 
 SDK_TENANT_APPS: tuple[str, ...] = (
@@ -59,6 +61,8 @@ SDK_TENANT_APPS: tuple[str, ...] = (
     "tripaulx.ai",
     # Requests sent from the screens: every row belongs to one workspace.
     "tripaulx.backlog",
+    # The website of the workspace: its redirects of the old site.
+    "tripaulx.site",
 )
 
 TENANT_MODEL = "tpsdk_tenants.Workspace"

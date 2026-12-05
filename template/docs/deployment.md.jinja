@@ -22,7 +22,7 @@ into any app's environment.** Deploys use per-app tokens from your machine.
 
 | File | Role |
 |---|---|
-| `Dockerfile` | `python:3.13-slim`, `uv sync --frozen --no-dev`, non-root user, `collectstatic` at build, `HEALTHCHECK` |
+| `Dockerfile` | a Node stage builds `static_src/` (only `static_build/` reaches the image), then `python:3.13-slim`, `uv sync --frozen --no-dev`, non-root user, `collectstatic` at build, `HEALTHCHECK` |
 | `captain-definition` | tells CapRover to build the `Dockerfile` |
 | `entrypoint.sh` | checks required env, waits for the DB, migrates, starts gunicorn or `db_worker` |
 | `healthcheck.sh` | web: `GET /healthz/`; worker: PID 1 is `db_worker` |
@@ -142,7 +142,7 @@ cp .env.deploy.example .env.deploy   # fill in the App Tokens
 ```
 
 - Each App Token comes from the app's *Deployment* tab ("Enable App Token").
-- `./deploy` runs `scripts/check.sh` (ruff + pytest) first; `SKIP_CHECKS=1`
+- `./deploy` runs `scripts/check.sh` (ruff, file sizes and pytest) first; `SKIP_CHECKS=1`
   skips it. `./deploy prod web` and `./deploy prod worker` deploy one app.
 - The web container runs `migrate_schemas --shared`, `bootstrap_workspace`,
   `migrate_schemas` and `encrypt_personal_data --pending` on every start; all

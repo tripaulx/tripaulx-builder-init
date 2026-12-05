@@ -1,0 +1,22 @@
+{% load i18n %}<!doctype html>
+{% get_current_language as LANGUAGE_CODE %}
+<html lang="{{ LANGUAGE_CODE }}">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <title>{% translate "Coming soon" %}</title>
+  <style>
+    body { margin: 0; min-height: 100vh; display: grid; place-items: center;
+           font: 16px/1.5 system-ui, sans-serif; color: #1f2937; background: #f9fafb; }
+    main { max-width: 32rem; padding: 2rem; text-align: center; }
+    h1 { font-size: 1.75rem; margin: 0 0 .5rem; }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>{% translate "Coming soon" %}</h1>
+    <p>{% translate "We are getting everything ready. Please come back in a few days." %}</p>
+  </main>
+</body>
+</html>

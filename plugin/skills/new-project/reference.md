@@ -12,8 +12,10 @@
 | `users/` | The concrete `User` (inherits `tripaulx.accounts.models.AbstractTripaulxUser`). |
 | `legal/` | Project overrides of the legal documents (see its README). |
 | `tests/` | pytest + factory_boy. Use `tripaulx.core.testing.TenantTestCase` / `TenantAPITestCase`. |
-| `start`, `pg` | Local setup, dev server and tests; local PostgreSQL helper. |
-| `Dockerfile`, `entrypoint.sh`, `healthcheck.sh`, `captain-definition` | One image, `APP_ROLE=web` (gunicorn) or `worker` (`db_worker`). |
+| `start`, `pg` | Local setup (also installs and builds the front end), dev server, tests, `./start front`; local PostgreSQL helper. |
+| `static_src/` | The public site's front end: React, TypeScript and Tailwind built by Vite into `static_build/` (never committed, never published as source). |
+| `templates/site/` | Base and example pages of the public site (`tripaulx.site`: SEO, Markdown for agents, gate, redirects). |
+| `Dockerfile`, `entrypoint.sh`, `healthcheck.sh`, `captain-definition` | One image (a Node stage builds `static_src/`), `APP_ROLE=web` (gunicorn) or `worker` (`db_worker`). |
 | `deploy`, `scripts/caprover-deploy.sh` | `./deploy prod [web\|worker\|all]`. |
 | `docs/deployment.md` | Step-by-step CapRover guide (en; pt-BR in `docs/pt-BR/`). |
 

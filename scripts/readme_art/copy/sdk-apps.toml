@@ -16,6 +16,7 @@ lines = [
   ["One login, every workspace", "Entry pass, passkey, switch"],
   ["Client workspaces, seats", "One password, audit trail"],
   ["A key per workspace", "Encrypted fields, blind index"],
+  ["Vite islands, SEO, llms.txt", "Markdown for agents, 301s"],
 ]
 phase = ["Phase 2", "Phase 3", "Phase 4"]
 
@@ -40,6 +41,7 @@ lines = [
   ["Um login, todo workspace", "Passe de entrada, passkey"],
   ["Workspaces de clientes", "Assentos, trilha de auditoria"],
   ["Uma chave por workspace", "Campo cifrado, índice cego"],
+  ["Ilhas Vite, SEO, llms.txt", "Markdown para agentes, 301"],
 ]
 phase = ["Fase 2", "Fase 3", "Fase 4"]
 

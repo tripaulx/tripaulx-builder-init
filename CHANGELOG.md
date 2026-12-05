@@ -6,6 +6,84 @@ project follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.17.0] - 2026-12-04
+
+The public site: pages rendered on the server with React islands, built for
+search engines, link previews and AI agents. New app `tripaulx.site`
+(`tpsdk_site`), in every schema. Everything is inert until configured; a
+project gets it with the SDK middleware list and the template's settings.
+
+### Added
+- **Vite islands** (`{% load tripaulx_vite %}`): `{% vite_entry %}` emits an
+  entry's stylesheets (shared chunks included), `modulepreload` links and module
+  script with the CSP nonce; a stylesheet entry renders a `<link>`. `vite_asset`,
+  `vite_css`, `vite_preload` return URLs; `{% vite_hmr %}` wires the dev server
+  (`VITE_DEV_SERVER`, DEBUG only). The manifest (`VITE_MANIFEST`) is read from
+  outside the published folder and re-read when it changes.
+- **The sources never ship.** System checks: `tripaulx.W005` when the manifest
+  is in a static folder; `tripaulx.E007` (`W006` with DEBUG) when a `.map`,
+  `.ts` or `.tsx` would be published.
+- **Native CSP.** `django.middleware.csp.ContentSecurityPolicyMiddleware` joins
+  the SDK middleware list (no header until `SECURE_CSP` is set).
+  `tripaulx.settings.csp.content_security_policy()` returns a nonce-based policy
+  (`dev_server=` for Vite) and `swagger_ui_policy()` the API docs' one.
+- **SEO** (`tripaulx.site.seo`): a registry per schema with a `"*"` default and
+  global sitemaps; `/robots.txt` (AI search allowed, training crawlers denied,
+  `Content-Signal`), `/sitemap.xml` with real `lastmod`, hreflang and images;
+  `SeoMeta` and `{% seo_head %}` (canonical, Open Graph, Twitter); JSON-LD that
+  cannot break out of its `<script>`; `PublicFacts` and `{% organization_jsonld %}`.
+- **AI agents (GEO / LLMO)** (`tripaulx.site.agents`): every public HTML page as
+  Markdown on `Accept: text/markdown`, `?mode=agent` or `<page>.md` (the last
+  two `noindex` with a canonical `Link`), with `Vary: Accept` and a `Link` to
+  `/llms.txt` and `/sitemap.xml`; the site's `agent_note`; a 404 that points at
+  both indexes; `LlmsIndex` and `LlmsFull` (pages rendered from inside, cached);
+  the `site` context processor (`site.agent`, `site.crawler`, `site.lazy_load`);
+  301s for the trust paths agents try (`AGENT_TRUST_ALIASES`). Markdown comes
+  from `markdownify` and `beautifulsoup4` (both MIT), new dependencies.
+- **Pre-launch gate** (`PREVIEW_MODE`, `PREVIEW_CODE`): "coming soon", unlock with
+  `?preview` and a code (an HMAC cookie; changing the code revokes access; wrong
+  codes limited per address), `noindex` everywhere except
+  `PREVIEW_INDEXABLE_PATHS`. Check `tripaulx.E008` without a code.
+- **The old site's redirects**: a `Redirect` table per workspace (admin), looked
+  up only on a 404 and cached, keeping campaign queries; `manage.py
+  import_redirects <csv> --schema <slug> [--dry-run]` checks every line (empty,
+  self, chains) before saving anything.
+- `tripaulx.site.static.immutable_file_test` for WhiteNoise: Vite's hashed names
+  are cached for a year as `immutable`.
+- Google Consent Mode v2 partial (`tripaulx/site/consent_mode.html`).
+- Template:
+  - `static_src/` with Vite 8, React 19, TypeScript and Tailwind 4, an example
+    island and `templates/site/base.html` / `home.html`;
+  - the Dockerfile builds the front end in a Node stage and the image keeps only
+    `static_build/`; `./start setup` installs and builds it, `./start front`
+    rebuilds on save, `scripts/check.sh` type-checks it;
+  - `SECURE_CSP`, the `csp` and `site` context processors, the site routes in
+    both URLconfs, the API docs on `SpectacularSwaggerSplitView` with their own
+    policy, and `APP_VITE_DEV_SERVER`, `APP_SITE_NAME`, `APP_PREVIEW_*`;
+  - `scripts/check_file_size.py` enforces the file-size convention on code
+    (`.py`, `.sh`, `.js`, `.ts`, `.css`): a warning over 150 lines, a failure
+    over 300; `scripts/check.sh` (and so `./deploy`) runs it.
+
+### Changed
+- The built front end moved from `frontend/dist/` to `static_build/` (sources
+  in `static_src/`); `/static/app/assets/` is unchanged.
+- The repository's `scripts/check_file_size.py` no longer counts the template's
+  rendered documentation (`*.md.jinja`): the limits are for code.
+
+### Upgrade (projects)
+
+1. `uv lock --upgrade-package tripaulx-sdk` (pin `>=0.17,<0.18`) and
+   `migrate_schemas` (`tpsdk_site 0001`: the redirects table, nothing dropped).
+2. `copier update` brings `static_src/`, the Dockerfile stage and the settings.
+   By hand otherwise: add `django.template.context_processors.csp` and
+   `tripaulx.site.agents.bots.site` to the context processors,
+   `*site_urlpatterns()` first in both URLconfs, `SECURE_CSP =
+   content_security_policy()`, and serve the API docs with
+   `csp_override(swagger_ui_policy())`.
+3. A front end built to `frontend/dist/` moves to `static_build/` (or point
+   `STATICFILES_DIRS` and `VITE_MANIFEST` at it).
+4. With `SECURE_CSP` set, inline `<script>` tags need `nonce="{{ csp_nonce }}"`.
+
 ## [0.16.0] - 2026-12-04
 
 ### Added

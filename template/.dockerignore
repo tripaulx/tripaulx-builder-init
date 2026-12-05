@@ -22,6 +22,9 @@ htmlcov/
 # Generated at build time or persisted outside the image
 /staticfiles/
 /media/
+# The front end is built inside the image (Dockerfile, frontend stage)
+static_src/node_modules/
+/static_build/
 
 # Secrets and local environment (CapRover injects them at runtime)
 .env

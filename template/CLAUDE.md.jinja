@@ -10,7 +10,9 @@ workspace, served at `<slug>.{{ base_domain }}`. Deploys go to CapRover.
 ## Code standards
 - **PEP 8**, enforced by `uv run ruff check` and `uv run ruff format` (line length 88).
 - **PEP 257** docstrings and type hints everywhere.
-- **About 150 LOC per file, 300 at most.** Split by responsibility before a file grows past that.
+- **About 150 LOC per code file, 300 at most.** Split by responsibility before a file grows past that.
+  - `scripts/check.sh` (also run by `./deploy`) fails over 300 and warns over 150: `uv run python scripts/check_file_size.py`.
+  - Code only: documentation (README, `docs/`) and migrations do not count.
 - App layout:
   - `models/` with one file per model and `__init__` re-exports;
   - `api/serializers/` and `api/views/`;
@@ -32,10 +34,12 @@ workspace, served at `<slug>.{{ base_domain }}`. Deploys go to CapRover.
   - A migration that adds personal fields to existing rows ends with `RunPython(encrypt_model(...), decrypt_model(...))` (`tripaulx.vault.pii.migration_ops`). `manage.py encrypt_personal_data --check` reports anything left in clear.
 
 ## Front end
-- A browser front end uses the web kit `@tripaulx/sdk-web` (vendored under `frontend/vendor/sdk-web`, imported through an alias). See `docs/frontend.md`.
-- Never keep a token in `localStorage`/`sessionStorage`: the kit holds the access token in memory and the refresh token stays in its HttpOnly cookie (`APP_REFRESH_COOKIE=1`, `APP_CENTRAL_SESSION_COOKIE=1`).
+- React, TypeScript and Tailwind live in `static_src/` and are built by Vite into `static_build/` (never committed). See `docs/frontend.md`.
+- The TypeScript never ships: only `static_build/assets` is published, production builds have no source maps, and the Docker image builds the front end in its own stage. Never put sources, `.map` files or the manifest in a static folder (system checks `tripaulx.W005`/`E007`).
+{% raw %}- Public pages are Django templates that extend `templates/site/base.html`, rendered on the server so crawlers and AI agents read them; React islands come in with `{% vite_entry %}` (it adds the CSP nonce). Never write an inline `<script>` without `nonce="{{ csp_nonce }}"`.
+- SEO lives in `tripaulx.site` (the SDK's `docs/site.md`): a `SeoMeta` per page (`{% seo_head %}`), JSON-LD from the public facts, robots/sitemaps/llms.txt registered once. Lazy sections follow `site.lazy_load`.{% endraw %}
+- An app area uses the web kit `@tripaulx/sdk-web` (vendored under `static_src/vendor/sdk-web`, imported through an alias). Never keep a token in `localStorage`/`sessionStorage`: the kit holds the access token in memory and the refresh token stays in its HttpOnly cookie (`APP_REFRESH_COOKIE=1`, `APP_CENTRAL_SESSION_COOKIE=1`).
 - Call the API through the kit (`session.json(...)`); branch on `error.code`, show `error.detail`.
-- The built app is served by `tripaulx.core.spa` (`APP_SPA_INDEX`), with assets under `/static/app/`; build it before `./deploy prod`.
 
 ## Native apps (iOS/Android)
 - Native apps sign in only through `/api/native/v1/` (`APP_NATIVE_API=1`, with a shared cache): never through the web auth routes, never with cookies. See the SDK's `docs/mobile.md`.

@@ -8,6 +8,7 @@
 #   ./start test     run the test-suite
 #   ./start admin    create a workspace administrator (asks name, e-mail and
 #                    password twice; extra args go to create_workspace_admin)
+#   ./start front    rebuild the site's front end (static_src/) on every save
 #
 # Workspaces are served at http://<slug>.<APP_BASE_DOMAIN>:8000
 # (*.localhost resolves to 127.0.0.1 in browsers and curl).
@@ -67,8 +68,26 @@ ensure_pii_pepper() {
   fi
 }
 
+# The public site's front end (static_src/, Vite): install and build once.
+# Without Node the pages still render, without their styles and islands.
+ensure_frontend() {
+  if ! command -v npm >/dev/null 2>&1; then
+    log "Node 22+ not found: the site's styles and islands need it (brew install node)"
+    return 0
+  fi
+  if [ ! -d static_src/node_modules ]; then
+    log "installing the front end's dependencies (static_src/)"
+    (cd static_src && npm ci --no-audit --no-fund --loglevel=error)
+  fi
+  if [ ! -f static_build/.vite/manifest.json ]; then
+    log "building the front end (static_build/)"
+    (cd static_src && npm run build --silent)
+  fi
+}
+
 setup() {
   uv sync --quiet
+  ensure_frontend
   ensure_env_file
   ensure_file_key
   ensure_vault_key
@@ -130,6 +149,11 @@ case "${1:-run}" in
   setup) setup ;;
   test) run_tests "${@:2}" ;;
   admin) create_admin "${@:2}" ;;
+  front)
+    ensure_frontend
+    log "rebuilding static_src/ on save; hot reload: npm run dev + APP_VITE_DEV_SERVER"
+    cd static_src && exec npm run watch
+    ;;
   run)
     setup
     log "public:     http://$(base_domain):$PORT/admin/"
@@ -137,5 +161,5 @@ case "${1:-run}" in
     log "API docs:   http://$(base_domain):$PORT/api/docs/ (admins)"
     exec uv run python manage.py runserver "0.0.0.0:$PORT"
     ;;
-  *) echo "Usage: ./start [run|setup|test|admin]" >&2; exit 2 ;;
+  *) echo "Usage: ./start [run|setup|test|admin|front]" >&2; exit 2 ;;
 esac

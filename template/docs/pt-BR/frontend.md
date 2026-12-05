@@ -1,49 +1,66 @@
 # Front end de navegador
 
-O backend serve um app de página única compilado ao lado da API, e o front end
-fala com a API pelo kit web `@tripaulx/sdk-web` (pasta `clients/web` do
-repositório tripaulx-builder-init). O kit e as regras do servidor estão
-documentados lá (`docs/frontend.md`); esta página é a receita para este
-projeto.
+Inglês: [../frontend.md](../frontend.md)
 
-## 1. Configuração do servidor
+O front end fica em `static_src/` (React, TypeScript e Tailwind, compilados
+pelo Vite) e nunca é publicado como código-fonte: o `vite build` grava os
+arquivos com hash em `static_build/assets/` (servidos em `/static/app/assets/`)
+e o manifest em `static_build/.vite/`, que o Django lê e nunca publica. O build
+de produção não tem source maps. Os guias do SDK vão além: `docs/frontend.md` e
+`docs/site.md` do repositório tripaulx-builder-init.
+
+## 1. Páginas com ilhas (o site público)
+
+As páginas são templates Django que estendem `templates/site/base.html`; o
+React assume as partes que precisam de interação:
+
+```django
+{% extends "site/base.html" %}
+{% load tripaulx_vite %}
+{% block content %}
+  {% vite_entry "src/islands/greeting.tsx" %}
+  <div data-island="greeting" data-name="{{ name }}">{{ name }}</div>
+{% endblock %}
+```
+
+- `./start setup` instala e compila uma vez (Node 22+); `./start front`
+  recompila a cada save. Hot reload: `cd static_src && npm run dev` com
+  `APP_VITE_DEV_SERVER=http://localhost:5173` no `.env.local`.
+- Uma entrada por ilha ou módulo de página em `static_src/vite.config.ts`.
+- Dados do servidor: atributos `data-*` ou `{{ data|json_script:"id" }}` e
+  `readBootstrap("id")` (`static_src/src/lib/bootstrap.ts`).
+- SEO, robots.txt, sitemaps, llms.txt, Markdown para agentes, a porta de
+  pré-lançamento e os redirects do site antigo: `docs/site.md` do SDK.
+- O `SECURE_CSP` (`config/settings/base_parts/security.py`) libera scripts da
+  própria origem ou com o nonce da página; o `{% vite_entry %}` põe o nonce.
+  Acrescente ali a origem de um analytics.
+
+## 2. Uma single-page app com o kit web (opcional)
+
+Para uma área de app servida ao lado da API, o kit web `@tripaulx/sdk-web`
+(pasta `clients/web` do repositório dos builders) cuida do login central e das
+sessões de workspace.
 
 ```bash
 APP_WORKSPACE_ROUTING=path          # página e API na mesma origem (recomendado)
 APP_HOST=app.example.com            # o hostname do app
 APP_REFRESH_COOKIE=1                # refresh token num cookie HttpOnly
 APP_CENTRAL_SESSION_COOKIE=1        # sessão central num cookie HttpOnly
-APP_SPA_INDEX=frontend/dist/index.html
+APP_SPA_INDEX=static_build/index.html
 ```
 
-O modo subdomínio também funciona: passe ao kit a `url` de cada workspace (da
-lista central), inclua a origem do front end em `CORS_ALLOWED_ORIGINS`,
-`APP_CENTRAL_ORIGINS` e `APP_WEBAUTHN_ORIGINS`, e fixe `APP_WEBAUTHN_RP_ID`
-antes que alguém cadastre uma passkey.
-
-## 2. Copiar o kit
-
-Copie `clients/web/src` do repositório do builders para
-`frontend/vendor/sdk-web/src` e crie o alias:
+Copie `clients/web/src` para `static_src/vendor/sdk-web/src`, acrescente a
+página como entrada do Vite e crie o alias do kit:
 
 ```ts
-// frontend/vite.config.ts
-export default defineConfig({
-  base: "/static/app/",
-  build: { outDir: "dist", emptyOutDir: true },
-  resolve: { alias: { "@tripaulx/sdk-web": path.resolve(__dirname, "vendor/sdk-web/src") } },
-});
+// static_src/vite.config.ts
+resolve: { alias: {
+  "@": resolve(import.meta.dirname, "src"),
+  "@tripaulx/sdk-web": resolve(import.meta.dirname, "vendor/sdk-web/src"),
+} },
+// build.rollupOptions.input
+app: resolve(import.meta.dirname, "index.html"),
 ```
-
-```json
-// frontend/tsconfig.json, compilerOptions
-"paths": {
-  "@tripaulx/sdk-web": ["./vendor/sdk-web/src/index.ts"],
-  "@tripaulx/sdk-web/*": ["./vendor/sdk-web/src/*"]
-}
-```
-
-## 3. Usar
 
 ```tsx
 import { TripaulxProvider, createTripaulxClient, useCentralLogin } from "@tripaulx/sdk-web";
@@ -57,35 +74,19 @@ export function App() {
     </TripaulxProvider>
   );
 }
-
-function Login() {
-  const login = useCentralLogin();
-  if (login.step === "email") return <EmailForm onSubmit={login.actions.submitEmail} error={login.error} />;
-  if (login.step === "code") return <CodeForm resendIn={login.resendIn} actions={login.actions} />;
-  // workspaces, unlock, entering, mfa, done ...
-}
 ```
 
-Dentro de um workspace (`/w/<id>/...`), `useWorkspaceSession(id)` devolve
+Dentro de um workspace (`/w/<id>/...`), `useWorkspaceSession(id)` dá
 `{status, me, session}`; chame a API com `session.json("/api/...")`, que põe o
-token e o renova uma vez num 401. `useSwitchWorkspace()` leva a outro
-workspace do login central.
+token e o renova uma vez num 401. Decida por `error.code` (estável) e mostre
+`error.detail` (traduzido pelo servidor). Todo caminho que não é a API, o admin
+ou uma sonda responde o `index.html` com uma política estrita própria.
 
-Decida pelo `error.code` (estável) e mostre o `error.detail` (traduzido pelo
-servidor). Falhas de passkey chegam como tipos em `passkeyError`: o texto é
-do app.
+## 3. Build e deploy
 
-## 4. Build e deploy
-
-A imagem não tem Node: compile antes do `./deploy prod`, para que
-`frontend/dist` esteja na árvore enviada.
-
-```bash
-cd frontend && npm ci && npm run build
-```
-
-`config/settings/base_parts/storage.py` inclui só `frontend/dist/assets` nos
-arquivos estáticos, em `/static/app/assets/`, quando a pasta existe (nunca o
-`dist` inteiro: o `index.html` só pode sair pela rota coringa, com a sua
-Content-Security-Policy); o `collectstatic` da imagem o recolhe. Todo outro caminho que não seja a API, o admin ou um probe responde
-o `index.html` com uma Content-Security-Policy estrita.
+Nada para compilar à mão: o estágio `frontend` do Dockerfile roda `npm ci` e
+`npm run build`, e a imagem final recebe só o `static_build/` (sem
+`static_src/`, sem `node_modules`). O `collectstatic` publica apenas
+`static_build/assets`. Faça commit do `static_src/package-lock.json`; nunca do
+`static_build/`. O `scripts/check.sh` checa os tipos do TypeScript antes do
+`./deploy prod`.

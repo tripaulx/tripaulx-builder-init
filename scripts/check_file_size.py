@@ -3,7 +3,9 @@
 Usage: python scripts/check_file_size.py [paths...]
 (default: sdk template scripts clients)
 Files over SOFT_LIMIT are reported as warnings; over HARD_LIMIT the run fails.
-Migrations, lock files and vendored third-party files are ignored.
+The limits are for code: documentation (Markdown, also as `.md.jinja` in the
+template) is not counted. Migrations, lock files and vendored third-party files
+are ignored.
 """
 
 from __future__ import annotations
@@ -15,6 +17,7 @@ SOFT_LIMIT = 150
 HARD_LIMIT = 300
 SUFFIXES = {".py", ".jinja", ".sh", ".js", ".mjs", ".css", ".ts", ".tsx"}
 SKIP_PARTS = {"migrations", ".venv", "__pycache__", "node_modules", "vendor"}
+DOC_SUFFIXES = {".md", ".txt", ".rst"}  # before .jinja: rendered documentation
 
 
 def iter_files(roots: list[Path]) -> list[Path]:
@@ -23,6 +26,8 @@ def iter_files(roots: list[Path]) -> list[Path]:
     for root in roots:
         for path in sorted(root.rglob("*")):
             if not path.is_file() or SKIP_PARTS.intersection(path.parts):
+                continue
+            if path.suffix == ".jinja" and Path(path.stem).suffix in DOC_SUFFIXES:
                 continue
             if path.suffix in SUFFIXES:
                 files.append(path)

@@ -3,10 +3,20 @@
 from django.conf import settings
 from django.contrib import admin
 from django.urls import include, path
-from drf_spectacular.views import SpectacularAPIView, SpectacularSwaggerView
+from django.views.decorators.csp import csp_override
+from drf_spectacular.views import SpectacularAPIView, SpectacularSwaggerSplitView
 from tripaulx.core.spa import spa_urlpatterns
+from tripaulx.settings.csp import swagger_ui_policy
+from tripaulx.site.urls import site_urlpatterns
+
+# Swagger UI loads from its CDN: only this page allows it (docs/frontend.md).
+api_docs = csp_override(swagger_ui_policy())(
+    SpectacularSwaggerSplitView.as_view(url_name="api-schema")
+)
 
 urlpatterns = [
+    # robots.txt, sitemap.xml, llms.txt and llms-full.txt (tripaulx.site).
+    *site_urlpatterns(),
     path(f"{settings.ADMIN_URL_PREFIX}/", admin.site.urls),
     path("i18n/", include("django.conf.urls.i18n")),
     path("api/auth/", include("tripaulx.accounts.api.urls")),
@@ -40,7 +50,7 @@ if settings.DEBUG:
         path("api/schema/", SpectacularAPIView.as_view(), name="api-schema"),
         path(
             "api/docs/",
-            SpectacularSwaggerView.as_view(url_name="api-schema"),
+            api_docs,
             name="api-docs",
         ),
     ]

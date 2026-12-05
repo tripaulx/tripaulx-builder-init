@@ -126,6 +126,7 @@ inactive ids. See [routing](docs/routing.md).
 | `tripaulx.central` | `tpsdk_central` | ✅ | One login for people in several workspaces and the switch between them: e-mail code, workspaces where the e-mail is proven, single-use entry pass redeemed by the workspace itself, trusted browsers, audited platform staff entry; a passkey at the central login from 0.8 |
 | `tripaulx.partners` | `tpsdk_partners` | ✅ | A workspace that creates and operates client workspaces, with personal seats that share the member's password and follow them |
 | `tripaulx.vault` | `tpsdk_vault` | ✅ | A data key and a search pepper per workspace, wrapped by a master key; encrypted model field and blind indexes; rotation |
+| `tripaulx.site` | `tpsdk_site` | ✅ | The public site: React islands built by Vite (sources never published), meta tags, JSON-LD, robots.txt, sitemaps, llms.txt, every page as Markdown for AI agents, a pre-launch gate and the old site's 301s |
 
 ## Accounts and 2-step verification
 
@@ -150,6 +151,7 @@ Dependencies follow the latest security patches: the SDK requires Django 6.0.10+
 
 - **Central login and workspace switch** (`tripaulx.central`). One e-mail code lists every workspace where the person proved that address; each one is unlocked with the password of the account in it, and entering mints a single-use pass that the workspace itself redeems before issuing its own tokens. From 0.8 a passkey also signs in at the central login. It works in every routing mode. See [central](docs/central.md).
 - **Web kit** (`clients/web`, `@tripaulx/sdk-web`). The browser half of the central login: a state machine for e-mail, code, workspace, unlock (password or passkey) and second factor, workspace sessions with the access token in memory and the refresh token in an HttpOnly cookie, single-flight refresh, and React 19 hooks. The SDK serves the built front end next to the API with a strict CSP (`tripaulx.core.spa`). See [front end](docs/frontend.md).
+- **Public site for search and AI agents** (`tripaulx.site`). Django templates with React, TypeScript and Tailwind islands built by Vite from `static_src/`, the sources and source maps never published; `{% seo_head %}` and JSON-LD from the business's public facts; robots.txt that welcomes AI search and keeps training crawlers out; sitemaps with real dates and hreflang; llms.txt and llms-full.txt; every public page as Markdown on `Accept: text/markdown` or `.md`; Django's native CSP with nonces; a pre-launch gate; and a per-workspace 301 map for the old site, loaded from a CSV. See [site](docs/site.md).
 - **Partners and seats** (`tripaulx.partners`). `manage.py make_partner --schema <slug>` lets a workspace create and operate client workspaces; platform staff create a new partner and invite its owner in one step with `manage.py create_partner` or `api/platform/partners/`. Its members get a personal **seat** in each client that shares their password and follows them: changing the password updates every seat, deactivating the member revokes them all. See [partners](docs/partners.md).
 - **Audit trail.** Creating a workspace or a client, granting and revoking seats and platform staff entries are recorded, append-only, with the actor.
 - **A vault per workspace** (`tripaulx.vault`). Each workspace has its own data key and search pepper, wrapped by `VAULT_MASTER_KEY` (required in production since 0.7). A value encrypted in one workspace never decrypts in another; keys rotate without losing old values. See [vault](docs/vault.md).
@@ -167,6 +169,7 @@ Dependencies follow the latest security patches: the SDK requires Django 6.0.10+
 | Workspace routing (subdomain, path or both) | [routing](docs/routing.md) | [routing](docs/pt-BR/routing.md) |
 | Central login and workspace switch | [central](docs/central.md) | [central](docs/pt-BR/central.md) |
 | Browser front end and the web kit | [frontend](docs/frontend.md) | [front end](docs/pt-BR/frontend.md) |
+| Public site: SEO, AI agents, launch, old URLs | [site](docs/site.md) | [site](docs/pt-BR/site.md) |
 | Native iOS/Android apps | [mobile](docs/mobile.md) | [mobile](docs/pt-BR/mobile.md) |
 | Partners, client workspaces and seats | [partners](docs/partners.md) | [partners](docs/pt-BR/partners.md) |
 | Vault: a key per workspace | [vault](docs/vault.md) | [vault](docs/pt-BR/vault.md) |

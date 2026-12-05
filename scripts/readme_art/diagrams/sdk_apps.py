@@ -7,7 +7,7 @@ from ..content import load_copy
 from ..svg import Svg
 
 NAME = "sdk-apps"
-SIZE = (1280, 880)
+SIZE = (1280, 1100)
 
 STATUS_TONE = {"ready": "success", "progress": "orange", "planned": "neutral"}
 ICON_TONE = {"ready": "brand", "progress": "orange", "planned": "neutral"}
@@ -25,6 +25,7 @@ APPS = [
     ("central", "ready", 9),
     ("partners", "ready", 10),
     ("vault", "ready", 11),
+    ("site", "ready", 12),
 ]
 
 STRINGS = load_copy(NAME)

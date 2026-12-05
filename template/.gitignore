@@ -7,6 +7,9 @@ __pycache__/
 htmlcov/
 staticfiles/
 media/
+# The front end: dependencies and the Vite build (made by ./start and Docker).
+static_src/node_modules/
+static_build/
 .env
 .env.*
 !.env.example

@@ -3,10 +3,13 @@
 from django.contrib import admin
 from django.urls import include, path
 
+from tests.project.sample.pages import about
 from tests.project.sample.views import whoami
 from tripaulx.core.spa import spa_urlpatterns
+from tripaulx.site.urls import site_urlpatterns
 
 urlpatterns = [
+    *site_urlpatterns(),
     path("admin/", admin.site.urls),
     path("api/auth/", include("tripaulx.accounts.api.urls")),
     path("api/auth/", include("tripaulx.central.api.urls_workspace")),
@@ -23,6 +26,7 @@ urlpatterns = [
     path("api/partner/", include("tripaulx.partners.api.urls")),
     path("backlog/", include("tripaulx.backlog.urls")),
     path("whoami/", whoami, name="whoami"),
+    path("about/", about, name="about"),
     path("", include("tripaulx.core.urls")),
 ]
 

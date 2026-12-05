@@ -9,7 +9,8 @@ Both are backend only: Django 6.1 + django-tenants, a DRF API and the Django adm
 
 The exceptions:
 - `tripaulx.backlog` also ships its page as web components (plain ES modules, no build step) under `static/tripaulx/backlog/`;
-- `clients/web` is the headless web kit `@tripaulx/sdk-web` (see [Web kit](#web-kit-clientsweb)).
+- `clients/web` is the headless web kit `@tripaulx/sdk-web` (see [Web kit](#web-kit-clientsweb));
+- `tripaulx.site` and `template/static_src/` are the projects' public site: Django templates with React/TypeScript/Tailwind islands built by Vite into `static_build/`. The TypeScript and source maps are never published (system checks `tripaulx.W005`/`E007`); keep it that way.
 
 ## Language
 - Everything is written in **English**: code, identifiers, models, fields, endpoints, settings, docs and commits.
