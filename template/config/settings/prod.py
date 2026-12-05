@@ -15,7 +15,11 @@ DEBUG = get_env_bool("DEBUG", default=False)
 if DEBUG:
     raise RuntimeError("DEBUG=True is not allowed in production.")
 
-ALLOWED_HOSTS = allowed_hosts(TRIPAULX["BASE_DOMAIN"], *get_env_list("ALLOWED_HOSTS"))
+ALLOWED_HOSTS = allowed_hosts(
+    TRIPAULX["BASE_DOMAIN"],
+    *TRIPAULX["BOOTSTRAP_DOMAINS"],
+    *get_env_list("ALLOWED_HOSTS"),
+)
 CSRF_TRUSTED_ORIGINS = get_env_list(
     "CSRF_TRUSTED_ORIGINS", default=https_origins(ALLOWED_HOSTS)
 )

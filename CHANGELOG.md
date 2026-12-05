@@ -6,6 +6,24 @@ project follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.16.0] - 2026-12-04
+
+### Added
+- **One workspace on the apex or on its own domain.** `BOOTSTRAP_DOMAINS`
+  (tenants) lists fixed hostnames of `BOOTSTRAP_WORKSPACE`, the first one
+  primary. `bootstrap_workspace` (`./start setup`, every deploy) points them at
+  the workspace instead of `<slug>.<BASE_DOMAIN>` and makes the first primary
+  again on every run, so a deploy no longer hands the primary back to the
+  subdomain. With `WORKSPACE_ROUTING="both"` and the public schema on another
+  `BASE_DOMAIN` (e.g. `platform.example.com`), a single-workspace product is
+  served on `example.com` with no subdomain, no path and no wildcard. See
+  `docs/routing.md`.
+- System checks `tripaulx.E006` (a listed hostname is also served by the public
+  schema) and `tripaulx.W004` (the setting cannot take effect: no
+  `BOOTSTRAP_WORKSPACE`, or `subdomain`/`path` mode).
+- Template: `APP_BOOTSTRAP_DOMAINS` (comma-separated) fills
+  `BOOTSTRAP_DOMAINS` and is added to `ALLOWED_HOSTS` in local and production.
+
 ## [0.15.0] - 2026-12-04
 
 Stage 3 of the native clients: device keys and app attestation. Everything is

@@ -12,6 +12,11 @@ app_settings = AppSettings(
         # Empty means "only the public schema".
         "BOOTSTRAP_WORKSPACE": "",
         "BOOTSTRAP_WORKSPACE_NAME": "",
+        # Fixed hostnames of that workspace (the first is primary), used by
+        # ``bootstrap_workspace`` instead of ``<slug>.<BASE_DOMAIN>``: a
+        # single workspace on the apex (``example.com``) or on its own domain.
+        # Pair it with WORKSPACE_ROUTING "both", so links use the primary one.
+        "BOOTSTRAP_DOMAINS": (),
         # Project-specific labels that can never become workspace slugs.
         "EXTRA_RESERVED_SLUGS": (),
         # How a request finds its workspace (see ``services.routing``):

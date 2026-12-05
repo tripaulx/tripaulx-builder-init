@@ -7,7 +7,10 @@ from dataclasses import dataclass
 
 from django.conf import settings
 
+from ..conf import app_settings
 from ..models import Domain, Workspace
+from . import routing
+from .domains import workspace_domain
 
 
 @dataclass(frozen=True)
@@ -51,3 +54,19 @@ def ensure_domains(
         ensure_domain(domain, workspace, primary=first_is_primary and index == 0)
         for index, domain in enumerate(unique)
     ]
+
+
+def default_workspace_domains(schema: str) -> list[str]:
+    """Return the domains ``bootstrap_workspace`` gives ``schema`` by default.
+
+    None in ``path`` mode. ``BOOTSTRAP_DOMAINS`` for the bootstrap workspace
+    when set (a single workspace on the apex or on its own domain); otherwise
+    its subdomain, ``<slug>.<BASE_DOMAIN>``.
+    """
+    if not routing.uses_subdomain():
+        return []
+    fixed = [host.strip().lower() for host in app_settings.BOOTSTRAP_DOMAINS]
+    fixed = [host for host in fixed if host]
+    if fixed and schema == app_settings.BOOTSTRAP_WORKSPACE:
+        return fixed
+    return [workspace_domain(schema)]

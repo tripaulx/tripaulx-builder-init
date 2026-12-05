@@ -11,3 +11,11 @@ class TenantsConfig(AppConfig):
     label = "tpsdk_tenants"
     verbose_name = _("Workspaces")
     default_auto_field = "django.db.models.BigAutoField"
+
+    def ready(self) -> None:
+        """Register the system checks."""
+        from django.core import checks
+
+        from .checks import bootstrap_domains
+
+        checks.register(bootstrap_domains)

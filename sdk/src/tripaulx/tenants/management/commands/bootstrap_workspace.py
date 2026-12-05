@@ -7,7 +7,9 @@ Usage::
     manage.py bootstrap_workspace --schema acme --domain acme.example.com
 
 Defaults come from ``settings.TRIPAULX`` (``BASE_DOMAIN``, ``PUBLIC_DOMAINS``,
-``BOOTSTRAP_WORKSPACE``, ``BOOTSTRAP_WORKSPACE_NAME``).
+``BOOTSTRAP_WORKSPACE``, ``BOOTSTRAP_WORKSPACE_NAME``, ``BOOTSTRAP_DOMAINS``).
+The first domain of the workspace becomes its primary one on every run, so
+deploys keep a fixed ``BOOTSTRAP_DOMAINS`` primary.
 """
 
 from __future__ import annotations
@@ -17,8 +19,8 @@ from typing import Any
 from django.core.management.base import BaseCommand, CommandParser
 
 from ...conf import app_settings
-from ...services import bootstrap, routing
-from ...services.domains import public_domains, workspace_domain
+from ...services import bootstrap
+from ...services.domains import public_domains
 from ...validators.slug import validate_workspace_slug
 
 
@@ -51,8 +53,7 @@ class Command(BaseCommand):
             schema, options["name"] or schema.replace("_", " ").title()
         )
         self._report(f"workspace '{schema}'", created)
-        default = [workspace_domain(schema)] if routing.uses_subdomain() else []
-        domains = options["domain"] or default
+        domains = options["domain"] or bootstrap.default_workspace_domains(schema)
         self._report_domains(
             bootstrap.ensure_domains(domains, workspace, first_is_primary=True)
         )

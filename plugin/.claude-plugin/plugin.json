@@ -1,7 +1,7 @@
 {
   "name": "tripaulx-builder",
   "displayName": "tripaulx builder",
-  "version": "0.3.0",
+  "version": "0.3.1",
   "description": "Create and update multi-tenant Django projects from tripaulx-builder-init: workspaces routed by subdomain, by path on one host or both, mandatory 2FA, passkeys, central login, partner workspaces, a vault per workspace, AI providers, encrypted storage, legal documents and CapRover deploy.",
   "author": {
     "name": "Flavio Almeida Paulino",

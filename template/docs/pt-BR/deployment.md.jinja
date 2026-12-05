@@ -67,6 +67,12 @@ Sem Redis, use `GUNICORN_WORKERS=1` (o cache em memória é por processo).
 
 ## 3. Subdomínios curinga (uma vez por projeto)
 
+> **Um workspace só, no domínio principal?** Com `APP_BOOTSTRAP_DOMAINS={{ base_domain }},www.{{ base_domain }}`,
+> `APP_WORKSPACE_ROUTING=both` e `APP_BASE_DOMAIN` em outro host (por exemplo
+> `platform.{{ base_domain }}`), pule o curinga: aponte só esses hostnames para o
+> web app, adicione cada um como custom domain no CapRover e veja o
+> [roteamento](https://github.com/tripaulx/tripaulx-builder-init/blob/main/docs/pt-BR/routing.md).
+
 Os workspaces ficam em `<slug>.{{ base_domain }}`. A borda é montada uma vez:
 
 1. **DNS na Cloudflare**: crie `A *` e `A @` apontando para o IP do servidor do

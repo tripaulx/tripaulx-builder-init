@@ -58,6 +58,12 @@ Also ask **how workspaces are addressed**. It is not a Copier question: it is se
 | `subdomain` (default) | `https://acme.example.com/` | wildcard DNS record and wildcard certificate |
 | `path` | `https://app.example.com/w/<id>/` | one hostname, **no wildcard DNS or certificate** |
 | `both` | its own domain when it has one, the path otherwise | both of the above |
+| apex (`both` + fixed domains) | one workspace on `https://example.com/` itself, no subdomain, no path | only the listed hostnames; the public schema moves to another host |
+
+The apex setup suits a product with a single workspace (a marketplace): the public
+schema always owns `APP_BASE_DOMAIN` and its `www`, so `APP_BASE_DOMAIN` becomes a
+platform host (e.g. `platform.example.com`) and `APP_BOOTSTRAP_DOMAINS` (SDK 0.16+)
+gives the first workspace its fixed hostnames.
 
 The `<id>` is the workspace's opaque `public_id` (a UUID), never its slug. Path mode
 suits a single front end on one origin; read the browser notes in the routing guide
@@ -96,6 +102,18 @@ Run these from the new directory:
 
    Then run `./start setup` again; it is idempotent. In `path` mode a new workspace
    gets no `Domain` row, and the one the first run created is simply not used.
+   For the apex setup, run the **first** `./start setup` with the variables exported
+   instead (the process environment wins over `.env.local`), so the public schema
+   never claims the apex, then write the same values into `.env.local`:
+
+   ```bash
+   APP_BASE_DOMAIN=platform.<slug-with-dashes>.localhost APP_WORKSPACE_ROUTING=both \
+     APP_BOOTSTRAP_DOMAINS=<slug-with-dashes>.localhost ./start setup
+   ```
+
+   In production: `APP_BASE_DOMAIN=platform.<domain>`, `APP_WORKSPACE_ROUTING=both`,
+   `APP_BOOTSTRAP_DOMAINS=<domain>,www.<domain>`. `manage.py check` reports
+   `tripaulx.E006`/`W004` when the combination is wrong.
 3. `./start test` runs the test-suite; it must pass.
 
 Claude's shell is not a terminal, so `./start setup` skips the owner prompt and

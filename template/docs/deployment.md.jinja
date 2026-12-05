@@ -67,6 +67,12 @@ Without Redis, use `GUNICORN_WORKERS=1` (the local-memory cache is per process).
 
 ## 3. Wildcard subdomains (once per project)
 
+> **One workspace on the apex?** With `APP_BOOTSTRAP_DOMAINS={{ base_domain }},www.{{ base_domain }}`,
+> `APP_WORKSPACE_ROUTING=both` and `APP_BASE_DOMAIN` on another host (e.g.
+> `platform.{{ base_domain }}`), skip the wildcard: point only those hostnames at
+> the web app, add each one as a CapRover custom domain, and see
+> [routing](https://github.com/tripaulx/tripaulx-builder-init/blob/main/docs/routing.md).
+
 Workspaces live at `<slug>.{{ base_domain }}`. The edge is set up once:
 
 1. **Cloudflare DNS**: add `A *` and `A @` pointing to the CapRover server IP,

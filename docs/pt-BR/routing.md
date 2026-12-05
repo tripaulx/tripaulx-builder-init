@@ -47,6 +47,39 @@ nos hostnames do schema público. O prefixo **só é lido num hostname público*
 em `acme.example.com`, `/w/<id>/` é um caminho comum da Acme (um 404). Assim o
 endereço de um workspace nunca alcança outro.
 
+## Um workspace só, no domínio principal ou num domínio próprio
+
+Um produto com um único workspace (um marketplace, por exemplo) pode servi-lo
+no domínio principal, `example.com`, sem subdomínio e sem caminho. O schema
+público sempre atende `BASE_DOMAIN` e `www.<BASE_DOMAIN>`; por isso ele vai para
+outro host, e `BOOTSTRAP_DOMAINS` dá ao workspace os seus hostnames fixos:
+
+```python
+TRIPAULX = {
+    "BASE_DOMAIN": "platform.example.com",  # o schema público
+    "WORKSPACE_ROUTING": "both",
+    "BOOTSTRAP_WORKSPACE": "acme",
+    "BOOTSTRAP_DOMAINS": ("example.com", "www.example.com"),  # o primeiro é o principal
+}
+```
+
+- O `bootstrap_workspace` (que roda no `./start setup` e em todo deploy) aponta
+  esses hostnames para o `BOOTSTRAP_WORKSPACE`, no lugar de
+  `<slug>.<BASE_DOMAIN>`, e torna o primeiro principal de novo a cada execução.
+- É o modo `both` que faz o `workspace_url()` (links de e-mail, login central)
+  usar o domínio principal. Outros workspaces, se surgirem depois, continuam em
+  `<slug>.<BASE_DOMAIN>` ou no caminho.
+- Não precisa de DNS nem certificado curinga: só os hostnames listados e o host
+  público. Ponha os hostnames listados em `ALLOWED_HOSTS` quando não estiverem
+  sob o `BASE_DOMAIN` (um projeto gerado faz isso a partir de
+  `APP_BOOTSTRAP_DOMAINS`).
+- Verificações do sistema: `tripaulx.E006` quando um hostname listado também é
+  atendido pelo schema público; `tripaulx.W004` quando a configuração não tem
+  efeito (sem `BOOTSTRAP_WORKSPACE`, ou modo `subdomain`/`path`).
+- O login central não consegue vincular o passe de entrada a um navegador em
+  outro hostname (ver `tripaulx.central.services.pass_binding`); o passe
+  continua valendo uma vez, como antes.
+
 ## Como montar o endereço de um workspace
 
 Não monte hostname à mão. Peça o endereço:

@@ -46,6 +46,39 @@ on the hostnames of the public schema. The prefix is **only read on a public
 hostname**: on `acme.example.com`, `/w/<id>/` is an ordinary path of Acme (a
 404), so one workspace's address never reaches another.
 
+## One workspace on the apex or on its own domain
+
+A product with a single workspace (a marketplace, say) can serve it on the
+apex, `example.com`, with no subdomain and no path. The public schema always
+serves `BASE_DOMAIN` and `www.<BASE_DOMAIN>`, so it moves to another host, and
+`BOOTSTRAP_DOMAINS` gives the workspace its fixed hostnames:
+
+```python
+TRIPAULX = {
+    "BASE_DOMAIN": "platform.example.com",  # the public schema
+    "WORKSPACE_ROUTING": "both",
+    "BOOTSTRAP_WORKSPACE": "acme",
+    "BOOTSTRAP_DOMAINS": ("example.com", "www.example.com"),  # first: primary
+}
+```
+
+- `bootstrap_workspace` (run by `./start setup` and on every deploy) points
+  these hostnames at `BOOTSTRAP_WORKSPACE` instead of `<slug>.<BASE_DOMAIN>`,
+  and makes the first one primary again on every run.
+- `both` mode is what makes `workspace_url()` (links in e-mails, the central
+  login) use the primary domain. Other workspaces, if any appear later, keep
+  `<slug>.<BASE_DOMAIN>` or the path.
+- No wildcard DNS or certificate is needed: only the listed hostnames and the
+  public host. Add the listed hostnames to `ALLOWED_HOSTS` when they are not
+  under `BASE_DOMAIN` (a generated project does it from
+  `APP_BOOTSTRAP_DOMAINS`).
+- System checks: `tripaulx.E006` when a listed hostname is also served by the
+  public schema; `tripaulx.W004` when the setting cannot take effect (no
+  `BOOTSTRAP_WORKSPACE`, or `subdomain`/`path` mode).
+- The central login cannot bind its entry pass to a browser on another
+  hostname (see `tripaulx.central.services.pass_binding`); the pass still
+  redeems once, as before.
+
 ## Building the address of a workspace
 
 Do not build hostnames by hand. Ask for the address:
