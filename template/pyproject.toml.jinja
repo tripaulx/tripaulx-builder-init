@@ -9,6 +9,8 @@ dependencies = [
   "django-tasks-db>=0.13",
   "whitenoise>=6.12",
   "gunicorn>=27.0.1",
+  # Client of the production cache (prod.py: RedisCache when REDIS_URL is set).
+  "redis>=5.2",
 ]
 
 [dependency-groups]

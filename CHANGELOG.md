@@ -6,6 +6,15 @@ project follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.17.1] - 2026-12-07
+
+### Fixed
+- Template: `redis` is now a dependency. `prod.py` switches the cache to
+  Django's `RedisCache` when `REDIS_URL` is set, but the client was missing, so
+  every cache call in production (throttles, passkeys, the preview gate)
+  answered 500 with `ModuleNotFoundError: No module named 'redis'`. Projects:
+  `uv add "redis>=5.2"`. A template test guards it.
+
 ## [0.17.0] - 2026-12-04
 
 The public site: pages rendered on the server with React islands, built for
