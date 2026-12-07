@@ -6,6 +6,15 @@ project follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.17.2] - 2026-12-07
+
+### Fixed
+- Template docs (deployment, en and pt-BR): CapRover 1.16 names containers
+  `<app>.<n>.<id>`, so `docker ps -f name=srv-captain--<app>` found nothing and
+  the daily cron jobs never ran. The commands now filter on `name=<app>.` (the
+  worker on `<app>-worker.`, with dashes, not the project slug). Debian cloud
+  images ship without `cron`: the guide says to install it.
+
 ## [0.17.1] - 2026-12-07
 
 ### Fixed

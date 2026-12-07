@@ -44,6 +44,8 @@ Faça commit do `uv.lock`: a imagem instala exatamente o que ele fixa.
    expose as web-app**. Mantenha uma instância.
 
 Dentro do CapRover, os apps se enxergam em `srv-captain--<nome do app>`.
+Os contêineres se chamam `<nome do app>.<n>.<id>` (CapRover 1.16), então `docker ps
+-f name=<nome do app>.` os encontra; o nome `srv-captain--` é só o alias de rede.
 
 ## 2. Variáveis de ambiente
 
@@ -164,7 +166,7 @@ curl -sS https://{{ initial_workspace | replace('_', '-') }}.{{ base_domain }}/h
 Rode os comandos dentro do container web, numa sessão SSH no host:
 
 ```bash
-CID=$(docker ps -q -f name=srv-captain--{{ app }}. | head -1)
+CID=$(docker ps -q -f name={{ app }}. | head -1)
 docker exec -it "$CID" python manage.py bootstrap_workspace --schema acme --name "Acme Ltda"
 docker exec -it "$CID" python manage.py create_tenant_superuser --schema acme
 ```
@@ -196,7 +198,8 @@ um com `--schema public` para o admin da plataforma em
 
 ## 7. Tarefas diárias de manutenção
 
-O CapRover não tem agendador próprio. Rode estes comandos uma vez por dia pelo cron do host:
+O CapRover não tem agendador próprio. Rode estes comandos uma vez por dia pelo cron do host
+(as imagens Debian da nuvem vêm sem ele: `sudo apt-get install -y cron`):
 - `ai_purge_content` apaga os prompts e respostas de IA guardados além da retenção configurada em cada workspace;
 - `flushexpiredtokens`, rodado em cada workspace, remove os refresh tokens expirados;
 - `purge_personal_data` apaga ou esvazia os dados pessoais além da retenção
@@ -205,7 +208,7 @@ O CapRover não tem agendador próprio. Rode estes comandos uma vez por dia pelo
 
 ```cron
 # /etc/cron.d/{{ project_slug }} no host do CapRover
-15 3 * * * root docker exec $(docker ps -q -f name=srv-captain--{{ project_slug }}-worker | head -1) python manage.py ai_purge_content
-30 3 * * * root docker exec $(docker ps -q -f name=srv-captain--{{ project_slug }}-worker | head -1) python manage.py all_tenants_command flushexpiredtokens
-45 3 * * * root docker exec $(docker ps -q -f name=srv-captain--{{ project_slug }}-worker | head -1) python manage.py purge_personal_data
+15 3 * * * root docker exec $(docker ps -q -f name={{ app }}-worker. | head -1) python manage.py ai_purge_content
+30 3 * * * root docker exec $(docker ps -q -f name={{ app }}-worker. | head -1) python manage.py all_tenants_command flushexpiredtokens
+45 3 * * * root docker exec $(docker ps -q -f name={{ app }}-worker. | head -1) python manage.py purge_personal_data
 ```

@@ -44,6 +44,8 @@ Commit `uv.lock`: the image installs exactly what it pins.
    as web-app**. Keep one instance.
 
 Inside CapRover, apps reach each other at `srv-captain--<app name>`.
+Their containers are named `<app name>.<n>.<id>` (CapRover 1.16), so `docker ps
+-f name=<app name>.` finds them; the `srv-captain--` name is only the network alias.
 
 ## 2. Environment variables
 
@@ -163,7 +165,7 @@ curl -sS https://{{ initial_workspace | replace('_', '-') }}.{{ base_domain }}/h
 Run commands inside the web container, from an SSH session on the host:
 
 ```bash
-CID=$(docker ps -q -f name=srv-captain--{{ app }}. | head -1)
+CID=$(docker ps -q -f name={{ app }}. | head -1)
 docker exec -it "$CID" python manage.py bootstrap_workspace --schema acme --name "Acme Ltda"
 docker exec -it "$CID" python manage.py create_tenant_superuser --schema acme
 ```
@@ -194,7 +196,8 @@ The workspace admin is at `https://acme.{{ base_domain }}/admin/`.
 
 ## 7. Daily maintenance jobs
 
-CapRover has no built-in scheduler. Run these once a day from the host's cron:
+CapRover has no built-in scheduler. Run these once a day from the host's cron
+(Debian cloud images ship without it: `sudo apt-get install -y cron`):
 - `ai_purge_content` erases stored AI prompts and outputs older than each workspace's retention setting;
 - `flushexpiredtokens`, run in every workspace, removes expired refresh tokens;
 - `purge_personal_data` deletes or empties personal data past its retention
@@ -203,7 +206,7 @@ CapRover has no built-in scheduler. Run these once a day from the host's cron:
 
 ```cron
 # /etc/cron.d/{{ project_slug }} on the CapRover host
-15 3 * * * root docker exec $(docker ps -q -f name=srv-captain--{{ project_slug }}-worker | head -1) python manage.py ai_purge_content
-30 3 * * * root docker exec $(docker ps -q -f name=srv-captain--{{ project_slug }}-worker | head -1) python manage.py all_tenants_command flushexpiredtokens
-45 3 * * * root docker exec $(docker ps -q -f name=srv-captain--{{ project_slug }}-worker | head -1) python manage.py purge_personal_data
+15 3 * * * root docker exec $(docker ps -q -f name={{ app }}-worker. | head -1) python manage.py ai_purge_content
+30 3 * * * root docker exec $(docker ps -q -f name={{ app }}-worker. | head -1) python manage.py all_tenants_command flushexpiredtokens
+45 3 * * * root docker exec $(docker ps -q -f name={{ app }}-worker. | head -1) python manage.py purge_personal_data
 ```
