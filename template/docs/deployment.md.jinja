@@ -45,7 +45,9 @@ Commit `uv.lock`: the image installs exactly what it pins.
 
 Inside CapRover, apps reach each other at `srv-captain--<app name>`.
 Their containers are named `<app name>.<n>.<id>` (CapRover 1.16), so `docker ps
--f name=<app name>.` finds them; the `srv-captain--` name is only the network alias.
+-f "name=^<app name>\."` finds them; the `srv-captain--` name is only the network alias.
+Keep the `^` and the `\.`: the filter is a regular expression, and without them
+`name=<app name>.` also matches `<app name>-worker` and `<app name>-redis`.
 
 ## 2. Environment variables
 
@@ -165,7 +167,7 @@ curl -sS https://{{ initial_workspace | replace('_', '-') }}.{{ base_domain }}/h
 Run commands inside the web container, from an SSH session on the host:
 
 ```bash
-CID=$(docker ps -q -f name={{ app }}. | head -1)
+CID=$(docker ps -q -f "name=^{{ app }}\." | head -1)
 docker exec -it "$CID" python manage.py bootstrap_workspace --schema acme --name "Acme Ltda"
 docker exec -it "$CID" python manage.py create_tenant_superuser --schema acme
 ```
@@ -206,7 +208,7 @@ CapRover has no built-in scheduler. Run these once a day from the host's cron
 
 ```cron
 # /etc/cron.d/{{ project_slug }} on the CapRover host
-15 3 * * * root docker exec $(docker ps -q -f name={{ app }}-worker. | head -1) python manage.py ai_purge_content
-30 3 * * * root docker exec $(docker ps -q -f name={{ app }}-worker. | head -1) python manage.py all_tenants_command flushexpiredtokens
-45 3 * * * root docker exec $(docker ps -q -f name={{ app }}-worker. | head -1) python manage.py purge_personal_data
+15 3 * * * root docker exec $(docker ps -q -f "name=^{{ app }}-worker\." | head -1) python manage.py ai_purge_content
+30 3 * * * root docker exec $(docker ps -q -f "name=^{{ app }}-worker\." | head -1) python manage.py all_tenants_command flushexpiredtokens
+45 3 * * * root docker exec $(docker ps -q -f "name=^{{ app }}-worker\." | head -1) python manage.py purge_personal_data
 ```

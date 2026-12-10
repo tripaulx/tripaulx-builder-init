@@ -6,6 +6,12 @@ project follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Fixed
+- Template docs (deployment, en and pt-BR): the container filter of 0.17.2,
+  `name=<app>.`, is a regular expression, so it also matched `<app>-worker` and
+  `<app>-redis`, and `head -1` could pick the Redis container. The commands now
+  use `name=^<app>\.` and `name=^<app>-worker\.`.
+
 ## [0.17.2] - 2026-12-07
 
 ### Fixed
