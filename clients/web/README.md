@@ -171,11 +171,21 @@ useCentralLogin({ restore? = true }) -> {
 useWorkspaceSession(workspaceId, { url? }) -> { status: "checking" | "signed-in" | "signed-out", me, session }
 useSwitchWorkspace() -> { switchTo(workspaceId): Promise<{ needsUnlock }>, switching }
 useCountdown(secondsOrDate) -> seconds left
+useNotifications(session, { enabled? = true, interval? = 60000, onNew? }) -> {
+  unread, items, hasMore, loading, error,
+  load, loadMore, markRead(ids?), refresh, api: { list, unread, markRead, preferences, setPreference },
+}
 ```
 
 `unlockWithPasskey` must be called straight from the click handler: the
 options were prefetched when the unlock step opened, and the ceremony starts
 before the first `await`.
+
+`useNotifications` is the bell ([notifications](../../docs/notifications.md)):
+call it once, in the signed-in layout. `unread` is null until the first answer
+and `items` until `load()`. `session` only needs a `json(path, init)` method,
+so an app with its own HTTP client can use it too. Without React:
+`new NotificationCenter(createNotificationsApi(session))`.
 
 **Informative invitations** (`config().invitationMode === "informative"`): an
 entry of the list with `invitation` (`{ expiresAt, fullName }`; `role` is the

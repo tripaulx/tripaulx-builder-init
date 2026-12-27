@@ -61,6 +61,8 @@ SDK_TENANT_APPS: tuple[str, ...] = (
     "tripaulx.ai",
     # Requests sent from the screens: every row belongs to one workspace.
     "tripaulx.backlog",
+    # What happened, for each person: in-app list, e-mail and push.
+    "tripaulx.notifications",
     # The website of the workspace: its redirects of the old site.
     "tripaulx.site",
 )

@@ -58,6 +58,8 @@ ai = ["openai>=3.52", "anthropic>=2.9"]
 # Play Integrity (Android) attestation: Google decodes the token
 # (tripaulx.accounts.services.attestation.google). App Attest needs nothing.
 attest-google = ["google-auth[requests]>=2.40"]
+# Push messages (tripaulx.notifications): FCM (Android) and APNs (iOS, HTTP/2).
+push = ["google-auth[requests]>=2.40", "httpx[http2]>=0.28"]
 
 [project.urls]
 Homepage = "https://github.com/tripaulx/tripaulx-builder-init"

@@ -36,6 +36,13 @@ urlpatterns = [
     path("api/v1/ai/", include("tripaulx.ai.api.urls")),
     # Backlog of requests sent from the screens (crop, describe, follow).
     path("api/v1/backlog/", include("tripaulx.backlog.api.urls")),
+    # Notification center: in-app list, badge and preferences; the native route
+    # registers the push token of an app.
+    path("api/v1/notifications/", include("tripaulx.notifications.api.urls")),
+    path(
+        "api/native/v1/notifications/",
+        include("tripaulx.notifications.api.urls_native"),
+    ),
     # Partner workspaces: create clients and seat members (404 elsewhere).
     path("api/partner/", include("tripaulx.partners.api.urls")),
     path("", include("tripaulx.core.urls")),

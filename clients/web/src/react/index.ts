@@ -9,3 +9,5 @@ export type { WorkspaceSessionState } from "./use-workspace-session";
 export { useSwitchWorkspace } from "./use-switch-workspace";
 export type { SwitchResult } from "./use-switch-workspace";
 export { useCountdown } from "./use-countdown";
+export { useNotifications } from "./use-notifications";
+export type { Notifications, UseNotificationsOptions } from "./use-notifications";

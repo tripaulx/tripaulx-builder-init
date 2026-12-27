@@ -109,7 +109,7 @@ inactive ids. See [routing](docs/routing.md).
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/assets/readme/sdk-apps-en-dark.svg">
-  <img alt="The SDK apps: core, tenants, accounts, settings, mail, storage, ai, legal, backlog, central, partners and vault, with their status" src="docs/assets/readme/sdk-apps-en-light.svg" width="100%">
+  <img alt="The SDK apps: core, tenants, accounts, settings, mail, storage, ai, legal, backlog, notifications, central, partners, vault and site, with their status" src="docs/assets/readme/sdk-apps-en-light.svg" width="100%">
 </picture>
 
 | App | Django label | Ready | Responsibility |
@@ -123,6 +123,7 @@ inactive ids. See [routing](docs/routing.md).
 | `tripaulx.ai` | `tpsdk_ai` | ✅ | OpenAI and Anthropic, agents, skills, cost tracking and daily caps |
 | `tripaulx.legal` | `tpsdk_legal` | ✅ | Governance documents, terms and privacy, sanitized Markdown |
 | `tripaulx.backlog` | `tpsdk_backlog` | ✅ | Requests sent from any screen with an encrypted screen crop, a timeline for admins, signal-only e-mails, web components for the page |
+| `tripaulx.notifications` | `tpsdk_notifications` | ✅ | What happened, for each person: in-app list, e-mail and push (FCM, APNs), kinds declared by the project, preferences per channel |
 | `tripaulx.central` | `tpsdk_central` | ✅ | One login for people in several workspaces and the switch between them: e-mail code, workspaces where the e-mail is proven, single-use entry pass redeemed by the workspace itself, trusted browsers, audited platform staff entry; a passkey at the central login from 0.8 |
 | `tripaulx.partners` | `tpsdk_partners` | ✅ | A workspace that creates and operates client workspaces, with personal seats that share the member's password and follow them |
 | `tripaulx.vault` | `tpsdk_vault` | ✅ | A data key and a search pepper per workspace, wrapped by a master key; encrypted model field and blind indexes; rotation |
@@ -166,6 +167,7 @@ Dependencies follow the latest security patches: the SDK requires Django 6.0.10+
 | AI providers and agents | [ai](docs/ai.md) | [ia](docs/pt-BR/ai.md) |
 | Legal and governance | [legal](docs/legal.md) | [legal](docs/pt-BR/legal.md) |
 | Backlog of requests | [backlog](docs/backlog.md) | [backlog](docs/pt-BR/backlog.md) |
+| Notification center | [notifications](docs/notifications.md) | [notificações](docs/pt-BR/notifications.md) |
 | Workspace routing (subdomain, path or both) | [routing](docs/routing.md) | [routing](docs/pt-BR/routing.md) |
 | Central login and workspace switch | [central](docs/central.md) | [central](docs/pt-BR/central.md) |
 | Browser front end and the web kit | [frontend](docs/frontend.md) | [front end](docs/pt-BR/frontend.md) |

@@ -49,7 +49,7 @@ The full list is in `.env.example` (local) and `.env.prod.example` (production).
 
 `tripaulx.core`, `tripaulx.tenants`, `tripaulx.accounts`, `tripaulx.mail`,
 `tripaulx.storage`, `tripaulx.ai` (+ `tripaulx.ai.catalog`), `tripaulx.legal`,
-`tripaulx.backlog`, `tripaulx.central` (central login and switch), `tripaulx.partners`
+`tripaulx.backlog`, `tripaulx.notifications`, `tripaulx.central` (central login and switch), `tripaulx.partners`
 (client workspaces and seats; `manage.py make_partner`) and `tripaulx.vault` (a key per
 workspace).
 Their Django labels are `tpsdk_*`. The guides are in the repository's `docs/` folder:

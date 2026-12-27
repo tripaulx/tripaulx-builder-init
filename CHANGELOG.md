@@ -6,6 +6,36 @@ project follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.18.0] - 2026-12-27
+
+The notification center: new app `tripaulx.notifications`
+(`tpsdk_notifications`), in every workspace schema. Guide:
+`docs/notifications.md`.
+
+### Added
+- **`notify(user, kind, title, ...)`**: stores a notification (title and text
+  encrypted) and, after the commit, sends it by e-mail and push from the worker.
+  With `key`, an event never notifies the same person twice.
+- **Kinds** declared by the project (`register_kind`): tone, channels, which are
+  opt-in and which cannot be turned off. E-mail and push carry only the name of
+  the kind and a link, unless the kind has `preview`.
+- **API** at `/api/v1/notifications/`: list with a cursor, `unread/`, `read/`
+  and `preferences/`. New throttle scope `notifications` (120/min).
+- **Push** for native apps: `PUT`/`DELETE /api/native/v1/notifications/device/`
+  binds the token to the session; signing out drops it. Firebase Cloud Messaging
+  (Android) and APNs (iOS, no third-party SDK in the app). Needs
+  `tripaulx-sdk[push]` and the credentials; system check `tripaulx.E009`.
+- **Web kit 0.2.0**: `useNotifications`, `NotificationCenter` and
+  `createNotificationsApi`.
+- Retention: `purge_personal_data` deletes notifications older than
+  `NOTIFICATIONS_RETENTION_DAYS` (180).
+
+### Upgrading
+- Raise the pin to `tripaulx-sdk>=0.18,<0.19`, mount the two routes (see the
+  guide) and run `migrate_schemas`: it creates three tables. Nothing is sent
+  until the project registers a kind and calls `notify`. A project with its own
+  `notifications` app keeps working; the guide explains how to move.
+
 ### Fixed
 - Template docs (deployment, en and pt-BR): the container filter of 0.17.2,
   `name=<app>.`, is a regular expression, so it also matched `<app>-worker` and

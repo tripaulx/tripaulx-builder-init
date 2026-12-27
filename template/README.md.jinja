@@ -31,6 +31,9 @@ API (tripaulx-sdk accounts):
   from `/static/tripaulx/backlog/backlog.js`; while `DEBUG` is on, try them at
   http://{{ initial_workspace | replace('_', '-') }}.{{ local_base_domain }}:8000/backlog/
   (signed in to the workspace admin).
+- `/api/v1/notifications/...` (workspaces): the notification center of each
+  person (list, badge, preferences). Declare your kinds and call `notify`: see
+  `docs/notifications.md` of the SDK repository.
 - OpenAPI docs for admins: http://{{ local_base_domain }}:8000/api/docs/
   (on workspaces only while `DEBUG` is on).
 

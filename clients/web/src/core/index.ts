@@ -55,3 +55,14 @@ export type {
   VerifyMfaResult,
   WorkspaceUser,
 } from "./types";
+export { createNotificationsApi } from "./notifications";
+export type {
+  AppNotification,
+  ListOptions,
+  NotificationPage,
+  NotificationPreferences,
+  NotificationTone,
+  NotificationsApi,
+} from "./notifications";
+export { NotificationCenter } from "./notification-center";
+export type { NotificationCenterOptions, NotificationState } from "./notification-center";

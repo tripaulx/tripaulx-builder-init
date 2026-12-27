@@ -48,6 +48,9 @@ THROTTLE_RATES: dict[str, str] = {
     "backlog_reauth": "20/hour",
     "backlog_email_code": "20/hour",
     "backlog_email_confirm": "30/hour",
+    # Notification center (tripaulx.notifications): every open tab polls the
+    # badge, so it does not share the "user" bucket.
+    "notifications": "120/min",
     # Central login (tripaulx.central): the code and the password are
     # guessable without a limit; reading the list and minting a pass are not.
     # A passkey attempt is two calls (options, then verify).

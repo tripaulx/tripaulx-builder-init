@@ -94,6 +94,18 @@ TRIPAULX = {
     "ATTESTATION_MODE": get_env("APP_ATTESTATION_MODE", "off"),
     "APP_ATTEST_ENVIRONMENT": get_env("APP_ATTEST_ENVIRONMENT", "production"),
     "PLAY_INTEGRITY_CREDENTIALS": get_env("APP_PLAY_INTEGRITY_CREDENTIALS", ""),
+    # Notification center (tripaulx.notifications; docs: notifications).
+    "NOTIFICATIONS_BASE_URL": get_env("APP_NOTIFICATIONS_BASE_URL", ""),
+    "NOTIFICATIONS_PREFERENCES_PATH": get_env("APP_NOTIFICATIONS_PREFERENCES_PATH", ""),
+    "NOTIFICATIONS_RETENTION_DAYS": get_env_int(
+        "APP_NOTIFICATIONS_RETENTION_DAYS", 180
+    ),
+    # Push messages, needs tripaulx-sdk[push]: Android (FCM) and iOS (APNs).
+    "FCM_CREDENTIALS": get_env("APP_FCM_CREDENTIALS", ""),
+    "APNS_KEY": get_env("APP_APNS_KEY", ""),
+    "APNS_KEY_ID": get_env("APP_APNS_KEY_ID", ""),
+    "APNS_TEAM_ID": get_env("APP_APNS_TEAM_ID", ""),
+    "APNS_TOPIC": get_env("APP_APNS_TOPIC", ""),
     # Support account of every workspace, entered by platform staff with an
     # audited single-use pass. Empty turns staff entry off.
     "CENTRAL_SUPPORT_EMAIL": get_env("APP_SUPPORT_EMAIL", ""),

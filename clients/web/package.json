@@ -1,6 +1,6 @@
 {
   "name": "@tripaulx/sdk-web",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Headless web kit for tripaulx-sdk backends: central login, workspace sessions and passkeys, with React hooks.",
   "license": "MIT",
   "private": true,

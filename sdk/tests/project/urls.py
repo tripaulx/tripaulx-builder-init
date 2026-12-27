@@ -23,6 +23,11 @@ urlpatterns = [
     path("api/legal/public/", include("tripaulx.legal.api.urls_public")),
     path("api/v1/ai/", include("tripaulx.ai.api.urls")),
     path("api/v1/backlog/", include("tripaulx.backlog.api.urls")),
+    path("api/v1/notifications/", include("tripaulx.notifications.api.urls")),
+    path(
+        "api/native/v1/notifications/",
+        include("tripaulx.notifications.api.urls_native"),
+    ),
     path("api/partner/", include("tripaulx.partners.api.urls")),
     path("backlog/", include("tripaulx.backlog.urls")),
     path("whoami/", whoami, name="whoami"),

@@ -26,6 +26,7 @@ APPS = [
     ("partners", "ready", 10),
     ("vault", "ready", 11),
     ("site", "ready", 12),
+    ("notifications", "ready", 13),
 ]
 
 STRINGS = load_copy(NAME)

@@ -1,0 +1,9 @@
+{% load i18n %}{% autoescape off %}{{ title }}
+
+{% if body %}{{ body }}{% else %}{% blocktranslate %}You have a new notification in {{ app_name }}.{% endblocktranslate %}{% endif %}
+
+{% blocktranslate %}Open in {{ app_name }}:{% endblocktranslate %} {{ url }}
+
+{% if preferences_url %}{% translate "Choose which notifications you receive" %}: {{ preferences_url }}{% else %}{% blocktranslate %}You receive this message because you have an account in {{ app_name }}.{% endblocktranslate %}{% endif %}
+
+{{ app_name }}{% endautoescape %}

@@ -475,8 +475,14 @@ A breaking change ships as `/api/native/v2/`, served next to `v1`; `v1` keeps
 answering for a deprecation period announced in the changelog (at least one
 minor release of the SDK).
 
+## Push messages
+
+Register the push token of the session at
+`PUT /api/native/v1/notifications/device/`; signing out drops it. See
+[notifications](notifications.md#push-messages).
+
 ## What comes next
 
 - Android hardware key attestation for device keys (today an `es256` key is
-  trusted as the app sends it), platform staff entry from the apps, and push
-  tokens on the session.
+  trusted as the app sends it), and platform staff entry from
+  the apps.

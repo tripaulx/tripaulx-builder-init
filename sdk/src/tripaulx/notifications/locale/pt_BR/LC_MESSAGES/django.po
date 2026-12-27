@@ -1,0 +1,197 @@
+# SOME DESCRIPTIVE TITLE.
+# Copyright (C) YEAR THE PACKAGE'S COPYRIGHT HOLDER
+# This file is distributed under the same license as the PACKAGE package.
+# FIRST AUTHOR <EMAIL@ADDRESS>, YEAR.
+#
+msgid ""
+msgstr ""
+"Project-Id-Version: PACKAGE VERSION\n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 2026-12-27 08:34-0600\n"
+"PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
+"Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
+"Language-Team: Portuguese (Brazil)\n"
+"Language: pt_BR\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2; plural=(n > 1);\n"
+
+#: api/serializers/device.py:28
+msgid "Invalid push token."
+msgstr "Token de push inválido."
+
+#: apps.py:13
+msgid "Notifications"
+msgstr "Notificações"
+
+#: models/choices.py:10
+msgid "E-mail"
+msgstr "E-mail"
+
+#: models/choices.py:11
+msgid "Push"
+msgstr "Push"
+
+#: models/choices.py:17
+msgid "Information"
+msgstr "Informação"
+
+#: models/choices.py:18
+msgid "Success"
+msgstr "Sucesso"
+
+#: models/choices.py:19
+msgid "Warning"
+msgstr "Atenção"
+
+#: models/choices.py:20
+msgid "Danger"
+msgstr "Perigo"
+
+#: models/choices.py:26
+msgid "Production"
+msgstr "Produção"
+
+#: models/choices.py:27
+msgid "Sandbox"
+msgstr "Sandbox"
+
+#: models/device.py:28
+msgid "session"
+msgstr "sessão"
+
+#: models/device.py:30
+msgid "platform"
+msgstr "plataforma"
+
+#: models/device.py:32
+msgid "environment"
+msgstr "ambiente"
+
+#: models/device.py:37
+msgid "push token"
+msgstr "token de push"
+
+#: models/device.py:38
+msgid "token hash"
+msgstr "hash do token"
+
+#: models/device.py:41
+msgid "push device"
+msgstr "aparelho de push"
+
+#: models/device.py:42
+msgid "push devices"
+msgstr "aparelhos de push"
+
+#: models/notification.py:31 models/preference.py:22
+msgid "user"
+msgstr "usuário"
+
+#: models/notification.py:35 models/preference.py:24
+msgid "kind"
+msgstr "tipo"
+
+#: models/notification.py:37
+msgid "tone"
+msgstr "tom"
+
+#: models/notification.py:39
+msgid "title"
+msgstr "título"
+
+#: models/notification.py:40
+msgid "text"
+msgstr "texto"
+
+#: models/notification.py:41
+msgid "link"
+msgstr "link"
+
+#: models/notification.py:42
+msgid "data"
+msgstr "dados"
+
+#: models/notification.py:44
+msgid "event key"
+msgstr "chave do evento"
+
+#: models/notification.py:45
+msgid "read at"
+msgstr "lida em"
+
+#: models/notification.py:46
+msgid "e-mailed at"
+msgstr "enviada por e-mail em"
+
+#: models/notification.py:47
+msgid "pushed at"
+msgstr "enviada por push em"
+
+#: models/notification.py:50
+msgid "notification"
+msgstr "notificação"
+
+#: models/notification.py:51
+msgid "notifications"
+msgstr "notificações"
+
+#: models/preference.py:25
+msgid "channel"
+msgstr "canal"
+
+#: models/preference.py:26
+msgid "enabled"
+msgstr "ligado"
+
+#: models/preference.py:29
+msgid "notification preference"
+msgstr "preferência de notificação"
+
+#: models/preference.py:30
+msgid "notification preferences"
+msgstr "preferências de notificação"
+
+#: services/devices.py:43
+msgid "Sign in again to receive notifications on this device."
+msgstr "Entre de novo para receber notificações neste aparelho."
+
+#: services/preferences.py:93
+msgid "Unknown kind of notification."
+msgstr "Tipo de notificação desconhecido."
+
+#: services/preferences.py:97
+msgid "This notification does not use this channel."
+msgstr "Esta notificação não usa este canal."
+
+#: services/preferences.py:101
+msgid "This notification cannot be turned off."
+msgstr "Esta notificação não pode ser desligada."
+
+#: templates/tripaulx/mail/notification.html:4
+#: templates/tripaulx/mail/notification.txt:3
+#, python-format
+msgid "You have a new notification in %(app_name)s."
+msgstr "Você tem uma nova notificação em %(app_name)s."
+
+#: templates/tripaulx/mail/notification.html:7
+#, python-format
+msgid "Open in %(app_name)s"
+msgstr "Abrir em %(app_name)s"
+
+#: templates/tripaulx/mail/notification.html:10
+#: templates/tripaulx/mail/notification.txt:7
+msgid "Choose which notifications you receive"
+msgstr "Escolha quais notificações você recebe"
+
+#: templates/tripaulx/mail/notification.html:10
+#: templates/tripaulx/mail/notification.txt:7
+#, python-format
+msgid "You receive this message because you have an account in %(app_name)s."
+msgstr "Você recebe esta mensagem porque tem uma conta em %(app_name)s."
+
+#: templates/tripaulx/mail/notification.txt:5
+#, python-format
+msgid "Open in %(app_name)s:"
+msgstr "Abrir em %(app_name)s:"

@@ -486,8 +486,14 @@ Uma mudança incompatível sai como `/api/native/v2/`, servida ao lado da `v1`;
 a `v1` continua respondendo por um período de descontinuação anunciado no
 changelog (no mínimo uma versão minor do SDK).
 
+## Push
+
+Registre o token de push da sessão em
+`PUT /api/native/v1/notifications/device/`; sair da conta apaga o token. Veja
+[notificações](notifications.md#push).
+
 ## O que vem depois
 
 - Atestação de hardware da chave no Android (hoje uma chave `es256` é aceita
-  como o app a envia), entrada da equipe da plataforma pelos apps e tokens de
-  push na sessão.
+  como o app a envia), e entrada da equipe da plataforma
+  pelos apps.
