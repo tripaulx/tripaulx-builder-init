@@ -25,7 +25,7 @@ jobs:
       - run: uv run python scripts/check_file_size.py
       - run: scripts/check_translations.sh
       # Pure modules of the backlog web components (no dependencies).
-      - uses: actions/setup-node@v5
+      - uses: actions/setup-node@v7
         with:
           node-version: 22
       - run: node --test "sdk/tests/backlog/js/*.test.mjs"
@@ -39,7 +39,7 @@ jobs:
         working-directory: clients/web
     steps:
       - uses: actions/checkout@v7
-      - uses: actions/setup-node@v5
+      - uses: actions/setup-node@v7
         with:
           node-version: 22
           cache: npm
